@@ -4,15 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uhr-Test</title>
+<link rel="stylesheet" href="uhren/wortuhr/wc_base.css">
 <style>
   body{margin:0;background:#10141c;color:#e8edf5;font-family:system-ui,sans-serif;text-align:center;padding:16px}
-  #uhr{width:min(360px,85vw);height:min(360px,85vw)}
+  #uhr{--gross:min(360px,85vw);margin-top:56px;min-height:var(--gross);display:flex;align-items:center;justify-content:center}
+  .analog,#wortuhr{width:var(--gross);height:var(--gross)}
+  .analog svg{display:block;width:100%;height:100%;overflow:visible}
+  .dreid{display:flex;align-items:center;justify-content:center;width:var(--gross);height:var(--gross)}
+  .dreid.standuhr{height:min(560px,120vw)}
+  .dreid.kaminuhr{width:min(560px,92vw)}
+  .dreid canvas{display:block;width:100%;height:100%}
+  .nixie{width:min(620px,92vw);aspect-ratio:7/2}
+  .klapptafel{width:min(620px,92vw);aspect-ratio:90/17}
+  .segment{display:flex;gap:.7%;width:min(560px,92vw)}
+  .segment canvas{flex:90;min-width:0;aspect-ratio:3/5}
+  .segment canvas.punkte{flex:40;aspect-ratio:4/15}
+  #wortuhr{background:#0b0c0e;border-radius:12px;--off-color:#2b2e33;--dot-padding:5%;--fontSize:calc(var(--gross)*.052)}
+  #wortuhr[hidden]{display:none}
+  #wortuhr .wc{padding:4%;box-sizing:border-box}
+  #wortuhr .wc__row__letter{width:1.2em}
+  #wortuhr .wc__minute{width:6px;height:6px}
   .reihe{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
   #menuKnopf{position:fixed;top:12px;right:12px;z-index:3}
   #menu{position:fixed;top:62px;right:12px;z-index:3;width:min(270px,80vw);text-align:left;background:#161c28;
         border:2px solid #333d52;border-radius:14px;padding:12px;box-shadow:0 10px 30px #0008}
+  #menu{max-height:calc(100vh - 104px);overflow:auto}
   #menu[hidden]{display:none}
-  #uhr{margin-top:40px}
   .puter{position:fixed;z-index:-1;pointer-events:none;width:clamp(72px,14vw,190px);animation:wippen 3s ease-in-out infinite}
   @keyframes wippen{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(4deg)}}
   .puter svg{display:block;width:100%;overflow:visible}
@@ -24,27 +41,28 @@
   @media (prefers-reduced-motion:reduce){.puter,.puter *{animation:none!important}}
   button{background:#1c2331;color:inherit;border:2px solid #333d52;border-radius:10px;padding:8px 16px;font-size:1rem;cursor:pointer}
   button[aria-pressed=true]{border-color:#ffd66b}
+  .icon{width:1.25em;height:1.25em;fill:currentColor;vertical-align:-.25em}
   #datum{opacity:.7;margin:8px}
   .klein{font-size:1rem;margin:14px 0 6px}
   #modelle{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;max-width:700px;margin:0 auto 8px}
   #modelle figure{margin:0;width:104px;background:#161c28;border-radius:10px;padding:4px;font-size:.75rem}
   #modelle canvas{display:block;width:100%;aspect-ratio:1}
-  #spiel{width:min(700px,100%);aspect-ratio:7/2;background:#161c28;border-radius:12px;touch-action:none;cursor:pointer}
 </style>
 </head>
 <body>
-  <canvas id="uhr" width="720" height="720" aria-label="Uhr"></canvas>
+  <div id="uhr">
+    <div id="wortuhr" class="wc__wrapper" role="img" aria-label="Wortuhr" hidden>
+      <div class="wc__minutes"><div class="wc__minute wc__minute__1"></div><div class="wc__minute wc__minute__2"></div><div class="wc__minute wc__minute__3"></div><div class="wc__minute wc__minute__4"></div></div>
+      <div class="wc"></div>
+    </div>
+  </div>
   <div id="datum"></div>
   <h2 class="klein">Danilos Moddels</h2>
   <div id="modelle"></div>
-  <button id="menuKnopf" aria-expanded="false">🎨 Skins</button>
+  <button id="menuKnopf" aria-expanded="false" aria-controls="menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z"/></svg> Uhren</button>
   <div id="menu" hidden>
-    <b>Uhrentyp</b><div id="typen" class="reihe"></div>
-    <b>Skin</b><div id="skins" class="reihe"></div>
+    <b>Uhr aussuchen</b><div id="uhren" class="reihe"></div>
   </div>
-  <h2>Uhren-Lauf</h2>
-  <p>Leertaste, Pfeil hoch oder antippen zum Springen</p>
-  <canvas id="spiel" width="700" height="200"></canvas>
 <script>
 // Truthähne im Kritzel-Stil: flache Farben, schiefe Linien, jeder etwas anders
 // Jede Feder: [Winkel, Länge, Farbe]; hinten eine lange, davor eine kurze Reihe
@@ -105,174 +123,10 @@ for (const [l, t, d, augen, extra, groesse, spiegel] of [
   document.body.appendChild(p);
 }
 
-// Skins: rand = Gehäuse (Farbverlauf), blatt = Zifferblatt, zeiger = Zeiger und Striche
-const SKINS = {
-  holz:   {name:"Holz",   rand:["#c08a52","#6b3f1d","#a06a38"], blatt:"#f3e3c3", zeiger:"#3b2412", sekunde:"#b23a1b"},
-  metall: {name:"Metall", rand:["#f4f6f8","#6d7682","#c9ced6"], blatt:"#dfe3e8", zeiger:"#222831", sekunde:"#d62828"},
-  gold:   {name:"Gold",   rand:["#fff3b0","#a87b12","#f2c94c"], blatt:"#fff8e1", zeiger:"#5c430a", sekunde:"#a3161a"},
-  neon:   {name:"Neon",   rand:["#00f5d4","#7b2ff7","#f72585"], blatt:"#0b0f1a", zeiger:"#00f5d4", sekunde:"#f72585"}
-};
-
-// Auswahl merken (falls der Browser das Speichern blockiert, geht die Seite trotzdem)
-const laden = k => { try { return localStorage.getItem(k); } catch { return null; } };
-const speichern = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-let skin = laden("skin");
-if (!Object.hasOwn(SKINS, skin)) skin = "holz";
-
-const TYPEN = {analog:"Analog", digital:"Digital", lcd:"Retro"};
-let typ = laden("typ");
-if (!Object.hasOwn(TYPEN, typ)) typ = "analog";
-
-function knoepfe(ziel, liste, aktiv, waehlen){
-  const box = document.getElementById(ziel);
-  const markieren = () => { for (const b of box.children) b.setAttribute("aria-pressed", b.dataset.id === aktiv()); };
-  for (const [id, name] of Object.entries(liste)) {
-    const b = document.createElement("button");
-    b.textContent = name; b.dataset.id = id;
-    b.onclick = () => { waehlen(id); markieren(); b.blur(); };
-    box.appendChild(b);
-  }
-  markieren();
-}
-knoepfe("typen", TYPEN, () => typ, id => { typ = id; speichern("typ", id); });
-knoepfe("skins", Object.fromEntries(Object.entries(SKINS).map(([id, v]) => [id, v.name])),
-        () => skin, id => { skin = id; speichern("skin", id); });
-
-const menu = document.getElementById("menu"), menuKnopf = document.getElementById("menuKnopf");
-menuKnopf.onclick = () => {
-  menu.hidden = !menu.hidden;
-  menuKnopf.setAttribute("aria-expanded", !menu.hidden);
-  menuKnopf.blur();
-};
-
-// Digital- und Retro-Uhr im gewählten Skin
-function zeichneDigital(c, x, y, r, zeit){
-  const s = SKINS[skin], lcd = typ === "lcd";
-  const verlauf = c.createLinearGradient(x-r, y-r, x+r, y+r);
-  s.rand.forEach((f, i) => verlauf.addColorStop(i/2, f));
-  c.fillStyle = verlauf;
-  c.beginPath(); c.roundRect(x-r, y-r*.62, r*2, r*1.24, r*(lcd ? .1 : .3)); c.fill();
-  c.fillStyle = lcd ? "#a9bd8b" : s.blatt;
-  c.beginPath(); c.roundRect(x-r*.87, y-r*.49, r*1.74, r*.98, r*(lcd ? .04 : .2)); c.fill();
-  c.fillStyle = lcd ? "#1d2614" : s.zeiger;
-  c.textAlign = "center"; c.textBaseline = "middle";
-  const klein = r < 60;   // im Spiel ohne Sekunden, sonst unlesbar
-  const text = zeit.toLocaleTimeString("de-DE", klein ? {hour:"2-digit", minute:"2-digit"} : {});
-  c.font = `bold ${r*(klein ? .58 : .36)}px ${lcd ? "monospace" : "system-ui"}`;
-  c.fillText(text, x, y, r*1.6);
-  c.textBaseline = "alphabetic";
-}
-
-// Zeichnet eine Uhr mit Mittelpunkt (x,y) und Radius r
-function zeichneUhr(c, x, y, r, zeit){
-  if (typ !== "analog") return zeichneDigital(c, x, y, r, zeit);
-  const s = SKINS[skin];
-  const verlauf = c.createLinearGradient(x-r, y-r, x+r, y+r);
-  s.rand.forEach((f, i) => verlauf.addColorStop(i/2, f));
-  c.fillStyle = verlauf;
-  c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
-
-  if (skin === "holz") {            // Maserung
-    c.strokeStyle = "rgba(60,30,10,.35)"; c.lineWidth = r*.008;
-    for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x, y, r*(.87+i*.023), i, i+4); c.stroke(); }
-  }
-
-  c.fillStyle = s.blatt;
-  c.beginPath(); c.arc(x, y, r*.84, 0, 7); c.fill();
-
-  const linie = (anteil, von, bis, breite, farbe) => {
-    const w = anteil * Math.PI * 2;
-    c.strokeStyle = farbe; c.lineWidth = breite; c.lineCap = "round";
-    c.beginPath();
-    c.moveTo(x + Math.sin(w)*von, y - Math.cos(w)*von);
-    c.lineTo(x + Math.sin(w)*bis, y - Math.cos(w)*bis);
-    c.stroke();
-  };
-  for (let i = 0; i < 12; i++) linie(i/12, r*(i%3 ? .72 : .66), r*.78, r*(i%3 ? .02 : .04), s.zeiger);
-
-  const sek = zeit.getSeconds() + zeit.getMilliseconds()/1000;
-  const min = zeit.getMinutes() + sek/60;
-  const std = zeit.getHours()%12 + min/60;
-  linie(std/12, 0, r*.45, r*.07, s.zeiger);
-  linie(min/60, 0, r*.66, r*.045, s.zeiger);
-  linie(sek/60, -r*.12, r*.74, r*.02, s.sekunde);
-  c.fillStyle = s.sekunde;
-  c.beginPath(); c.arc(x, y, r*.05, 0, 7); c.fill();
-}
-
-// Spiel
-const uhr = document.getElementById("uhr").getContext("2d");
-const feld = document.getElementById("spiel");
-const g = feld.getContext("2d");
-const BODEN = 170, R = 26, X = 70;
-let status = "start", y, vy, hindernisse, punkte, tempo, naechstes, endeUm = -1000;
-let rekord = Number(laden("rekord")) || 0;
-
-function neu(){ y = BODEN-R; vy = 0; hindernisse = []; punkte = 0; tempo = 320; naechstes = 1; }
-neu();
-
-function springen(){
-  if (status !== "laeuft") {
-    if (performance.now() - endeUm < 500) return;   // nicht aus Versehen sofort neu starten
-    neu(); status = "laeuft";
-  }
-  if (y >= BODEN-R) vy = -620;
-}
-addEventListener("keydown", e => {
-  if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); if (!e.repeat) springen(); }
-});
-feld.addEventListener("pointerdown", e => { e.preventDefault(); springen(); });
-
-function ende(){
-  status = "ende"; endeUm = performance.now();
-  if (Math.floor(punkte) > rekord) { rekord = Math.floor(punkte); speichern("rekord", rekord); }
-}
-
-function bewegen(dt){
-  vy += 1800*dt; y += vy*dt;
-  if (y > BODEN-R) { y = BODEN-R; vy = 0; }
-  tempo += 6*dt; punkte += 10*dt; naechstes -= dt;
-  if (naechstes <= 0) {
-    hindernisse.push({x: feld.width, b: 18 + Math.random()*18, h: 25 + Math.random()*30});
-    naechstes = .9 + Math.random()*.8;
-  }
-  for (const h of hindernisse) {
-    h.x -= tempo*dt;
-    // Treffer: nächster Punkt des Hindernisses liegt im Kreis der Uhr
-    const nx = Math.max(h.x, Math.min(X, h.x+h.b));
-    const ny = Math.max(BODEN-h.h, Math.min(y, BODEN));
-    if (Math.hypot(X-nx, y-ny) < R-3) ende();
-  }
-  hindernisse = hindernisse.filter(h => h.x + h.b > 0);
-}
-
-function zeichneSpiel(zeit){
-  g.clearRect(0, 0, feld.width, feld.height);
-  g.fillStyle = "#4a556e"; g.fillRect(0, BODEN, feld.width, 3);
-  g.fillStyle = SKINS[skin].rand[2];
-  for (const h of hindernisse) g.fillRect(h.x, BODEN-h.h, h.b, h.h);
-  zeichneUhr(g, X, typ === "analog" ? y : y + R*.38, R, zeit);   // Digitaluhr steht auf dem Boden
-  g.fillStyle = "#e8edf5"; g.font = "18px system-ui";
-  g.textAlign = "right"; g.fillText(`Punkte ${Math.floor(punkte)}   Rekord ${rekord}`, feld.width-12, 26);
-  g.textAlign = "center";
-  if (status === "start") g.fillText("Antippen oder Leertaste zum Starten", feld.width/2, 80);
-  if (status === "ende")  g.fillText("Game Over – nochmal springen für Neustart", feld.width/2, 80);
-}
-
-let vorher = performance.now();
-function schleife(jetzt){
-  const dt = Math.max(0, Math.min((jetzt - vorher)/1000, .05)); vorher = jetzt;
-  const zeit = new Date();
-  uhr.clearRect(0, 0, 720, 720);
-  zeichneUhr(uhr, 360, 360, 350, zeit);
-  document.getElementById("datum").textContent =
-    zeit.toLocaleDateString("de-DE", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
-  if (status === "laeuft") bewegen(dt);
-  zeichneSpiel(zeit);
-  requestAnimationFrame(schleife);
-}
-requestAnimationFrame(schleife);
 </script>
+<script defer src="uhren/wortuhr/wc_main.js"></script>
+<script defer src="uhren/wortuhr/wc_langPack_DE.js"></script>
+<script type="module" src="uhren.js"></script>
 <script src="modelle.js"></script>
 </body>
 </html>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 236" role="img" aria-label="Uhr">
+<!-- "roman" watch face from @studiotoolkit/analog-clock 1.1.4, Copyright (c) 2026 Studio Toolkit, MIT License. Converted from the React source to static SVG. https://github.com/studiotoolkit/studiotoolkit -->
+<defs><radialGradient id="roman-face" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#fafafa"/></radialGradient>
+<linearGradient id="roman-bezel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#000000"/><stop offset=".5" stop-color="#1c1c1c"/><stop offset="1" stop-color="#000000"/></linearGradient>
+<filter id="roman-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000" flood-opacity=".22"/></filter>
+<filter id="roman-hand-shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="236" height="236"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#000" flood-opacity=".25"/></filter></defs>
+<g id="roman-dial"><circle cx="118" cy="118" r="100" fill="url(#roman-face)" stroke="url(#roman-bezel)" stroke-width="8" filter="url(#roman-shadow)"/>
+<circle cx="118" cy="118" r="66" fill="none" stroke="#000000" stroke-width="1.2"/>
+<g fill="#000000" font-family="'Times New Roman', Times, Georgia, serif" font-weight="400" font-size="20" text-anchor="middle" dominant-baseline="central">
+<text x="158" y="48.718" transform="rotate(30 158 48.718)">I</text>
+<text x="187.282" y="78" transform="rotate(60 187.282 78)">II</text>
+<text x="198" y="118" transform="rotate(90 198 118)">III</text>
+<text x="187.282" y="158" transform="rotate(120 187.282 158)">IIII</text>
+<text x="158" y="187.282" transform="rotate(150 158 187.282)">V</text>
+<text x="118" y="198" transform="rotate(180 118 198)">VI</text>
+<text x="78" y="187.282" transform="rotate(210 78 187.282)">VII</text>
+<text x="48.718" y="158" transform="rotate(240 48.718 158)">VIII</text>
+<text x="38" y="118" transform="rotate(270 38 118)">IX</text>
+<text x="48.718" y="78" transform="rotate(300 48.718 78)">X</text>
+<text x="78" y="48.718" transform="rotate(330 78 48.718)">XI</text>
+<text x="118" y="38" transform="rotate(360 118 38)">XII</text>
+</g>
+</g>
+<g filter="url(#roman-hand-shadow)">
+<g id="roman-hour-hand" class="hour-hand"><path fill="#000000" d="M116.5 122L116.5 86.32Q108 77.68 118 70Q128 77.68 119.5 86.32L119.5 122Z"/></g>
+<g id="roman-minute-hand" class="minute-hand"><path fill="#000000" d="M116.9 122L116.9 75.76Q110 64.24 118 54Q126 64.24 119.1 75.76L119.1 122Z"/></g>
+<g id="roman-second-hand" class="second-hand"><path d="M118 130V56" stroke="#000000" stroke-width="1" stroke-linecap="round"/><circle cx="118" cy="130" r="2.5" fill="#000000"/></g></g>
+<circle cx="118" cy="118" r="6" fill="#000000"/><circle cx="118" cy="118" r="1.5" fill="#ffffff"/>
+</svg>

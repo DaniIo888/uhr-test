@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 236" role="img" aria-label="Uhr">
+<!-- "blush" watch face from @studiotoolkit/analog-clock 1.1.4, Copyright (c) 2026 Studio Toolkit, MIT License. Converted from the React source to static SVG. https://github.com/studiotoolkit/studiotoolkit -->
+<defs><radialGradient id="blush-face" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#fff6f3"/><stop offset="1" stop-color="#f1d3ca"/></radialGradient>
+<linearGradient id="blush-bezel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b7795e"/><stop offset=".5" stop-color="#f4cdb9"/><stop offset="1" stop-color="#b7795e"/></linearGradient>
+<filter id="blush-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000" flood-opacity=".22"/></filter>
+<filter id="blush-hand-shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="236" height="236"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#000" flood-opacity=".25"/></filter></defs>
+<g id="blush-dial"><circle cx="118" cy="118" r="100" fill="url(#blush-face)" stroke="url(#blush-bezel)" stroke-width="6" filter="url(#blush-shadow)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(6 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(12 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(18 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(24 118 118)"/>
+<path d="M118 30V42" stroke="#b7795e" stroke-width="2.2" stroke-linecap="round" transform="rotate(30 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(36 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(42 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(48 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(54 118 118)"/>
+<path d="M118 30V42" stroke="#b7795e" stroke-width="2.2" stroke-linecap="round" transform="rotate(60 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(66 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(72 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(78 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(84 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(96 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(102 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(108 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(114 118 118)"/>
+<path d="M118 30V42" stroke="#b7795e" stroke-width="2.2" stroke-linecap="round" transform="rotate(120 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(126 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(132 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(138 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(144 118 118)"/>
+<path d="M118 30V42" stroke="#b7795e" stroke-width="2.2" stroke-linecap="round" transform="rotate(150 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(156 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(162 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(168 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(174 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(186 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(192 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(198 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(204 118 118)"/>
+<path d="M118 30V42" stroke="#b7795e" stroke-width="2.2" stroke-linecap="round" transform="rotate(210 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(216 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(222 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(228 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(234 118 118)"/>
+<path d="M118 30V42" stroke="#b7795e" stroke-width="2.2" stroke-linecap="round" transform="rotate(240 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(246 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(252 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(258 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(264 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(276 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(282 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(288 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(294 118 118)"/>
+<path d="M118 30V42" stroke="#b7795e" stroke-width="2.2" stroke-linecap="round" transform="rotate(300 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(306 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(312 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(318 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(324 118 118)"/>
+<path d="M118 30V42" stroke="#b7795e" stroke-width="2.2" stroke-linecap="round" transform="rotate(330 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(336 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(342 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(348 118 118)"/>
+<circle cx="118" cy="24.5" r="0.65" fill="#c99a86" transform="rotate(354 118 118)"/>
+<g fill="#9c5f48" font-family="Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif" font-weight="400" font-size="17" text-anchor="middle" dominant-baseline="central">
+<text x="192" y="118">3</text>
+<text x="118" y="192">6</text>
+<text x="44" y="118">9</text>
+<text x="118" y="44">12</text>
+</g>
+</g>
+<g filter="url(#blush-hand-shadow)">
+<g id="blush-hour-hand" class="hour-hand"><path fill="#a8674d" d="M116.9 125L114.75 111L118 68L121.25 111L119.1 125Z"/><path fill="#ebbca6" d="M118 125L119.1 125L121.25 111L118 68Z"/></g>
+<g id="blush-minute-hand" class="minute-hand"><path fill="#a8674d" d="M117.2 127L115.5 106.8L118 38L120.5 106.8L118.8 127Z"/><path fill="#ebbca6" d="M118 127L118.8 127L120.5 106.8L118 38Z"/></g>
+<g id="blush-second-hand" class="second-hand"><path d="M118 136V30" stroke="#8c2f39" stroke-width="1" stroke-linecap="round"/><circle cx="118" cy="136" r="2" fill="#8c2f39"/></g></g>
+<circle cx="118" cy="118" r="3.5" fill="#b7795e"/><circle cx="118" cy="118" r="1.5" fill="#f4cdb9"/>
+</svg>

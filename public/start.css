@@ -6,7 +6,6 @@
 #held{--h:min(520px,62svh);width:100%;height:var(--h);margin-bottom:calc(var(--h)*-.1)}
 #held{clip-path:inset(0 0 8%)}                        /* darunter liegt Gras zum Abbauen */
 
-.tipp span{display:inline-block;padding:7px 14px;background:#0c0d12d9}     /* sonst ist der Hinweis auf Schnee, Sand und Endstein nicht zu lesen */
 
 /* Platz für Capes, Uhr und Modelle ist schon vor dem Laden frei, sonst rutscht die Seite beim Springen zu #news weg */
 #cape-demo>:first-child{min-height:505px}#clocks{min-height:680px}#models{min-height:730px}

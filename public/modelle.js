@@ -26,7 +26,7 @@ export function zeigeModelle(liste, ziel){
     const rahmen = document.createElement("figure"), bild = document.createElement("canvas"), titel = document.createElement("figcaption");
     const name = m.name || (Object.hasOwn(MODELLE, m.id) ? MODELLE[m.id][1] : "");
     rahmen.className = ["klein", "mittel", "gross"].includes(m.groesse) ? m.groesse : "mittel";
-    bild.style.cssText = "display:block;width:100%;aspect-ratio:1;touch-action:pan-y pinch-zoom;user-select:none";   // senkrecht wischen scrollt weiter die Seite
+    bild.style.cssText = "display:block;width:100%;aspect-ratio:1;touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none";   // senkrecht wischen scrollt weiter die Seite
     bild.tabIndex = 0; bild.setAttribute("role", "img"); bild.setAttribute("aria-label", (name || "3D-Modell") + ", mit den Pfeiltasten drehbar");
     titel.textContent = name; titel.hidden = !name;
     rahmen.append(bild, titel); ziel.append(rahmen);

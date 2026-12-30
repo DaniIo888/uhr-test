@@ -6,11 +6,11 @@ export async function lade3d(name){
   if (!renderer) {
     renderer = new WebGLRenderer({ alpha: true, antialias: true });
     renderer.toneMapping = ACESFilmicToneMapping;
-    const pmrem = new PMREMGenerator(renderer);
-    umgebung = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+    const beleuchte = () => { umgebung = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture; };
+    beleuchte(); renderer.domElement.addEventListener("webglcontextrestored", beleuchte);      // ein Handy kann der Seite die Grafik kurz wegnehmen
   }
   const uhr = (await new GLTFLoader().loadAsync(new URL(`./${name}.glb`, import.meta.url).href)).scene;
-  const szene = new Scene(); szene.environment = umgebung; szene.add(uhr);
+  const szene = new Scene(); szene.add(uhr);
   const kasten = new Box3().setFromObject(uhr), mitte = kasten.getCenter(new Vector3()), mass = kasten.getSize(new Vector3());
   const kamera = new PerspectiveCamera(25, 1, .01, 100);
   const [stunde, minute, sekunde] = ["hour", "minute", "second"].map(z => uhr.getObjectByName("hand_" + z));
@@ -35,7 +35,7 @@ export async function lade3d(name){
       stunde.rotation.z = -Math.PI*2 * std/12;
       minute.rotation.z = -Math.PI*2 * m/60;
       if (sekunde) sekunde.rotation.z = -Math.PI*2 * s/60;
-      renderer.render(szene, kamera);
+      szene.environment = umgebung; renderer.render(szene, kamera);
     },
     weg(){
       uhr.traverse(o => {

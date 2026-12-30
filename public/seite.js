@@ -60,6 +60,7 @@ async function figur(p){
 async function capes(p, vorne, spieler){
   const daten = await holeCapes(spieler.id);
   if (!daten.capes.length && !p.cape) return;             // sonst wäre die Höhle leer
+  const unten = $("modellHoehle"), vorher = unten.getBoundingClientRect().top;
   $("capeHoehle").hidden = false;
   const hinten = baueFigur($("capeFigur"), { drehen: false });
   let cape = p.cape, elytra = p.elytra;
@@ -71,6 +72,8 @@ async function capes(p, vorne, spieler){
     if (id === cape) $("elytraKnopf").hidden = !geht;
   }
   zeigeCapes($("capes"), daten, cape, id => { cape = id; haengeUm(); });
+  // Wer schon bei den Modellen ist, soll dort bleiben, wenn die Höhle darüber aufgeht
+  if (!unten.hidden && vorher < innerHeight / 2) scrollBy({ top: unten.getBoundingClientRect().top - vorher, behavior: "instant" });
   $("elytraKnopf").onclick = () => { elytra = !elytra; haengeUm(); };
   await (await hinten).skin(spieler);
   haengeUm();
@@ -102,7 +105,7 @@ async function start(){
   zeige(p);
   if (p.uhr) import("/uhren.js").then(m => m.starteUhr(p.uhr)).catch(e => console.warn(e));
   if (mitFigur) figur(p).catch(e => { console.warn(e); $("figur").replaceChildren(); });
-  if (p.modelle.length) sobaldNah($("modellHoehle"), () => import("/modelle.js").then(m => m.zeigeModelle(p.modelle, $("modellReihe"))).catch(e => console.warn(e)));
+  if (p.modelle.length) sobaldNah($("modellHoehle"), () => import("/modelle.js").then(m => { m.zeigeModelle(p.modelle, $("modellReihe")); $("modellHoehle").hidden = !$("modellReihe").childElementCount; }).catch(e => console.warn(e)));
   if (p.truthaehne) import("/truthaehne.js").then(m => m.zeigeTruthaehne($("szene"), [$("worte"), $("capeHoehle"), $("modellHoehle")])).catch(e => console.warn(e));
 }
 

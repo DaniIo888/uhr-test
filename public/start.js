@@ -207,7 +207,7 @@ async function probiereModell(datei){
     modellAntwort(da ? "Da ist es! Dreh es mit der Maus oder dem Finger." : "Dein Browser kann hier leider kein 3D zeigen.", da ? "gut" : "schlecht");
   } catch (e){ modellAntwort(e.message, "schlecht"); }
 }
-if (matchMedia("(pointer:coarse)").matches) $("modellDatei").removeAttribute("accept");           // iPhones kennen .bbmodel nicht und sperren sonst jede Datei
+if (matchMedia("(pointer:coarse)").matches) $("modellDatei").removeAttribute("accept");           // Handys kennen .bbmodel nicht und zeigen die Datei sonst vielleicht grau
 $("modellKnopf").onclick = () => $("modellDatei").click();
 $("modellDatei").onchange = e => { probiereModell(e.target.files[0]); e.target.value = ""; };   // leeren, damit dieselbe Datei noch einmal geht
 $("modellZurueck").onclick = () => { modellAntwort(""); zeigeModell().catch(e => console.warn(e)); $("modellKnopf").focus(); };

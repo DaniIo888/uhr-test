@@ -37,7 +37,7 @@
       </div>
       <form class="schild" data-spieler>
         <label for="name1">Probier es aus: Wie heißt du in Minecraft?</label>
-        <div class="feld"><input id="name1" name="spieler" maxlength="16" pattern="[A-Za-z0-9_]{1,16}" title="Buchstaben, Zahlen und _" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Minecraft-Name"><button class="taste">Skin zeigen</button></div>
+        <div class="feld"><input id="name1" autocorrect="off" name="spieler" maxlength="16" pattern="[A-Za-z0-9_]{1,16}" title="Buchstaben, Zahlen und _" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Minecraft-Name"><button class="taste">Skin zeigen</button></div>
         <p class="antwort" role="status"></p>
       </form>
     </div>
@@ -50,7 +50,7 @@
     <div>
       <h2>Deine Capes, automatisch gefunden</h2>
       <p>Vanilla, OptiFine, LabyMod, NoRisk Client und mehr. Klick eins an, dann hängt es an der Figur.</p>
-      <form class="feld" data-spieler><label class="nur-vorlesen" for="name2">Minecraft-Name</label><input id="name2" name="spieler" maxlength="16" pattern="[A-Za-z0-9_]{1,16}" title="Buchstaben, Zahlen und _" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Minecraft-Name"><button class="taste">Suchen</button></form>
+      <form class="feld" data-spieler><label class="nur-vorlesen" for="name2">Minecraft-Name</label><input id="name2" autocorrect="off" name="spieler" maxlength="16" pattern="[A-Za-z0-9_]{1,16}" title="Buchstaben, Zahlen und _" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Minecraft-Name"><button class="taste">Suchen</button></form>
       <p id="capeTitel" class="antwort"></p>
       <div id="capes" class="capes"></div>
       <button id="elytraKnopf" class="taste" type="button" aria-pressed="false" data-icon="fluegel" hidden>Als Elytra</button>
@@ -131,7 +131,7 @@
   <section class="hoehle" id="address">
     <h2>Such dir deine Adresse aus</h2>
     <form id="adressForm">
-      <div class="feld"><label for="wunsch"><span id="domain">test.danilo888.de</span>/</label><input id="wunsch" aria-describedby="wunschAntwort" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" title="3 bis 20 Zeichen: a–z, Zahlen, _ und -" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="dein-name"><button class="taste gold">Seite erstellen</button></div>
+      <div class="feld"><label for="wunsch"><span id="domain">test.danilo888.de</span>/</label><input id="wunsch" autocorrect="off" aria-describedby="wunschAntwort" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" title="3 bis 20 Zeichen: a–z, Zahlen, _ und -" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="dein-name"><button class="taste gold">Seite erstellen</button></div>
       <p id="wunschAntwort" class="antwort" role="status">3 bis 20 Zeichen: a–z, Zahlen, _ und -</p>
     </form>
   </section>

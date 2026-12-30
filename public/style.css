@@ -1,4 +1,5 @@
 :root{--grund:#10141c;--schrift:#e8edf5;--akzent:#ffd66b;--flaeche:color-mix(in srgb,var(--schrift) 7%,var(--grund));--rand:color-mix(in srgb,var(--schrift) 20%,var(--grund))}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--grund);color:var(--schrift);font-family:system-ui,sans-serif;text-align:center;padding:16px}
 #uhr{--gross:min(190px,50vw);min-height:var(--gross);display:flex;align-items:center;justify-content:center}
 .analog,#wortuhr{width:var(--gross);height:var(--gross)}

@@ -1,4 +1,5 @@
 /* Nur für die Startseite, zusätzlich zu style.css und block.css */
+main{display:flow-root}                      /* sonst zählt der Rand ganz unten nicht dazu, und dort lässt sich am iPhone nicht graben */
 /* Himmel */
 #oben{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;align-items:end;max-width:1120px;min-height:calc(100svh - 82px - 110px);margin:0 auto;padding:0 20px}
 #oben .worte{align-self:center;padding:24px 0 56px}

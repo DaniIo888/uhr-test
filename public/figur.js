@@ -1,9 +1,9 @@
 // Minecraft-Figur in 3D (skinview3d) und die Cape-Auswahl. Wird von der Profilseite und der Konto-Seite benutzt.
 import { icon } from "/icons.js";
 
-export const capeBild = id => "/api/bild/" + id.replace(":", "/");
+export const capeBild = id => "/api/image/" + id.replace(":", "/");
 export async function holeSpieler(name){
-  const a = await fetch("/api/spieler/" + encodeURIComponent(name)).catch(() => null), d = await a?.json().catch(() => null);
+  const a = await fetch("/api/player/" + encodeURIComponent(name)).catch(() => null), d = await a?.json().catch(() => null);
   if (a?.ok && d) return d;
   throw new Error(a?.status === 404 ? "Diesen Minecraft-Namen gibt es nicht." : d?.fehler || "Der Skin kann gerade nicht geladen werden.");
 }
@@ -47,7 +47,7 @@ export async function baueFigur(box, { folgen = false, drehen = !folgen } = {}){
       setTimeout(() => { if (v.animation === winkt) v.animation = new IdleAnimation(); }, 2200);
     },
     async skin(d){
-      const nr = ++skinAuftrag, bild = await ladeBild(d.datei || "/api/bild/" + d.skin);
+      const nr = ++skinAuftrag, bild = await ladeBild(d.datei || "/api/image/" + d.skin);
       if (nr === skinAuftrag) v.loadSkin(bild, { model: d.schmal ? "slim" : "default" });
     },
     // Antwortet mit true, wenn es das Cape auch als Elytra gibt

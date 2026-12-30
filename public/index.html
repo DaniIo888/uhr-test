@@ -17,8 +17,8 @@
 <header>
   <a class="marke" href="/">Danilo888</a>
   <nav aria-label="Seite">
-    <a href="#neu-hoehle">Neu</a>
-    <a class="taste" href="/konto" data-icon="konto">Deine Seite</a>
+    <a href="#news">Neu</a>
+    <a class="taste" href="/account" data-icon="konto">Deine Seite</a>
   </nav>
 </header>
 
@@ -28,7 +28,7 @@
       <h1>Deine eigene Minecraft-Seite</h1>
       <p>Dein Skin in 3D, deine Capes und alle deine Links. Alles unter einer Adresse, die du teilen kannst.</p>
       <div class="tasten">
-        <a class="taste gold" href="/konto#neu">Eigene Seite erstellen</a>
+        <a class="taste gold" href="/account#new">Eigene Seite erstellen</a>
         <a class="taste" href="/danilo888">Beispiel ansehen</a>
       </div>
       <form class="schild" data-spieler>
@@ -42,7 +42,7 @@
 
   <p class="tipp" data-fest><span data-icon="hacke">Klick auf die Blöcke und grab dich nach unten</span></p>
 
-  <section class="hoehle zwei" id="capes-hoehle">
+  <section class="hoehle zwei" id="cape-demo">
     <div>
       <h2>Deine Capes, automatisch gefunden</h2>
       <p>Vanilla, OptiFine, LabyMod, NoRisk Client und mehr. Klick eins an, dann hängt es an der Figur.</p>
@@ -54,7 +54,7 @@
     <div id="capeFigur" class="figur"></div>
   </section>
 
-  <section class="hoehle zwei andersrum" id="bau-hoehle">
+  <section class="hoehle zwei andersrum" id="builder">
     <div>
       <h2>Deine Links, deine Farben</h2>
       <p>Bau dir hier eine Probe. Auf deiner echten Seite gehen jede Farbe und bis zu 20 Links.</p>
@@ -70,7 +70,7 @@
     </div>
   </section>
 
-  <section class="hoehle" id="uhren-hoehle">
+  <section class="hoehle" id="clocks">
     <h2>Eine Uhr über deinem Skin</h2>
     <p>Sie zeigt die echte Zeit. Wer deine Seite besucht, kann auch eine andere aussuchen.</p>
     <div id="uhr" hidden>
@@ -83,13 +83,13 @@
     <div id="uhren" class="tasten uhrwahl" role="group" aria-label="Uhr aussuchen"></div>
   </section>
 
-  <section class="hoehle" id="modelle-hoehle">
+  <section class="hoehle" id="models">
     <h2>3D-Modelle für den Hintergrund</h2>
     <p>Dreh sie mit der Maus oder dem Finger. Auf deiner Seite suchst du dir aus, welche zu sehen sind.</p>
     <div id="modellReihe"></div>
   </section>
 
-  <section class="hoehle zwei listen" id="neu-hoehle">
+  <section class="hoehle zwei listen" id="news">
     <div>
       <h2>Neu auf der Seite</h2>
       <div id="neues"></div>
@@ -100,7 +100,7 @@
     </div>
   </section>
 
-  <section class="hoehle" id="adresse-hoehle">
+  <section class="hoehle" id="address">
     <h2>Such dir deine Adresse aus</h2>
     <form id="adressForm">
       <div class="feld lang"><label for="wunsch"><span id="domain">test.danilo888.de</span>/</label><input id="wunsch" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" title="3 bis 20 Zeichen: a–z, Zahlen, _ und -" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="dein-name"><button class="taste gold">Seite erstellen</button></div>
@@ -108,7 +108,7 @@
     </form>
   </section>
 </main>
-<footer><a href="/datenschutz">Datenschutz</a></footer>
+<footer><a href="/privacy">Datenschutz</a></footer>
 
 <div id="xp" aria-hidden="true"><b></b><div><i></i></div></div>
 <script defer src="/uhren/wortuhr/wc_main.js"></script>

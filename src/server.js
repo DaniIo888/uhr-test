@@ -79,7 +79,7 @@ const passt = async (konto, key) => gleich(await sha256(konto.salz + key), konto
 
 // ---------- API ----------
 const API = {
-  async "POST registrieren"(env, request){
+  async "POST register"(env, request){
     await bremse(env.BREMSE_KONTO, request, "neu");
     const d = await koerper(request), mail = email(d.email), key = schluessel(d.schluessel);
     const name = (typeof d.name === "string" ? d.name : "").trim().toLowerCase();
@@ -99,7 +99,7 @@ const API = {
     }
     return json({ name }, 201, await anmelden(env, id));
   },
-  async "POST anmelden"(env, request){
+  async "POST login"(env, request){
     await bremse(env.BREMSE_KONTO, request, "login");
     const d = await koerper(request), mail = email(d.email), key = schluessel(d.schluessel);
     if (!(await env.BREMSE_LOGIN.limit({ key: mail })).success) throw new Fehler(429, "Zu viele Versuche. Warte bitte eine Minute.");
@@ -107,13 +107,13 @@ const API = {
     if (!konto || !(await passt(konto, key))) throw new Fehler(401, "E-Mail oder Passwort stimmt nicht.");
     return json({ name: konto.name }, 200, await anmelden(env, konto.id));
   },
-  async "POST abmelden"(env, request){
+  async "POST logout"(env, request){
     const t = token(request);
     if (t) await env.DB.prepare("DELETE FROM sitzungen WHERE token_hash = ?").bind(await sha256(t)).run();
     return json({}, 200, { "set-cookie": cookie("", 0) });
   },
-  async "GET ich"(env, request){ return json(eigenes(await ich(env, request))); },
-  async "PUT ich"(env, request){
+  async "GET me"(env, request){ return json(eigenes(await ich(env, request))); },
+  async "PUT me"(env, request){
     const konto = await ich(env, request);
     await bremse(env.BREMSE_ABFRAGE, request, "speichern");
     const d = await koerper(request);
@@ -125,7 +125,7 @@ const API = {
     await env.DB.prepare("UPDATE konten SET profil = ? WHERE id = ?").bind(JSON.stringify(profil), konto.id).run();
     return json({ name: konto.name, profil });
   },
-  async "POST passwort"(env, request){
+  async "POST password"(env, request){
     await bremse(env.BREMSE_KONTO, request, "login");
     const konto = await ich(env, request), d = await koerper(request);
     if (!(await passt(konto, schluessel(d.alt)))) throw new Fehler(403, "Das alte Passwort stimmt nicht.");
@@ -136,7 +136,7 @@ const API = {
     ]);
     return json({}, 200, await anmelden(env, konto.id));
   },
-  async "POST loeschen"(env, request){
+  async "POST delete"(env, request){
     await bremse(env.BREMSE_KONTO, request, "login");
     const konto = await ich(env, request), d = await koerper(request);
     if (!(await passt(konto, schluessel(d.schluessel)))) throw new Fehler(403, "Das Passwort stimmt nicht.");
@@ -162,22 +162,22 @@ async function api(request, env, ctx, url){
   const fertig = API[methode + " " + weg];
   if (fertig) return fertig(env, request);
   if (methode !== "GET") throw new Fehler(404, "Gibt es nicht.");
-  const [, art, rest] = weg.match(/^(profil|frei|spieler|capes|bild)\/(.+)$/) || [];
-  if (art === "profil"){
+  const [, art, rest] = weg.match(/^(profile|available|player|capes|image)\/(.+)$/) || [];
+  if (art === "profile"){
     const name = rest.toLowerCase(), konto = NAME_REGEL.test(name) && await suche(env, name);
     if (!konto) throw new Fehler(404, "Diese Seite gibt es nicht.");
     return json({ name: konto.name, profil: JSON.parse(konto.profil) });
   }
-  if (art === "frei"){
+  if (art === "available"){
     await bremse(env.BREMSE_ABFRAGE, request, art);
     return json({ frei: await frei(env, rest.toLowerCase()) });
   }
-  const quelle = { spieler, capes, bild }[art];
+  const quelle = { player: spieler, capes, image: bild }[art];
   if (quelle){
-    const merker = url.origin + (art === "spieler" ? url.pathname.toLowerCase() : url.pathname);
+    const merker = url.origin + (art === "player" ? url.pathname.toLowerCase() : url.pathname);
     const fund = await caches.default.match(merker);
     if (fund) return fund;
-    await bremse(art === "bild" ? env.BREMSE_BILD : env.BREMSE_ABFRAGE, request, art);
+    await bremse(art === "image" ? env.BREMSE_BILD : env.BREMSE_ABFRAGE, request, art);
     const antwort = await quelle(rest);
     if (!antwort) throw new Fehler(404, "Nicht gefunden.");
     if (antwort.ok) ctx.waitUntil(caches.default.put(merker, antwort.clone()));
@@ -195,7 +195,7 @@ async function seite(request, env, url){
   let konto = null, gestoert = false;
   try { konto = NAME_REGEL.test(name) && await suche(env, name); }
   catch (e){ console.error(e); gestoert = true; }          // die Seite selbst geht auch ohne Datenbank
-  const html = await env.ASSETS.fetch(new Request(url.origin + "/profil", { headers: request.headers }));
+  const html = await env.ASSETS.fetch(new Request(url.origin + "/profile", { headers: request.headers }));
   if (html.status === 304) return html;
   const titel = konto ? JSON.parse(konto.profil).titel : danilo || gestoert ? "Danilo888" : "Seite nicht gefunden";
   const kopf = new Headers(html.headers);

@@ -1,7 +1,8 @@
 // Was in einem Profil stehen darf. Alles andere wird abgelehnt oder weggelassen.
 export const NAME_REGEL = /^[a-z0-9_-]{3,20}$/;
 export const VERBOTENE_NAMEN = new Set(["api", "konto", "datenschutz", "impressum", "index", "admin", "login", "uhren",
-  "modelle", "skin", "links", "profil", "seite", "static", "assets", "www", "test", "hilfe", "support", "danilo"]);
+  "modelle", "skin", "links", "profil", "seite", "static", "assets", "www", "test", "hilfe", "support", "danilo",
+  "account", "privacy", "profile", "me", "register", "logout", "settings", "home", "about", "news", "help", "imprint", "terms"]);
 export const UHREN = ["wecker", "standuhr", "kaminuhr", "navy", "gold", "blush", "ocean", "roman", "nixie", "klapptafel", "vfd", "led", "wort"];
 export const MODELLE = ["anarchy", "xp", "briefkasten", "hut", "figur"];
 export const ICONS = ["link", "web", "youtube", "twitch", "instagram", "video", "chat", "github", "twitter", "reddit",

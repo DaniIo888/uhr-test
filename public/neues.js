@@ -2,10 +2,10 @@
 // icon: ein Name aus icons.js, ort: wohin ein Klick führt (darf fehlen)
 export const NEUES = [
   { datum: "2026-12-30", icon: "hacke", titel: "Neue Startseite", text: "Eine Blockwelt zum Graben, in der du alle Funktionen ausprobieren kannst." },
-  { datum: "2026-12-30", icon: "uhr", titel: "Uhr über dem Skin", text: "Auf jeder Seite steht die Uhr jetzt ganz oben.", ort: "#uhren-hoehle" },
-  { datum: "2026-12-30", icon: "konto", titel: "Eigene Seiten für alle", text: "Konto erstellen, Links und Farben einstellen, Adresse teilen.", ort: "/konto#neu" },
-  { datum: "2026-12-30", icon: "umhang", titel: "Skin und Capes in 3D", text: "Dein Minecraft-Name reicht, der Rest wird automatisch gefunden.", ort: "#capes-hoehle" },
-  { datum: "2026-12-30", icon: "wuerfel", titel: "Drei neue 3D-Modelle", text: "XP Trophy, Briefkasten und Silvester-Hut 2027.", ort: "#modelle-hoehle" }
+  { datum: "2026-12-30", icon: "uhr", titel: "Uhr über dem Skin", text: "Auf jeder Seite steht die Uhr jetzt ganz oben.", ort: "#clocks" },
+  { datum: "2026-12-30", icon: "konto", titel: "Eigene Seiten für alle", text: "Konto erstellen, Links und Farben einstellen, Adresse teilen.", ort: "/account#new" },
+  { datum: "2026-12-30", icon: "umhang", titel: "Skin und Capes in 3D", text: "Dein Minecraft-Name reicht, der Rest wird automatisch gefunden.", ort: "#cape-demo" },
+  { datum: "2026-12-30", icon: "wuerfel", titel: "Drei neue 3D-Modelle", text: "XP Trophy, Briefkasten und Silvester-Hut 2027.", ort: "#models" }
 ];
 
 // Kleinere Funktionen ohne eigene Vorführung, stehen unter „Außerdem dabei“

@@ -55,12 +55,12 @@ async function figur(p){
 
 async function start(){
   $("kontoKnopf").prepend(icon("konto"), " ");
-  const antwort = await fetch("/api/profil/" + encodeURIComponent(name)).catch(() => null);
+  const antwort = await fetch("/api/profile/" + encodeURIComponent(name)).catch(() => null);
   let p = antwort?.ok ? (await antwort.json()).profil : null;
   if (!p && istDanilo) p = VORLAGE;
   if (!p){
     $("titel").textContent = antwort?.status === 404 ? "Diese Seite gibt es noch nicht" : "Die Seite lädt gerade nicht";
-    if (antwort?.status === 404) links([{ name: "Eigene Seite erstellen", url: "/konto#neu", icon: "konto" }]);
+    if (antwort?.status === 404) links([{ name: "Eigene Seite erstellen", url: "/account#new", icon: "konto" }]);
     $("links").querySelector("a")?.removeAttribute("target");
     return;
   }

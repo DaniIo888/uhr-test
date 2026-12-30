@@ -70,7 +70,7 @@ async function zeigeSpieler(name, beispiel){
   spieler = d; cape = "";
   if (!beispiel){
     held.then(f => f.skin(d).then(() => f.winken())).catch(e => console.warn(e));
-    probeSkin("/api/bild/" + d.skin, d.schmal); $("probeName").textContent = d.name;
+    probeSkin("/api/image/" + d.skin, d.schmal); $("probeName").textContent = d.name;
     if (!$("wunsch").value){ $("wunsch").value = d.name.toLowerCase(); pruefeWunsch(); }
   }
   hinten?.then(f => f.skin(d)).catch(e => console.warn(e));
@@ -92,7 +92,7 @@ for (const f of document.querySelectorAll("[data-spieler]")) f.onsubmit = e => {
   for (const i of document.querySelectorAll("[name=spieler]")) i.value = name;
   zeigeSpieler(name);
 };
-sobaldNah($("capes-hoehle"), () => {
+sobaldNah($("cape-demo"), () => {
   hinten = baueFigur($("capeFigur"), { drehen: false });
   hinten.catch(() => $("capeFigur").replaceChildren());
   if (spieler){ hinten.then(f => f.skin(spieler)).catch(e => console.warn(e)); setzeCape(); }
@@ -140,13 +140,13 @@ async function probeSkin(datei, schmal){
   if (!alt){ teil(20, 36, 8, 12, 4, 8); teil(44, 36, a, 12, 4 - a, 8); teil(52, 52, a, 12, 12, 8); teil(4, 36, 4, 12, 4, 20); teil(4, 52, 4, 12, 8, 20); }
 }
 probeSkin("/skin.png", true);
-if (bewegt) $("bau-hoehle").addEventListener("pointermove", e => {       // kippt leicht zur Maus
+if (bewegt) $("builder").addEventListener("pointermove", e => {       // kippt leicht zur Maus
   if (e.pointerType !== "touch") $("probe").style.rotate = ((e.clientX / innerWidth - .5) * 7).toFixed(1) + "deg";
 });
 
 // ---------- Uhren und Modelle ----------
-sobaldNah($("uhren-hoehle"), () => import("/uhren.js").then(m => m.baueUhr("kaminuhr")));
-sobaldNah($("modelle-hoehle"), () => import("/modelle.js").then(m => m.zeigeModelle(["anarchy", "xp", "briefkasten", "hut"], $("modellReihe"))));
+sobaldNah($("clocks"), () => import("/uhren.js").then(m => m.baueUhr("kaminuhr")));
+sobaldNah($("models"), () => import("/modelle.js").then(m => m.zeigeModelle(["anarchy", "xp", "briefkasten", "hut"], $("modellReihe"))));
 
 // ---------- Neuigkeiten ----------
 const zeile = e => {
@@ -172,11 +172,11 @@ function pruefeWunsch(){
   if (!/^[a-z0-9_-]{3,20}$/.test(name)) return wunschAntwort("3 bis 20 Zeichen: a–z, Zahlen, _ und -", name.length > 2 ? "schlecht" : "");
   wunschAntwort("Schaut nach …");
   warte = setTimeout(async () => {
-    const a = await fetch("/api/frei/" + name).catch(() => null), d = a?.ok ? await a.json().catch(() => null) : null;
+    const a = await fetch("/api/available/" + name).catch(() => null), d = a?.ok ? await a.json().catch(() => null) : null;
     if ($("wunsch").value.trim().toLowerCase() !== name) return;
     if (!d) return wunschAntwort("");
     wunschAntwort(d.frei ? `${location.host}/${name} ist noch frei.` : "Dieser Name ist leider schon vergeben.", d.frei ? "gut" : "schlecht");
   }, 350);
 }
 $("wunsch").oninput = pruefeWunsch;
-$("adressForm").onsubmit = e => { e.preventDefault(); location.href = "/konto#name=" + encodeURIComponent($("wunsch").value.trim().toLowerCase()); };
+$("adressForm").onsubmit = e => { e.preventDefault(); location.href = "/account#name=" + encodeURIComponent($("wunsch").value.trim().toLowerCase()); };

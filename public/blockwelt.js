@@ -1,0 +1,43 @@
+// Himmel, Blockwelt und Punkteleiste. Gleich für die Startseite, die Nutzerseiten und die Konto-Seite.
+// Die Seite braucht dafür <body class="block"> mit #himmel, #welt (mit <canvas>) und #xp, siehe index.html.
+import { starteWelt, himmelArt } from "/welt.js";
+
+const $ = id => document.getElementById(id);
+const wert = w => typeof w === "function" ? w() : w;
+
+// boden: Element, an dessen Unterkante die Erde anfängt. hoehlen: Kästen, um die herum frei gegraben ist.
+// Beides darf auch eine Funktion sein, wenn es am Handy ein anderes Element ist.
+// welt: siehe WELTEN in welt.js. himmel: auto, morgen, tag, abend, nacht oder farbe (dann zählt farbe, zum Beispiel "#10141c").
+export function baueBlockwelt({ boden, hoehlen, welt = "wiese", himmel = "auto", farbe = "#10141c" }){
+  const lage = { welt, himmel, farbe };
+  let stufe = 1, punkte = 0, ausblenden;
+  const brauche = () => 6 + stufe * 6;
+  function punkt(){
+    punkte++;
+    $("xp").classList.add("an"); clearTimeout(ausblenden);          // verschwindet wieder, wenn man aufhört zu graben
+    ausblenden = setTimeout(() => $("xp").classList.remove("an"), 3500);
+    if (punkte >= brauche()){
+      punkte = 0; stufe++;
+      $("xp").classList.remove("hoch"); void $("xp").offsetWidth; $("xp").classList.add("hoch");
+      for (let i = 0; i < 3; i++) setTimeout(() => bild.feuerwerk(innerWidth * (.3 + .2 * i), innerHeight * (.35 + .1 * (i % 2))), i * 180);
+    }
+    $("xp").querySelector("b").textContent = "Stufe " + stufe;
+    $("xp").querySelector("i").style.width = punkte / brauche() * 100 + "%";
+  }
+  function maleHimmel(){
+    const wurzel = document.documentElement, art = himmelArt(lage.welt, lage.himmel);
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(lage.farbe.slice(i, i + 2), 16));
+    wurzel.dataset.himmel = art; wurzel.style.setProperty("--himmelfarbe", lage.farbe);
+    wurzel.toggleAttribute("data-hell", art === "tag" || (art === "farbe" && (r * 299 + g * 587 + b * 114) / 1000 > 140));
+    $("himmel").style.height = wert(boden).getBoundingClientRect().bottom + scrollY + "px";
+  }
+  maleHimmel(); setInterval(maleHimmel, 60000); new ResizeObserver(maleHimmel).observe(document.querySelector("main"));
+  const bild = starteWelt({
+    canvas: $("welt").firstElementChild, boden: () => wert(boden), hoehlen: () => wert(hoehlen), welt, himmel,
+    ziel: () => ({ x: innerWidth / 2, y: innerHeight - 24 }), beiPunkt: punkt
+  });
+  return {
+    feuerwerk: bild.feuerwerk,
+    aendere(neu){ Object.assign(lage, neu); maleHimmel(); bild.aendere(neu); }      // zum Beispiel aendere({ welt: "nether" })
+  };
+}

@@ -57,9 +57,18 @@ export function himmelJetzt(){
   return h < 6 || h >= 21 ? "nacht" : h < 8.5 ? "morgen" : h < 17 ? "tag" : "abend";
 }
 
-// boden: Element, an dessen Unterkante die Erde anfängt. hoehlen: Elemente, um die herum frei gegraben ist.
+// Welten zur Auswahl
+export const WELTEN = { wiese: "Wiese", wueste: "Wüste", schnee: "Schnee", nether: "Nether", ende: "Das Ende" };
+// Welcher Himmel gerade zu sehen ist. Nether und Ende haben ihren eigenen.
+export function himmelArt(welt, himmel){
+  if (himmel === "farbe") return "farbe";
+  if (welt === "nether" || welt === "ende") return welt;
+  return himmel === "auto" ? himmelJetzt() : himmel;
+}
+
+// boden: Element, an dessen Unterkante die Erde anfängt. hoehlen: Elemente, um die herum frei gegraben ist (beides Funktionen).
 // ziel(): Stelle auf dem Bildschirm, zu der die Punkte fliegen. beiPunkt() wird für jeden Punkt aufgerufen.
-export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
+export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wiese", himmel: himmelWahl = "auto" }){
   const fels = document.createElement("canvas"), f = fels.getContext("2d");      // nur die Blöcke, wird seltener neu gemalt
   const c = canvas.getContext("2d"), ruhig = matchMedia("(prefers-reduced-motion:reduce)");
   const weg = new Set(), teilchen = [];
@@ -71,7 +80,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
     S = innerWidth <= 760 ? 2 : 3; BC = B * S;
     const seite = canvas.parentElement, hier = scrollY;
     breite = document.documentElement.clientWidth; hoehe = seite.offsetHeight;
-    oben = Math.round((boden.getBoundingClientRect().bottom + hier) / S) * S;
+    oben = Math.round((boden().getBoundingClientRect().bottom + hier) / S) * S;
     spalten = Math.ceil(breite / BC); reihen = Math.ceil((hoehe - oben) / BC);
     const w = Math.ceil(breite / S), h = Math.ceil(Math.min(innerHeight * 2, hoehe) / S);
     if (canvas.width !== w) canvas.width = w;                       // auch gleiche Werte würden das Bild kurz löschen
@@ -79,7 +88,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
     canvas.style.width = canvas.width * S + "px"; canvas.style.height = canvas.height * S + "px";
     luft = new Set(); fackeln = [];
     let davor = null;
-    for (const e of hoehlen){
+    for (const e of hoehlen()){
       const r = e.getBoundingClientRect();
       const x1 = Math.floor(r.left / BC), x2 = Math.ceil(r.right / BC) - 1;
       const y1 = Math.floor((r.top + hier - oben) / BC), y2 = Math.ceil((r.bottom + hier - oben) / BC) - 1;
@@ -118,7 +127,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
 
   // ---------- Zeichnen ----------
   function himmel(jetzt){
-    const art = himmelJetzt(), b = canvas.width, boden = oben / S, t = new Date();
+    const art = himmelArt(welt, himmelWahl), b = canvas.width, boden = oben / S, t = new Date();
     if (art !== "tag") for (let i = 0; i < Math.min(90, b * boden / 1500); i++){
       const x = Math.floor(streu(i, 1, 20) * b), y = Math.floor(streu(i, 2, 20) * boden * (art === "nacht" ? .9 : .45));
       c.globalAlpha = .35 + .5 * Math.abs(Math.sin(jetzt / 1400 + i)); c.fillStyle = "#fff"; c.fillRect(x, y, 1 + (i % 7 === 0), 1 + (i % 7 === 0));
@@ -284,5 +293,8 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
   new ResizeObserver(vermessen).observe(canvas.parentElement);
   addEventListener("resize", vermessen);
   requestAnimationFrame(schleife);
-  return { feuerwerk };
+  return {
+    feuerwerk,
+    aendere(d){ welt = d.welt ?? welt; himmelWahl = d.himmel ?? himmelWahl; vermessen(); }
+  };
 }

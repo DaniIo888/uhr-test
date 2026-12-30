@@ -1,6 +1,6 @@
 // Startseite: Blockwelt im Hintergrund und Vorführungen, die dieselben Bausteine benutzen wie die echten Seiten.
 import { icon } from "/icons.js";
-import { starteWelt, himmelJetzt } from "/welt.js";
+import { baueBlockwelt } from "/blockwelt.js";
 import { baueFigur, holeSpieler, holeCapes, zeigeCapes, ladeBild } from "/figur.js";
 import { NEUES, AUSSERDEM } from "/neues.js";
 
@@ -17,30 +17,8 @@ function sobaldNah(element, tun){
   }, { rootMargin: "500px" }).observe(element);
 }
 
-// ---------- Blockwelt und Punkte ----------
-let stufe = 1, punkte = 0, ausblenden;
-const brauche = () => 6 + stufe * 6;
-function punkt(){
-  punkte++;
-  $("xp").classList.add("an"); clearTimeout(ausblenden);          // verschwindet wieder, wenn man aufhört zu graben
-  ausblenden = setTimeout(() => $("xp").classList.remove("an"), 3500);
-  if (punkte >= brauche()){
-    punkte = 0; stufe++;
-    $("xp").classList.remove("hoch"); void $("xp").offsetWidth; $("xp").classList.add("hoch");
-    for (let i = 0; i < 3; i++) setTimeout(() => welt.feuerwerk(innerWidth * (.3 + .2 * i), innerHeight * (.35 + .1 * (i % 2))), i * 180);
-  }
-  $("xp").querySelector("b").textContent = "Stufe " + stufe;
-  $("xp").querySelector("i").style.width = punkte / brauche() * 100 + "%";
-}
-function himmel(){
-  document.documentElement.dataset.himmel = himmelJetzt();
-  $("himmel").style.height = $("oben").getBoundingClientRect().bottom + scrollY + "px";
-}
-himmel(); setInterval(himmel, 60000); new ResizeObserver(himmel).observe($("oben"));
-const welt = starteWelt({
-  canvas: $("welt").firstElementChild, boden: $("oben"), hoehlen: document.querySelectorAll(".hoehle"),
-  ziel: () => ({ x: innerWidth / 2, y: innerHeight - 24 }), beiPunkt: punkt
-});
+// ---------- Blockwelt ----------
+const welt = baueBlockwelt({ boden: $("oben"), hoehlen: document.querySelectorAll(".hoehle") });
 
 // ---------- Skin und Capes ----------
 const BEISPIEL = "jeb_";                              // bis der Besucher selbst einen Namen eintippt

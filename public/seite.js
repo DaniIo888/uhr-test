@@ -1,15 +1,13 @@
-// Baut die Profilseite auf: test.danilo888.de zeigt Danilos Seite, test.danilo888.de/<name> die von <name>
+// Baut die Profilseite auf: test.danilo888.de/<name>
 import { icon } from "/icons.js";
 import { zeigeModelle } from "/modelle.js";
 import { baueFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
 
-const HAUPTSEITE = "danilo888";
-// Steht auf der Hauptseite, solange es dort noch kein Konto gibt
+// Steht auf Danilos Seite, solange es dort noch kein Konto gibt
 const VORLAGE = { titel: "Danilo888", bio: "", mc: "", cape: "", links: [], akzent: "#ffd66b", hintergrund: "#10141c",
   uhr: "navy", truthaehne: true, modelle: ["anarchy", "xp", "briefkasten", "hut"] };
 const $ = id => document.getElementById(id);
-const istStart = location.pathname === "/";
-const name = istStart ? HAUPTSEITE : location.pathname.slice(1).toLowerCase();
+const name = location.pathname.slice(1).toLowerCase(), istDanilo = name === "danilo888";
 
 function farben(p){
   const [r, g, b] = [1, 3, 5].map(i => parseInt(p.hintergrund.slice(i, i + 2), 16));
@@ -27,7 +25,7 @@ function links(liste){
 }
 
 async function figur(p){
-  const box = $("figur"), eigene = !p.mc && istStart;
+  const box = $("figur"), eigene = !p.mc && istDanilo;
   if (!p.mc && !eigene) return;
   box.hidden = false;
   if (eigene) return (await baueFigur(box)).skin({ datei: "/skin.png", schmal: true });
@@ -57,20 +55,20 @@ async function figur(p){
 
 async function start(){
   $("kontoKnopf").prepend(icon("konto"), " ");
-  const antwort = await fetch("/api/profil/" + encodeURIComponent(name)).catch(() => null);
+  const antwort = await fetch("/api/profile/" + encodeURIComponent(name)).catch(() => null);
   let p = antwort?.ok ? (await antwort.json()).profil : null;
-  if (!p && istStart) p = VORLAGE;
+  if (!p && istDanilo) p = VORLAGE;
   if (!p){
     $("titel").textContent = antwort?.status === 404 ? "Diese Seite gibt es noch nicht" : "Die Seite lädt gerade nicht";
-    if (antwort?.status === 404) links([{ name: "Eigene Seite erstellen", url: "/konto#neu", icon: "konto" }]);
+    if (antwort?.status === 404) links([{ name: "Eigene Seite erstellen", url: "/account#new", icon: "konto" }]);
     $("links").querySelector("a")?.removeAttribute("target");
     return;
   }
   document.title = p.titel; $("titel").textContent = p.titel;
   $("bio").textContent = p.bio; $("bio").hidden = !p.bio;
   farben(p); links(p.links); zeigeModelle(p.modelle);
-  if (p.truthaehne) import("/truthaehne.js").then(m => m.zeigeTruthaehne());
-  if (p.uhr) import("/uhren.js").then(m => m.starteUhr(p.uhr));
+  if (p.truthaehne) import("/truthaehne.js").then(m => m.zeigeTruthaehne()).catch(e => console.warn(e));
+  if (p.uhr) import("/uhren.js").then(m => m.starteUhr(p.uhr)).catch(e => console.warn(e));
   figur(p).catch(e => { console.warn(e); if (!$("figur").querySelector("canvas") || $("figurKnoepfe").hidden) $("figur").hidden = true; });
 }
 start();

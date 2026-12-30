@@ -45,7 +45,7 @@ function beimSenden(form, meldung, tun){
 
 // ---------- Anmelden und Registrieren ----------
 let neu = false;
-// Einladungs-Link für reservierte Namen: /konto#name=…&code=…
+// Von der Startseite kommt /account#name=…, bei reservierten Namen zusätzlich mit &code=…
 const geheim = new URLSearchParams(location.hash.slice(1));
 function modus(istNeu){
   neu = istNeu;
@@ -58,13 +58,14 @@ function modus(istNeu){
 $("zuNeu").onclick = () => modus(true); $("zuAnmelden").onclick = () => modus(false);
 $("neuName").oninput = () => $("adresse").textContent = location.host + "/" + ($("neuName").value.toLowerCase() || "name");
 addEventListener("hashchange", () => location.reload());
-if (location.hash === "#neu") modus(true);
-if (geheim.has("code")){ modus(true); $("neuName").value = geheim.get("name") ?? ""; }
+if (location.hash === "#new") modus(true);
+if (geheim.has("name")){ modus(true); $("neuName").value = geheim.get("name") ?? ""; }
 $("neuName").oninput();
 beimSenden("zugangForm", "zugangMeldung", async () => {
   const email = $("email").value, daten = { email, schluessel: await schluessel(email, $("passwort").value) };
-  await api(neu ? "registrieren" : "anmelden", "POST", neu ? { ...daten, name: $("neuName").value, code: geheim.get("code") ?? undefined } : daten);
+  await api(neu ? "register" : "login", "POST", neu ? { ...daten, name: $("neuName").value, code: geheim.get("code") ?? undefined } : daten);
   $("passwort").value = "";
+  history.replaceState(null, "", location.pathname);      // sonst steht hier nach dem Abmelden wieder „Konto erstellen“
   await start();
 });
 
@@ -154,7 +155,7 @@ for (const [id, [, name]] of Object.entries(MODELLE)){
 $("speichern").append(icon("speichern"), " Speichern");
 beimSenden("profilForm", "meldung", async () => {
   ungespeichert = false;             // was ab jetzt geändert wird, zählt wieder als ungespeichert
-  const { profil } = await api("ich", "PUT", {
+  const { profil } = await api("me", "PUT", {
     name: konto.name, titel: $("titel").value, bio: $("kurztext").value, mc: $("mc").value, cape: $("mc").value.trim() ? cape : "", elytra: $("elytra").checked,
     links: [...$("linkListe").children].map(z => z.lies()), akzent: $("akzent").value, hintergrund: $("hintergrund").value,
     uhr: $("uhrWahl").value, truthaehne: $("truthaehne").checked,
@@ -168,21 +169,21 @@ beimSenden("profilForm", "meldung", async () => {
 $("abmelden").replaceChildren(icon("abmelden"), " Abmelden");
 $("abmelden").onclick = async () => {
   if (ungespeichert && !confirm("Du hast noch nicht gespeichert. Trotzdem abmelden?")) return;
-  await api("abmelden", "POST").catch(() => {}); ungespeichert = false; location.reload();
+  await api("logout", "POST").catch(() => {}); ungespeichert = false; location.reload();
 };
 beimSenden("passwortForm", "pwMeldung", async () => {
-  await api("passwort", "POST", { alt: await schluessel(konto.email, $("pwAlt").value), neu: await schluessel(konto.email, $("pwNeu").value) });
+  await api("password", "POST", { alt: await schluessel(konto.email, $("pwAlt").value), neu: await schluessel(konto.email, $("pwNeu").value) });
   $("passwortForm").reset();
   return "Passwort geändert. Andere Geräte sind jetzt abgemeldet.";
 });
 beimSenden("loeschForm", "loeschMeldung", async () => {
   if (!confirm("Konto und Seite wirklich endgültig löschen?")) return;
-  await api("loeschen", "POST", { schluessel: await schluessel(konto.email, $("pwLoeschen").value) });
+  await api("delete", "POST", { schluessel: await schluessel(konto.email, $("pwLoeschen").value) });
   ungespeichert = false; location.href = "/";
 });
 
 async function start(){
-  try { konto = await api("ich"); }
+  try { konto = await api("me"); }
   catch (e){
     $("laden").hidden = e.status === 401; $("laden").textContent = e.message;
     $("zugang").hidden = e.status !== 401; return;

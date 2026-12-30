@@ -1,8 +1,9 @@
-// Server der Seite: Konten, Profile und die Seiten unter test.danilo888.de/<name>
+// Server der Seite: Konten, Profile und die Seiten unter test.danilo888.de/<name>.
+// Die Startseite selbst (public/index.html) kommt ohne diesen Server aus.
 import { pruefeProfil, NEUES_PROFIL, NAME_REGEL, VERBOTENE_NAMEN } from "./profil.js";
 import { spieler, capes, bild } from "./minecraft.js";
 
-const STARTSEITE = "danilo888";              // dieses Profil steht auf der Hauptseite
+const DANILO = "danilo888";                  // Danilos Seite gibt es auch ohne Konto, siehe seite.js
 const SITZUNG_TAGE = 30;
 const COOKIE = "__Host-sitzung";
 
@@ -78,15 +79,15 @@ const passt = async (konto, key) => gleich(await sha256(konto.salz + key), konto
 
 // ---------- API ----------
 const API = {
-  async "POST registrieren"(env, request){
+  async "POST register"(env, request){
     await bremse(env.BREMSE_KONTO, request, "neu");
     const d = await koerper(request), mail = email(d.email), key = schluessel(d.schluessel);
     const name = (typeof d.name === "string" ? d.name : "").trim().toLowerCase();
     if (!NAME_REGEL.test(name)) throw new Fehler(400, "Der Name braucht 3 bis 20 Zeichen: a-z, 0-9, _ oder -.");
     if (VERBOTENE_NAMEN.has(name)) throw new Fehler(409, "Dieser Name ist nicht verfügbar.");
     const reserviert = await env.DB.prepare("SELECT code_hash FROM reserviert WHERE name = ?").bind(name).first();
-    // Die Hauptseite ist immer geschützt, auch wenn die Reservierung einmal fehlen sollte
-    if ((reserviert || name === STARTSEITE) &&
+    // Danilos Name ist immer geschützt, auch wenn die Reservierung einmal fehlen sollte
+    if ((reserviert || name === DANILO) &&
         !(reserviert && typeof d.code === "string" && gleich(await sha256(d.code), reserviert.code_hash))) throw new Fehler(409, "Dieser Name ist reserviert.");
     const id = crypto.randomUUID(), salz = zufall();
     try {
@@ -98,7 +99,7 @@ const API = {
     }
     return json({ name }, 201, await anmelden(env, id));
   },
-  async "POST anmelden"(env, request){
+  async "POST login"(env, request){
     await bremse(env.BREMSE_KONTO, request, "login");
     const d = await koerper(request), mail = email(d.email), key = schluessel(d.schluessel);
     if (!(await env.BREMSE_LOGIN.limit({ key: mail })).success) throw new Fehler(429, "Zu viele Versuche. Warte bitte eine Minute.");
@@ -106,13 +107,13 @@ const API = {
     if (!konto || !(await passt(konto, key))) throw new Fehler(401, "E-Mail oder Passwort stimmt nicht.");
     return json({ name: konto.name }, 200, await anmelden(env, konto.id));
   },
-  async "POST abmelden"(env, request){
+  async "POST logout"(env, request){
     const t = token(request);
     if (t) await env.DB.prepare("DELETE FROM sitzungen WHERE token_hash = ?").bind(await sha256(t)).run();
     return json({}, 200, { "set-cookie": cookie("", 0) });
   },
-  async "GET ich"(env, request){ return json(eigenes(await ich(env, request))); },
-  async "PUT ich"(env, request){
+  async "GET me"(env, request){ return json(eigenes(await ich(env, request))); },
+  async "PUT me"(env, request){
     const konto = await ich(env, request);
     await bremse(env.BREMSE_ABFRAGE, request, "speichern");
     const d = await koerper(request);
@@ -124,7 +125,7 @@ const API = {
     await env.DB.prepare("UPDATE konten SET profil = ? WHERE id = ?").bind(JSON.stringify(profil), konto.id).run();
     return json({ name: konto.name, profil });
   },
-  async "POST passwort"(env, request){
+  async "POST password"(env, request){
     await bremse(env.BREMSE_KONTO, request, "login");
     const konto = await ich(env, request), d = await koerper(request);
     if (!(await passt(konto, schluessel(d.alt)))) throw new Fehler(403, "Das alte Passwort stimmt nicht.");
@@ -135,7 +136,7 @@ const API = {
     ]);
     return json({}, 200, await anmelden(env, konto.id));
   },
-  async "POST loeschen"(env, request){
+  async "POST delete"(env, request){
     await bremse(env.BREMSE_KONTO, request, "login");
     const konto = await ich(env, request), d = await koerper(request);
     if (!(await passt(konto, schluessel(d.schluessel)))) throw new Fehler(403, "Das Passwort stimmt nicht.");
@@ -147,6 +148,11 @@ const API = {
   }
 };
 
+// Ist dieser Name noch zu haben? Für das Namensfeld auf der Startseite
+async function frei(env, name){
+  if (!NAME_REGEL.test(name) || VERBOTENE_NAMEN.has(name) || name === DANILO) return false;
+  return !(await env.DB.prepare("SELECT 1 FROM konten WHERE name = ?1 UNION ALL SELECT 1 FROM reserviert WHERE name = ?1").bind(name).first());
+}
 const suche = (env, name) => env.DB.prepare("SELECT name, profil FROM konten WHERE name = ?").bind(name).first();
 
 async function api(request, env, ctx, url){
@@ -156,18 +162,22 @@ async function api(request, env, ctx, url){
   const fertig = API[methode + " " + weg];
   if (fertig) return fertig(env, request);
   if (methode !== "GET") throw new Fehler(404, "Gibt es nicht.");
-  const [, art, rest] = weg.match(/^(profil|spieler|capes|bild)\/(.+)$/) || [];
-  if (art === "profil"){
+  const [, art, rest] = weg.match(/^(profile|available|player|capes|image)\/(.+)$/) || [];
+  if (art === "profile"){
     const name = rest.toLowerCase(), konto = NAME_REGEL.test(name) && await suche(env, name);
     if (!konto) throw new Fehler(404, "Diese Seite gibt es nicht.");
     return json({ name: konto.name, profil: JSON.parse(konto.profil) });
   }
-  const quelle = { spieler, capes, bild }[art];
+  if (art === "available"){
+    await bremse(env.BREMSE_ABFRAGE, request, art);
+    return json({ frei: await frei(env, rest.toLowerCase()) });
+  }
+  const quelle = { player: spieler, capes, image: bild }[art];
   if (quelle){
-    const merker = url.origin + (art === "spieler" ? url.pathname.toLowerCase() : url.pathname);
+    const merker = url.origin + (art === "player" ? url.pathname.toLowerCase() : url.pathname);
     const fund = await caches.default.match(merker);
     if (fund) return fund;
-    await bremse(art === "bild" ? env.BREMSE_BILD : env.BREMSE_ABFRAGE, request, art);
+    await bremse(art === "image" ? env.BREMSE_BILD : env.BREMSE_ABFRAGE, request, art);
     const antwort = await quelle(rest);
     if (!antwort) throw new Fehler(404, "Nicht gefunden.");
     if (antwort.ok) ctx.waitUntil(caches.default.put(merker, antwort.clone()));
@@ -181,17 +191,17 @@ async function seite(request, env, url){
   if (!["GET", "HEAD"].includes(request.method)) return new Response("Nicht erlaubt", { status: 405 });
   const pfad = url.pathname;
   if (pfad.length > 1 && pfad.endsWith("/")) return Response.redirect(url.origin + "/" + pfad.replace(/^\/+|\/+$/g, ""), 301);
-  const name = pfad === "/" ? STARTSEITE : pfad.slice(1).toLowerCase();
+  const name = pfad.slice(1).toLowerCase(), danilo = name === DANILO;
   let konto = null, gestoert = false;
   try { konto = NAME_REGEL.test(name) && await suche(env, name); }
   catch (e){ console.error(e); gestoert = true; }          // die Seite selbst geht auch ohne Datenbank
-  const html = await env.ASSETS.fetch(new Request(url.origin + "/", { headers: request.headers }));
+  const html = await env.ASSETS.fetch(new Request(url.origin + "/profile", { headers: request.headers }));
   if (html.status === 304) return html;
-  const titel = konto ? JSON.parse(konto.profil).titel : pfad === "/" || gestoert ? "Danilo888" : "Seite nicht gefunden";
+  const titel = konto ? JSON.parse(konto.profil).titel : danilo ? "Danilo888" : gestoert ? "Seite lädt gerade nicht" : "Seite nicht gefunden";
   const kopf = new Headers(html.headers);
   kopf.set("cache-control", "no-cache"); kopf.delete("etag");
   return new HTMLRewriter().on("title", { element: e => { e.setInnerContent(titel); } })
-    .transform(new Response(html.body, { status: konto || pfad === "/" ? 200 : gestoert ? 503 : 404, headers: kopf }));
+    .transform(new Response(html.body, { status: konto || danilo ? 200 : gestoert ? 503 : 404, headers: kopf }));
 }
 
 export default {

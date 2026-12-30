@@ -2,7 +2,7 @@
 import { icon } from "/icons.js";
 import { MODELLE, zeigeModelle } from "/modelle.js";
 import { baueFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
-import { baueBlockwelt } from "/blockwelt.js";
+import { baueBlockwelt, schriftAuf } from "/blockwelt.js";
 import { WELTEN } from "/welt.js";
 
 const $ = id => document.getElementById(id);
@@ -187,10 +187,7 @@ function maleWelt(){
     : himmel === "auto" ? "Passt sich der Uhrzeit deiner Besucher an." : "";
   welt.aendere({ welt: w, himmel, farbe });
 }
-function maleAkzent(){                                  // helle Farben brauchen dunkle Schrift, wie in seite.js
-  const [r, g, b] = [1, 3, 5].map(i => parseInt($("akzent").value.slice(i, i + 2), 16) / 255).map(w => w <= .04045 ? w / 12.92 : ((w + .055) / 1.055) ** 2.4);
-  $("knopfWahl").style.cssText = `--akzent:${$("akzent").value};--auf-akzent:${r * .2126 + g * .7152 + b * .0722 > .179 ? "#000" : "#fff"}`;
-}
+const maleAkzent = () => $("knopfWahl").style.cssText = `--akzent:${$("akzent").value};--auf-akzent:${schriftAuf($("akzent").value)}`;
 $("weltWahl").oninput = $("himmelWahl").oninput = $("hintergrund").oninput = maleWelt;
 $("akzent").oninput = maleAkzent;
 

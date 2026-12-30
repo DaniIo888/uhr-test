@@ -13,6 +13,7 @@ body.block{-webkit-tap-highlight-color:transparent;position:relative;padding:0;b
 [data-himmel=ende] #himmel{background:linear-gradient(#07040f,#23153a)}
 [data-himmel=farbe] #himmel{background:var(--himmelfarbe,#10141c)}
 [data-hell] .auf-himmel{color:#0b1a2c}                /* data-hell: der Himmel ist hell, dort braucht es dunkle Schrift */
+[data-himmel=farbe] .auf-himmel{color:var(--auf-himmelfarbe,#fff)}
 
 /* Knöpfe und Felder wie kleine Blöcke: eckig, mit heller und dunkler Kante */
 .block .taste,.block .capes button,.block .uhrwahl button{border:3px solid #0c0d12;border-radius:0;background:#3d4254;color:#f2f4f8;text-decoration:none;cursor:pointer;

@@ -1,6 +1,6 @@
 // Baut die Seite eines Nutzers auf: test.danilo888.de/<name>
 import { icon } from "/icons.js";
-import { baueBlockwelt } from "/blockwelt.js";
+import { baueBlockwelt, rgb, helligkeit, schriftAuf } from "/blockwelt.js";
 import { baueFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
 
 // Steht auf Danilos Seite, solange es dort noch kein Konto gibt
@@ -20,9 +20,6 @@ function sobaldNah(element, tun){
 }
 
 // ---------- Farben ----------
-const rgb = farbe => [1, 3, 5].map(i => parseInt(farbe.slice(i, i + 2), 16));
-const helligkeit = c => c.map(w => (w /= 255) <= .04045 ? w / 12.92 : ((w + .055) / 1.055) ** 2.4).reduce((s, w, i) => s + w * [.2126, .7152, .0722][i], 0);
-const schriftAuf = farbe => helligkeit(rgb(farbe)) > .179 ? "#000" : "#fff";
 function aufhellen(farbe){                               // damit dunkle Akzentfarben auf dunklem Grund zu sehen sind
   let c = rgb(farbe);
   while (helligkeit(c) < .25) c = c.map(w => w + (255 - w) * .15);
@@ -31,7 +28,7 @@ function aufhellen(farbe){                               // damit dunkle Akzentf
 function farben(p){
   const stil = document.documentElement.style;
   stil.setProperty("--akzent", p.akzent); stil.setProperty("--auf-akzent", schriftAuf(p.akzent));
-  stil.setProperty("--akzent-hell", aufhellen(p.akzent)); stil.setProperty("--auf-himmelfarbe", schriftAuf(p.hintergrund));
+  stil.setProperty("--akzent-hell", aufhellen(p.akzent));
 }
 
 // ---------- Name und Links ----------

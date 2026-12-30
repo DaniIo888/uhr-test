@@ -5,6 +5,11 @@ import { starteWelt, himmelArt } from "/welt.js";
 const $ = id => document.getElementById(id);
 const wert = w => typeof w === "function" ? w() : w;
 
+// Welche Schrift auf einer Farbe besser zu lesen ist. helligkeit: 0 (schwarz) bis 1 (weiß), farbe: zum Beispiel "#10141c"
+export const rgb = farbe => [1, 3, 5].map(i => parseInt(farbe.slice(i, i + 2), 16));
+export const helligkeit = c => c.map(w => (w /= 255) <= .04045 ? w / 12.92 : ((w + .055) / 1.055) ** 2.4).reduce((s, w, i) => s + w * [.2126, .7152, .0722][i], 0);
+export const schriftAuf = farbe => helligkeit(rgb(farbe)) > .179 ? "#000" : "#fff";
+
 // boden: Element, an dessen Unterkante die Erde anfängt. hoehlen: Kästen, um die herum frei gegraben ist.
 // Beides darf auch eine Funktion sein, wenn es am Handy ein anderes Element ist.
 // welt: siehe WELTEN in welt.js. himmel: auto, morgen, tag, abend, nacht oder farbe (dann zählt farbe, zum Beispiel "#10141c").
@@ -26,9 +31,8 @@ export function baueBlockwelt({ boden, hoehlen, welt = "wiese", himmel = "auto",
   }
   function maleHimmel(){
     const wurzel = document.documentElement, art = himmelArt(lage.welt, lage.himmel);
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(lage.farbe.slice(i, i + 2), 16));
-    wurzel.dataset.himmel = art; wurzel.style.setProperty("--himmelfarbe", lage.farbe);
-    wurzel.toggleAttribute("data-hell", art === "tag" || (art === "farbe" && (r * 299 + g * 587 + b * 114) / 1000 > 140));
+    wurzel.dataset.himmel = art; wurzel.style.setProperty("--himmelfarbe", lage.farbe); wurzel.style.setProperty("--auf-himmelfarbe", schriftAuf(lage.farbe));
+    wurzel.toggleAttribute("data-hell", art === "tag" || (art === "farbe" && schriftAuf(lage.farbe) === "#000"));
     $("himmel").style.height = wert(boden).getBoundingClientRect().bottom + scrollY + "px";
   }
   maleHimmel(); setInterval(maleHimmel, 60000); new ResizeObserver(maleHimmel).observe(document.querySelector("main"));

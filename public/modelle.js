@@ -3,7 +3,10 @@
 (() => {
   const MODELLE = [
     ["modelle/anarchy_trophy.bbmodel", "Anarchy Trophy"],
-    ["modelle/taschenlampe.bbmodel", "Taschenlampe"]
+    ["modelle/taschenlampe.bbmodel", "Taschenlampe"],
+    ["modelle/xp_trophy.bbmodel", "XP Trophy"],
+    ["modelle/briefkasten.bbmodel", "Briefkasten"],
+    ["modelle/silvester_hut_2027.bbmodel", "Silvester-Hut 2027"]
   ];
   const ziel = document.getElementById("modelle");
   const flaeche = document.createElement("canvas");   // ein WebGL-Bild für alle Modelle
@@ -25,11 +28,13 @@
       licht = 0.62 + 0.38 * max(dot(m, normalize(vec3(0.3,0.8,0.55))), 0.0);
       vt = t; gl_Position = vec4(q.xy, -q.z * 0.5, 1.0);
     }`);
-  shader(gl.FRAGMENT_SHADER, `precision mediump float; uniform sampler2D bild; varying vec2 vt; varying float licht;
-    void main(){ vec4 f = texture2D(bild, vt); if (f.a < 0.1) discard; gl_FragColor = vec4(f.rgb * licht, f.a); }`);
+  shader(gl.FRAGMENT_SHADER, `precision mediump float; uniform sampler2D bild; uniform float glas; varying vec2 vt; varying float licht;
+    void main(){ vec4 f = texture2D(bild, vt); if (f.a < 0.1 || (f.a < 0.99) != (glas > 0.5)) discard; gl_FragColor = vec4(f.rgb * licht, f.a); }`);
   gl.linkProgram(prog); gl.useProgram(prog); gl.enable(gl.DEPTH_TEST);
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.frontFace(gl.CW);   // die Ecken in SEITEN laufen im Uhrzeigersinn
   const ort = name => gl.getAttribLocation(prog, name);
-  const uW = gl.getUniformLocation(prog, "w"), uZ = gl.getUniformLocation(prog, "z");
+  const uW = gl.getUniformLocation(prog, "w"), uZ = gl.getUniformLocation(prog, "z"), uGlas = gl.getUniformLocation(prog, "glas");
 
   // Ecken je Seite: oben links, oben rechts, unten rechts, unten links (von außen gesehen)
   // 0 = "from", 1 = "to"
@@ -108,13 +113,19 @@
       if (!modell) continue;
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform1f(uW, jetzt / 1600 + .6); gl.uniform1f(uZ, modell.zoom);
-      for (const n of modell.netze){
-        gl.bindTexture(gl.TEXTURE_2D, n.tex); gl.bindBuffer(gl.ARRAY_BUFFER, n.puffer);
-        for (const [name, zahl, start] of [["p",3,0], ["t",2,12], ["n",3,20]]){
-          gl.enableVertexAttribArray(ort(name)); gl.vertexAttribPointer(ort(name), zahl, gl.FLOAT, false, 32, start);
+      // Erst alles Deckende, dann das Halbdurchsichtige darüber (nur Vorderseiten)
+      for (const glas of [false, true]){
+        gl.uniform1f(uGlas, glas ? 1 : 0); gl.depthMask(!glas);
+        for (const art of [gl.BLEND, gl.CULL_FACE]) glas ? gl.enable(art) : gl.disable(art);
+        for (const n of modell.netze){
+          gl.bindTexture(gl.TEXTURE_2D, n.tex); gl.bindBuffer(gl.ARRAY_BUFFER, n.puffer);
+          for (const [name, zahl, start] of [["p",3,0], ["t",2,12], ["n",3,20]]){
+            gl.enableVertexAttribArray(ort(name)); gl.vertexAttribPointer(ort(name), zahl, gl.FLOAT, false, 32, start);
+          }
+          gl.drawArrays(gl.TRIANGLES, 0, n.anzahl);
         }
-        gl.drawArrays(gl.TRIANGLES, 0, n.anzahl);
       }
+      gl.depthMask(true);   // sonst löscht gl.clear die Tiefe nicht
       stift.clearRect(0, 0, 440, 440); stift.drawImage(flaeche, 0, 0);
     }
     requestAnimationFrame(male);

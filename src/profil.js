@@ -2,22 +2,41 @@
 export const NAME_REGEL = /^[a-z0-9_-]{3,20}$/;
 export const VERBOTENE_NAMEN = new Set(["api", "konto", "datenschutz", "impressum", "index", "admin", "login", "uhren",
   "modelle", "skin", "links", "profil", "seite", "static", "assets", "www", "test", "hilfe", "support", "danilo",
-  "account", "privacy", "profile", "me", "register", "logout", "settings", "home", "about", "news", "help", "imprint", "terms"]);
+  "account", "privacy", "profile", "me", "register", "logout", "settings", "home", "about", "news", "help", "imprint", "terms",
+  "models", "model"]);
 export const UHREN = ["wecker", "standuhr", "kaminuhr", "navy", "gold", "blush", "ocean", "roman", "nixie", "klapptafel", "vfd", "led", "wort"];
-export const MODELLE = ["anarchy", "xp", "briefkasten", "hut", "figur"];
+const WELTEN = ["wiese", "wueste", "schnee", "nether", "ende"], HIMMEL = ["auto", "morgen", "tag", "abend", "nacht", "farbe"];
+const KNOEPFE = ["stein", "holz", "farbe"], GROESSEN = ["klein", "mittel", "gross"];
+// Danilos eigene Modelle dürfen nur auf seinen Seiten stehen
+export const DANILOS_SEITEN = ["danilo888", "_danilo"];
+const DANILOS_MODELLE = ["anarchy", "xp", "briefkasten", "hut", "figur"];
 export const ICONS = ["link", "web", "youtube", "twitch", "instagram", "video", "chat", "github", "twitter", "reddit",
   "steam", "spotify", "minecraft", "musik", "email", "spiel", "herz", "shop"];
 export const NEUES_PROFIL = {
   titel: "", bio: "", mc: "", cape: "", elytra: false, links: [],
-  akzent: "#ffd66b", hintergrund: "#10141c", uhr: "", truthaehne: false, modelle: ["anarchy", "xp", "briefkasten", "hut"]
+  akzent: "#ffd66b", hintergrund: "#10141c", uhr: "", truthaehne: false,
+  welt: "wiese", himmel: "auto", knoepfe: "stein", modelle: []
 };
 // Cape: nrc:<Hash> oder capes:<Hash>
 export const CAPE_REGEL = /^(nrc:[0-9a-f]{32}|capes:[0-9a-f]{40,128})$/;
 
-const text = (wert, laenge) => (typeof wert === "string" ? wert : "").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, laenge).toWellFormed();
+export const text = (wert, laenge) => (typeof wert === "string" ? wert : "").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, laenge).toWellFormed();
 const farbe = wert => { if (!/^#[0-9a-f]{6}$/i.test(wert)) throw new Error("Eine Farbe ist ungültig."); return wert.toLowerCase(); };
 
-export function pruefeProfil(p){
+const eins = (liste, wert, was) => { if (!liste.includes(wert)) throw new Error(was + " gibt es nicht. Lade die Seite neu."); return wert; };
+
+// Welche Modelle auf dieser Seite stehen dürfen. eigene = Nummern der hochgeladenen Modelle dieses Kontos
+export const erlaubteModelle = (name, eigene) => DANILOS_SEITEN.includes(name) ? [...DANILOS_MODELLE, ...eigene] : eigene;
+
+// Macht aus dem gespeicherten Text ein Profil. Alte Profile kennen welt, himmel und knoepfe noch nicht,
+// und ihre Modelle sind nur eine Liste von Kürzeln. In der Datenbank bleibt alles, wie es ist.
+export function leseProfil(gespeichert, erlaubt){
+  const p = JSON.parse(gespeichert);
+  const modelle = p.modelle.map(m => typeof m === "string" ? { id: m, name: "", groesse: "mittel" } : m).filter(m => erlaubt.includes(m.id));
+  return { welt: "wiese", himmel: p.hintergrund === NEUES_PROFIL.hintergrund ? "auto" : "farbe", knoepfe: "stein", ...p, modelle };
+}
+
+export function pruefeProfil(p, erlaubt){
   const titel = text(p.titel, 40), mc = text(p.mc, 16), cape = text(p.cape, 140), uhr = text(p.uhr, 20);
   if (!titel) throw new Error("Gib bitte einen Anzeigenamen ein.");
   if (mc && !/^[A-Za-z0-9_]{1,16}$/.test(mc)) throw new Error("Der Minecraft-Name ist ungültig.");
@@ -35,9 +54,14 @@ export function pruefeProfil(p){
     if (!name) throw new Error("Jeder Link braucht einen Namen.");
     return { name, url: url.href, icon: ICONS.includes(l.icon) ? l.icon : "link" };
   });
+  if (!Array.isArray(p.modelle) || p.modelle.length > 8) throw new Error("Höchstens 8 Modelle sind möglich.");
+  const modelle = p.modelle.map(m => {
+    if (!erlaubt.includes(m?.id)) throw new Error(DANILOS_MODELLE.includes(m?.id) ? "Dieses Modell gibt es nur auf Danilos Seite." : "Eins der Modelle gibt es nicht mehr. Lade die Seite neu.");
+    return { id: m.id, name: text(m.name, 40), groesse: eins(GROESSEN, m.groesse, "Diese Größe") };
+  });
   return {
     titel, bio: text(p.bio, 200), mc, cape, elytra: p.elytra === true, links,
     akzent: farbe(p.akzent), hintergrund: farbe(p.hintergrund), uhr, truthaehne: p.truthaehne === true,
-    modelle: MODELLE.filter(m => Array.isArray(p.modelle) && p.modelle.includes(m))
+    welt: eins(WELTEN, p.welt, "Diese Welt"), himmel: eins(HIMMEL, p.himmel, "Diesen Himmel"), knoepfe: eins(KNOEPFE, p.knoepfe, "Diesen Knopf-Stil"), modelle
   };
 }

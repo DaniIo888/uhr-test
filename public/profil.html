@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Danilo888</title>
+<link rel="stylesheet" href="/uhren/wortuhr/wc_base.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a id="kontoKnopf" class="knopf" href="/konto">Eigene Seite</a>
+  <div id="uhr" hidden>
+    <div id="wortuhr" class="wc__wrapper" role="img" aria-label="Wortuhr" hidden>
+      <div class="wc__minutes"><div class="wc__minute wc__minute__1"></div><div class="wc__minute wc__minute__2"></div><div class="wc__minute wc__minute__3"></div><div class="wc__minute wc__minute__4"></div></div>
+      <div class="wc"></div>
+    </div>
+  </div>
+  <div id="datum" hidden></div>
+  <button id="menuKnopf" hidden aria-expanded="false" aria-controls="menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z"/></svg> Uhren</button>
+  <div id="menu" hidden>
+    <b>Uhr aussuchen</b><div id="uhren" class="reihe"></div>
+  </div>
+  <main id="profil">
+    <div id="figur" class="figur" hidden></div>
+    <h1 id="titel"></h1>
+    <p id="bio" hidden></p>
+    <div id="figurKnoepfe" class="knoepfe" hidden>
+      <button id="capeKnopf" aria-expanded="false" aria-controls="capes">Capes</button>
+      <button id="elytraKnopf" aria-pressed="false" hidden>Elytra</button>
+    </div>
+    <div id="capes" class="capes" hidden></div>
+    <nav id="links" class="links" aria-label="Links"></nav>
+  </main>
+  <footer><a href="/">Startseite</a> <a href="/datenschutz">Datenschutz</a></footer>
+<script defer src="/uhren/wortuhr/wc_main.js"></script>
+<script defer src="/uhren/wortuhr/wc_langPack_DE.js"></script>
+<script type="module" src="/seite.js"></script>
+</body>
+</html>

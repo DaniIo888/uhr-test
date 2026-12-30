@@ -81,7 +81,39 @@ const UHREN = {
   wort:  ["Wortuhr", wort]
 };
 
-// start: die Uhr, die im Profil eingestellt ist
+// Zeigt eine Uhr und die Knöpfe zum Wechseln. beiWahl(id) wird aufgerufen, wenn der Besucher eine andere anklickt.
+export function baueUhr(start, beiWahl = () => {}){
+  const liste = document.getElementById("uhren"), datum = document.getElementById("datum");
+  let aktiv = null, sekunde = null, sichtbar = true;
+  function waehle(id){
+    aktiv?.weg();
+    buehne.replaceChildren(wortuhr);
+    aktiv = UHREN[id][1](); sekunde = null;
+    for (const b of liste.children) b.setAttribute("aria-pressed", b.dataset.id === id);
+  }
+  for (const [id, [name]] of Object.entries(UHREN)){
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = name; b.dataset.id = id;
+    b.onclick = () => { waehle(id); beiWahl(id); };
+    liste.append(b);
+  }
+  waehle(start);
+  buehne.hidden = datum.hidden = false;
+  new IntersectionObserver(e => { sichtbar = e.at(-1).isIntersecting; }).observe(buehne);
+  function schleife(){
+    requestAnimationFrame(schleife);
+    if (!sichtbar) return;
+    const zeit = new Date(), s = Math.floor(zeit / 1000);
+    // Analoge Zeiger und 3D-Uhren laufen weich, alles andere ändert sich nur jede Sekunde
+    if (s !== sekunde || buehne.querySelector(".analog,.dreid")) aktiv.stellen(zeit);
+    if (s !== sekunde) datum.textContent =
+      zeit.toLocaleDateString("de-DE", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+    sekunde = s;
+  }
+  schleife();
+}
+
+// Für die Profilseite. start: die Uhr, die im Profil eingestellt ist
 export function starteUhr(start){
   // Auswahl merken, bis im Profil eine andere Uhr eingestellt wird
   // (falls der Browser das Speichern blockiert, geht die Seite trotzdem)
@@ -93,21 +125,7 @@ export function starteUhr(start){
   } catch {}
   if (!Object.hasOwn(UHREN, auswahl)) auswahl = start;
 
-  const liste = document.getElementById("uhren");
-  let aktiv = null, sekunde = null;
-  function waehle(id){
-    aktiv?.weg();
-    buehne.replaceChildren(wortuhr);
-    aktiv = UHREN[id][1](); sekunde = null;
-    for (const b of liste.children) b.setAttribute("aria-pressed", b.dataset.id === id);
-  }
-  for (const [id, [name]] of Object.entries(UHREN)){
-    const b = document.createElement("button");
-    b.textContent = name; b.dataset.id = id;
-    b.onclick = () => { waehle(id); try { localStorage.setItem(merker, start + ":" + id); } catch {} };
-    liste.append(b);
-  }
-  waehle(auswahl);
+  baueUhr(auswahl, id => { try { localStorage.setItem(merker, start + ":" + id); } catch {} });
 
   const menu = document.getElementById("menu"), menuKnopf = document.getElementById("menuKnopf");
   menuKnopf.onclick = () => {
@@ -117,17 +135,5 @@ export function starteUhr(start){
   };
   addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden){ menuKnopf.click(); menuKnopf.focus(); } });
   addEventListener("click", e => { if (!menu.hidden && !e.target.closest("#menu,#menuKnopf")) menuKnopf.click(); });
-
-  const datum = document.getElementById("datum");
-  buehne.hidden = datum.hidden = menuKnopf.hidden = false;
-  function schleife(){
-    const zeit = new Date(), s = Math.floor(zeit / 1000);
-    // Analoge Zeiger und 3D-Uhren laufen weich, alles andere ändert sich nur jede Sekunde
-    if (s !== sekunde || buehne.querySelector(".analog,.dreid")) aktiv.stellen(zeit);
-    if (s !== sekunde) datum.textContent =
-      zeit.toLocaleDateString("de-DE", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
-    sekunde = s;
-    requestAnimationFrame(schleife);
-  }
-  requestAnimationFrame(schleife);
+  menuKnopf.hidden = false;
 }

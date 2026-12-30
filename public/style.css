@@ -1,15 +1,15 @@
 :root{--grund:#10141c;--schrift:#e8edf5;--akzent:#ffd66b;--flaeche:color-mix(in srgb,var(--schrift) 7%,var(--grund));--rand:color-mix(in srgb,var(--schrift) 20%,var(--grund))}
 body{margin:0;background:var(--grund);color:var(--schrift);font-family:system-ui,sans-serif;text-align:center;padding:16px}
-#uhr{--gross:min(300px,75vw);margin-top:36px;min-height:var(--gross);display:flex;align-items:center;justify-content:center}
+#uhr{--gross:min(190px,50vw);min-height:var(--gross);display:flex;align-items:center;justify-content:center}
 .analog,#wortuhr{width:var(--gross);height:var(--gross)}
 .analog svg{display:block;width:100%;height:100%;overflow:visible}
 .dreid{display:flex;align-items:center;justify-content:center;width:var(--gross);height:var(--gross)}
-.dreid.standuhr{height:min(560px,120vw)}
-.dreid.kaminuhr{width:min(560px,92vw)}
+.dreid.standuhr{height:min(330px,80vw)}
+.dreid.kaminuhr{width:min(350px,80vw)}
 .dreid canvas{display:block;width:100%;height:100%}
-.nixie{width:min(620px,92vw);aspect-ratio:7/2}
-.klapptafel{width:min(620px,92vw);aspect-ratio:90/17}
-.segment{display:flex;gap:.7%;width:min(560px,92vw)}
+.nixie{width:min(420px,84vw);aspect-ratio:7/2}
+.klapptafel{width:min(420px,84vw);aspect-ratio:90/17}
+.segment{display:flex;gap:.7%;width:min(380px,80vw)}
 .segment canvas{flex:90;min-width:0;aspect-ratio:3/5}
 .segment canvas.punkte{flex:40;aspect-ratio:4/15}
 #wortuhr{background:#0b0c0e;border-radius:12px;--off-color:#2b2e33;--dot-padding:5%;--fontSize:calc(var(--gross)*.052)}
@@ -38,7 +38,7 @@ button[aria-pressed=true]{border-color:var(--akzent)}
 #datum{opacity:.7;margin:8px}
 a{color:inherit}
 [hidden]{display:none!important}
-#profil{margin-top:24px}
+#profil{margin-top:8px}
 #profil h1{font-size:1.7rem;margin:4px 0 6px;overflow-wrap:anywhere}
 #bio{margin:0 auto 18px;max-width:420px;opacity:.85;white-space:pre-line;overflow-wrap:anywhere}
 .links{display:flex;flex-direction:column;gap:12px;width:min(420px,100%);margin:0 auto}
@@ -84,18 +84,20 @@ button,.knopf{font:inherit;min-height:44px;box-sizing:border-box}
 .capes button{font-size:.8rem}
 [aria-pressed=true]{box-shadow:0 0 0 2px var(--schrift)}
 #profil h1,#bio,#datum{text-shadow:0 0 3px var(--grund),0 0 6px var(--grund),0 0 10px var(--grund)}
-#figur[hidden]~#titel{margin-top:64px}
+#uhr[hidden]~#profil{margin-top:24px}
+#uhr[hidden]~#profil #figur[hidden]~#titel{margin-top:64px}
 footer a{display:inline-block;padding:12px}
 .karte label.haken{padding:9px 0;margin:0}
 a.knopf{display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere}
 summary{padding:12px 0;cursor:pointer}
 #speicherLeiste .meldung:empty{display:none}
 /* Breite Uhren verdecken sonst die Modelle daneben */
-@media (min-width:701px) and (max-width:1500px){.nixie,.klapptafel,.segment,.dreid.kaminuhr{width:36vw}}
+@media (min-width:701px) and (max-width:1200px){.nixie,.klapptafel,.segment,.dreid.kaminuhr{width:34vw}}
 @media (max-width:700px){
   .modell{opacity:.4}
   .puter{opacity:.35}
   #kontoKnopf{position:absolute}
-  #menuKnopf{position:static}
+  #uhr{padding-top:60px}
+  #menuKnopf{position:absolute}
   #menu{position:static;width:auto;max-width:360px;margin:12px auto;max-height:none}
 }

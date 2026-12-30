@@ -45,7 +45,7 @@ function beimSenden(form, meldung, tun){
 
 // ---------- Anmelden und Registrieren ----------
 let neu = false;
-// Einladungs-Link für reservierte Namen: /konto#name=…&code=…
+// Von der Startseite kommt /konto#name=…, bei reservierten Namen zusätzlich mit &code=…
 const geheim = new URLSearchParams(location.hash.slice(1));
 function modus(istNeu){
   neu = istNeu;
@@ -59,7 +59,7 @@ $("zuNeu").onclick = () => modus(true); $("zuAnmelden").onclick = () => modus(fa
 $("neuName").oninput = () => $("adresse").textContent = location.host + "/" + ($("neuName").value.toLowerCase() || "name");
 addEventListener("hashchange", () => location.reload());
 if (location.hash === "#neu") modus(true);
-if (geheim.has("code")){ modus(true); $("neuName").value = geheim.get("name") ?? ""; }
+if (geheim.has("name")){ modus(true); $("neuName").value = geheim.get("name") ?? ""; }
 $("neuName").oninput();
 beimSenden("zugangForm", "zugangMeldung", async () => {
   const email = $("email").value, daten = { email, schluessel: await schluessel(email, $("passwort").value) };

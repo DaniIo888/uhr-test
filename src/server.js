@@ -1,8 +1,9 @@
-// Server der Seite: Konten, Profile und die Seiten unter test.danilo888.de/<name>
+// Server der Seite: Konten, Profile und die Seiten unter test.danilo888.de/<name>.
+// Die Startseite selbst (public/index.html) kommt ohne diesen Server aus.
 import { pruefeProfil, NEUES_PROFIL, NAME_REGEL, VERBOTENE_NAMEN } from "./profil.js";
 import { spieler, capes, bild } from "./minecraft.js";
 
-const STARTSEITE = "danilo888";              // dieses Profil steht auf der Hauptseite
+const DANILO = "danilo888";                  // Danilos Seite gibt es auch ohne Konto, siehe seite.js
 const SITZUNG_TAGE = 30;
 const COOKIE = "__Host-sitzung";
 
@@ -85,8 +86,8 @@ const API = {
     if (!NAME_REGEL.test(name)) throw new Fehler(400, "Der Name braucht 3 bis 20 Zeichen: a-z, 0-9, _ oder -.");
     if (VERBOTENE_NAMEN.has(name)) throw new Fehler(409, "Dieser Name ist nicht verfügbar.");
     const reserviert = await env.DB.prepare("SELECT code_hash FROM reserviert WHERE name = ?").bind(name).first();
-    // Die Hauptseite ist immer geschützt, auch wenn die Reservierung einmal fehlen sollte
-    if ((reserviert || name === STARTSEITE) &&
+    // Danilos Name ist immer geschützt, auch wenn die Reservierung einmal fehlen sollte
+    if ((reserviert || name === DANILO) &&
         !(reserviert && typeof d.code === "string" && gleich(await sha256(d.code), reserviert.code_hash))) throw new Fehler(409, "Dieser Name ist reserviert.");
     const id = crypto.randomUUID(), salz = zufall();
     try {
@@ -147,6 +148,11 @@ const API = {
   }
 };
 
+// Ist dieser Name noch zu haben? Für das Namensfeld auf der Startseite
+async function frei(env, name){
+  if (!NAME_REGEL.test(name) || VERBOTENE_NAMEN.has(name) || name === DANILO) return false;
+  return !(await env.DB.prepare("SELECT 1 FROM konten WHERE name = ?1 UNION ALL SELECT 1 FROM reserviert WHERE name = ?1").bind(name).first());
+}
 const suche = (env, name) => env.DB.prepare("SELECT name, profil FROM konten WHERE name = ?").bind(name).first();
 
 async function api(request, env, ctx, url){
@@ -156,11 +162,15 @@ async function api(request, env, ctx, url){
   const fertig = API[methode + " " + weg];
   if (fertig) return fertig(env, request);
   if (methode !== "GET") throw new Fehler(404, "Gibt es nicht.");
-  const [, art, rest] = weg.match(/^(profil|spieler|capes|bild)\/(.+)$/) || [];
+  const [, art, rest] = weg.match(/^(profil|frei|spieler|capes|bild)\/(.+)$/) || [];
   if (art === "profil"){
     const name = rest.toLowerCase(), konto = NAME_REGEL.test(name) && await suche(env, name);
     if (!konto) throw new Fehler(404, "Diese Seite gibt es nicht.");
     return json({ name: konto.name, profil: JSON.parse(konto.profil) });
+  }
+  if (art === "frei"){
+    await bremse(env.BREMSE_ABFRAGE, request, art);
+    return json({ frei: await frei(env, rest.toLowerCase()) });
   }
   const quelle = { spieler, capes, bild }[art];
   if (quelle){
@@ -181,17 +191,17 @@ async function seite(request, env, url){
   if (!["GET", "HEAD"].includes(request.method)) return new Response("Nicht erlaubt", { status: 405 });
   const pfad = url.pathname;
   if (pfad.length > 1 && pfad.endsWith("/")) return Response.redirect(url.origin + "/" + pfad.replace(/^\/+|\/+$/g, ""), 301);
-  const name = pfad === "/" ? STARTSEITE : pfad.slice(1).toLowerCase();
+  const name = pfad.slice(1).toLowerCase(), danilo = name === DANILO;
   let konto = null, gestoert = false;
   try { konto = NAME_REGEL.test(name) && await suche(env, name); }
   catch (e){ console.error(e); gestoert = true; }          // die Seite selbst geht auch ohne Datenbank
-  const html = await env.ASSETS.fetch(new Request(url.origin + "/", { headers: request.headers }));
+  const html = await env.ASSETS.fetch(new Request(url.origin + "/profil", { headers: request.headers }));
   if (html.status === 304) return html;
-  const titel = konto ? JSON.parse(konto.profil).titel : pfad === "/" || gestoert ? "Danilo888" : "Seite nicht gefunden";
+  const titel = konto ? JSON.parse(konto.profil).titel : danilo || gestoert ? "Danilo888" : "Seite nicht gefunden";
   const kopf = new Headers(html.headers);
   kopf.set("cache-control", "no-cache"); kopf.delete("etag");
   return new HTMLRewriter().on("title", { element: e => { e.setInnerContent(titel); } })
-    .transform(new Response(html.body, { status: konto || pfad === "/" ? 200 : gestoert ? 503 : 404, headers: kopf }));
+    .transform(new Response(html.body, { status: konto || danilo ? 200 : gestoert ? 503 : 404, headers: kopf }));
 }
 
 export default {

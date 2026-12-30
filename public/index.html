@@ -3,37 +3,116 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Danilo888</title>
+<title>Danilo888 – deine eigene Minecraft-Seite</title>
+<meta name="description" content="Dein Skin in 3D, deine Capes und alle deine Links auf einer Seite. Kostenlos und ohne Werbung.">
+<link rel="preload" href="/schrift/jersey-15.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/uhren/wortuhr/wc_base.css">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/start.css">
 </head>
-<body>
-  <a id="kontoKnopf" class="knopf" href="/konto">Eigene Seite</a>
-  <main id="profil">
-    <div id="figur" class="figur" hidden></div>
-    <h1 id="titel"></h1>
-    <p id="bio" hidden></p>
-    <div id="figurKnoepfe" class="knoepfe" hidden>
-      <button id="capeKnopf" aria-expanded="false" aria-controls="capes">Capes</button>
-      <button id="elytraKnopf" aria-pressed="false" hidden>Elytra</button>
+<body class="start">
+<div id="himmel" aria-hidden="true"></div>
+<div id="welt" aria-hidden="true"><canvas></canvas></div>
+
+<header>
+  <a class="marke" href="/">Danilo888</a>
+  <nav aria-label="Seite">
+    <a href="#neu-hoehle">Neu</a>
+    <a class="taste" href="/konto" data-icon="konto">Deine Seite</a>
+  </nav>
+</header>
+
+<main>
+  <section id="oben">
+    <div class="worte">
+      <h1>Deine eigene Minecraft-Seite</h1>
+      <p>Dein Skin in 3D, deine Capes und alle deine Links. Alles unter einer Adresse, die du teilen kannst.</p>
+      <div class="tasten">
+        <a class="taste gold" href="/konto#neu">Eigene Seite erstellen</a>
+        <a class="taste" href="/danilo888">Beispiel ansehen</a>
+      </div>
+      <form class="schild" data-spieler>
+        <label for="name1">Probier es aus: Wie heißt du in Minecraft?</label>
+        <div class="feld"><input id="name1" name="spieler" maxlength="16" pattern="[A-Za-z0-9_]{1,16}" title="Buchstaben, Zahlen und _" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Minecraft-Name"><button class="taste">Skin zeigen</button></div>
+        <p class="antwort" role="status"></p>
+      </form>
     </div>
-    <div id="capes" class="capes" hidden></div>
-    <nav id="links" class="links" aria-label="Links"></nav>
-  </main>
-  <div id="uhr" hidden>
-    <div id="wortuhr" class="wc__wrapper" role="img" aria-label="Wortuhr" hidden>
-      <div class="wc__minutes"><div class="wc__minute wc__minute__1"></div><div class="wc__minute wc__minute__2"></div><div class="wc__minute wc__minute__3"></div><div class="wc__minute wc__minute__4"></div></div>
-      <div class="wc"></div>
+    <div id="held" class="figur"></div>
+  </section>
+
+  <p class="tipp" data-fest><span data-icon="hacke">Klick auf die Blöcke und grab dich nach unten</span></p>
+
+  <section class="hoehle zwei" id="capes-hoehle">
+    <div>
+      <h2>Deine Capes, automatisch gefunden</h2>
+      <p>Vanilla, OptiFine, LabyMod, NoRisk Client und mehr. Klick eins an, dann hängt es an der Figur.</p>
+      <form class="feld" data-spieler><label class="nur-vorlesen" for="name2">Minecraft-Name</label><input id="name2" name="spieler" maxlength="16" pattern="[A-Za-z0-9_]{1,16}" title="Buchstaben, Zahlen und _" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Minecraft-Name"><button class="taste">Suchen</button></form>
+      <p id="capeTitel" class="antwort" role="status"></p>
+      <div id="capes" class="capes"></div>
+      <button id="elytraKnopf" class="taste" type="button" aria-pressed="false" data-icon="fluegel" hidden>Als Elytra</button>
     </div>
-  </div>
-  <div id="datum" hidden></div>
-  <button id="menuKnopf" hidden aria-expanded="false" aria-controls="menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z"/></svg> Uhren</button>
-  <div id="menu" hidden>
-    <b>Uhr aussuchen</b><div id="uhren" class="reihe"></div>
-  </div>
-  <footer><a href="/datenschutz">Datenschutz</a></footer>
+    <div id="capeFigur" class="figur"></div>
+  </section>
+
+  <section class="hoehle zwei andersrum" id="bau-hoehle">
+    <div>
+      <h2>Deine Links, deine Farben</h2>
+      <p>Bau dir hier eine Probe. Auf deiner echten Seite gehen jede Farbe und bis zu 20 Links.</p>
+      <h3 id="linkWahlTitel">Links</h3>
+      <div id="linkWahl" class="tasten" role="group" aria-labelledby="linkWahlTitel"></div>
+      <h3 id="farbWahlTitel">Farben</h3>
+      <div id="farbWahl" class="tasten" role="group" aria-labelledby="farbWahlTitel"></div>
+    </div>
+    <div id="probe" data-fest>
+      <canvas id="probeSkin" width="16" height="32" aria-hidden="true"></canvas>
+      <b id="probeName">Danilo888</b>
+      <div id="probeLinks"></div>
+    </div>
+  </section>
+
+  <section class="hoehle" id="uhren-hoehle">
+    <h2>Eine Uhr über deinem Skin</h2>
+    <p>Sie zeigt die echte Zeit. Wer deine Seite besucht, kann auch eine andere aussuchen.</p>
+    <div id="uhr" hidden>
+      <div id="wortuhr" class="wc__wrapper" role="img" aria-label="Wortuhr" hidden>
+        <div class="wc__minutes"><div class="wc__minute wc__minute__1"></div><div class="wc__minute wc__minute__2"></div><div class="wc__minute wc__minute__3"></div><div class="wc__minute wc__minute__4"></div></div>
+        <div class="wc"></div>
+      </div>
+    </div>
+    <div id="datum" hidden></div>
+    <div id="uhren" class="tasten uhrwahl" role="group" aria-label="Uhr aussuchen"></div>
+  </section>
+
+  <section class="hoehle" id="modelle-hoehle">
+    <h2>3D-Modelle für den Hintergrund</h2>
+    <p>Dreh sie mit der Maus oder dem Finger. Auf deiner Seite suchst du dir aus, welche zu sehen sind.</p>
+    <div id="modellReihe"></div>
+  </section>
+
+  <section class="hoehle zwei listen" id="neu-hoehle">
+    <div>
+      <h2>Neu auf der Seite</h2>
+      <div id="neues"></div>
+    </div>
+    <div>
+      <h2>Außerdem dabei</h2>
+      <ul id="ausserdem" class="liste"></ul>
+    </div>
+  </section>
+
+  <section class="hoehle" id="adresse-hoehle">
+    <h2>Such dir deine Adresse aus</h2>
+    <form id="adressForm">
+      <div class="feld lang"><label for="wunsch"><span id="domain">test.danilo888.de</span>/</label><input id="wunsch" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" title="3 bis 20 Zeichen: a–z, Zahlen, _ und -" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="dein-name"><button class="taste gold">Seite erstellen</button></div>
+      <p id="wunschAntwort" class="antwort" role="status">3 bis 20 Zeichen: a–z, Zahlen, _ und -</p>
+    </form>
+  </section>
+</main>
+<footer><a href="/datenschutz">Datenschutz</a></footer>
+
+<div id="xp" aria-hidden="true"><b></b><div><i></i></div></div>
 <script defer src="/uhren/wortuhr/wc_main.js"></script>
 <script defer src="/uhren/wortuhr/wc_langPack_DE.js"></script>
-<script type="module" src="/seite.js"></script>
+<script type="module" src="/start.js"></script>
 </body>
 </html>

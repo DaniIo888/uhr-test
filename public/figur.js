@@ -20,17 +20,32 @@ const ladeBibliothek = () => bibliothek ??= new Promise((fertig, fehler) => {
   document.head.append(s);
 });
 
-export async function baueFigur(box){
-  const { SkinViewer, IdleAnimation } = await ladeBibliothek();
+// folgen: Der Kopf schaut zum Mauszeiger. drehen: Die Figur dreht sich langsam von selbst.
+export async function baueFigur(box, { folgen = false, drehen = !folgen } = {}){
+  const { SkinViewer, IdleAnimation, WaveAnimation } = await ladeBibliothek();
   const canvas = document.createElement("canvas");
   canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "Minecraft-Figur, drehbar");
   box.replaceChildren(canvas);
   const v = new SkinViewer({ canvas, width: box.clientWidth || 300, height: box.clientHeight || 360, zoom: .85 });
   v.controls.enableZoom = false; canvas.style.touchAction = "pan-y";     // Scrollen bleibt möglich
-  if (!matchMedia("(prefers-reduced-motion:reduce)").matches){ v.autoRotate = true; v.autoRotateSpeed = .6; v.animation = new IdleAnimation(); }
-  v.playerWrapper.rotation.y = .5;
+  const bewegt = !matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if (bewegt){ v.autoRotate = drehen; v.autoRotateSpeed = .6; v.animation = new IdleAnimation(); }
+  v.playerWrapper.rotation.y = folgen ? -.35 : .5;
+  new IntersectionObserver(e => { v.renderPaused = !e.at(-1).isIntersecting; }).observe(canvas);
+  if (folgen) addEventListener("pointermove", e => {
+    const r = canvas.getBoundingClientRect(), grenze = (w, max) => Math.max(-max, Math.min(max, w));
+    const kopf = v.playerObject.skin.head.rotation;
+    kopf.order = "YXZ";                                                    // erst zur Seite, dann nicken
+    kopf.y = grenze((e.clientX - r.left - r.width / 2) / 500 - v.playerWrapper.rotation.y - v.controls.getAzimuthalAngle(), .9);
+    kopf.x = grenze((e.clientY - r.top - r.height * .25) / 900, .45);
+  });
   let auftrag = 0, skinAuftrag = 0;
   return {
+    winken(){
+      if (!bewegt) return;
+      const winkt = v.animation = new WaveAnimation();
+      setTimeout(() => { if (v.animation === winkt) v.animation = new IdleAnimation(); }, 2200);
+    },
     async skin(d){
       const nr = ++skinAuftrag, bild = await ladeBild(d.datei || "/api/bild/" + d.skin);
       if (nr === skinAuftrag) v.loadSkin(bild, { model: d.schmal ? "slim" : "default" });
@@ -48,7 +63,7 @@ export async function baueFigur(box){
   };
 }
 
-async function ladeBild(url){
+export async function ladeBild(url){
   for (let versuch = 0; ; versuch++){
     const a = await fetch(url).catch(() => null);
     if (a?.ok){

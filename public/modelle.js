@@ -8,7 +8,8 @@ export const MODELLE = {
   briefkasten: ["briefkasten.bbmodel",       "Briefkasten",        28, [76, 50], [88, 24]],
   hut:         ["silvester_hut_2027.bbmodel", "Silvester-Hut 2027", 26, [24, 86], [20, 92]]
 };
-export function zeigeModelle(auswahl){
+// Ohne ziel stehen die Modelle fest im Hintergrund. Mit ziel kommen sie dort hinein und lassen sich mit Maus oder Finger drehen.
+export function zeigeModelle(auswahl, ziel){
   const liste = auswahl.map(m => MODELLE[m]).filter(Boolean);
   if (!liste.length) return;
   const flaeche = document.createElement("canvas");   // ein WebGL-Bild für alle Modelle
@@ -100,21 +101,41 @@ export function zeigeModelle(auswahl){
   }
 
   const ruhig = matchMedia("(prefers-reduced-motion:reduce)");
-  const karten = liste.map(([datei, , groesse, pc, handy]) => {
+  const karten = liste.map(([datei, name, groesse, pc, handy]) => {
     const bild = document.createElement("canvas"); bild.width = bild.height = 440;
-    bild.className = "modell"; bild.setAttribute("aria-hidden", "true");
-    bild.style.cssText = `width:${groesse}vmin;--pc-x:${pc[0]}%;--pc-y:${pc[1]}%;--handy-x:${handy[0]}%;--handy-y:${handy[1]}%`;
-    document.body.append(bild);
-    const k = { stift: bild.getContext("2d"), modell: null };
-    lade("/modelle/" + datei).then(modell => k.modell = modell).catch(() => bild.remove());
+    const k = { stift: bild.getContext("2d"), modell: null, winkel: 0, schwung: 0, sichtbar: true };
+    if (ziel){
+      const rahmen = document.createElement("figure"), titel = document.createElement("figcaption");
+      bild.setAttribute("role", "img"); bild.setAttribute("aria-label", name + ", drehbar");
+      titel.textContent = name; rahmen.append(bild, titel); ziel.append(rahmen);
+      drehbar(bild, k);
+      new IntersectionObserver(e => { k.sichtbar = e.at(-1).isIntersecting; }).observe(bild);
+    } else {
+      bild.className = "modell"; bild.setAttribute("aria-hidden", "true");
+      bild.style.cssText = `width:${groesse}vmin;--pc-x:${pc[0]}%;--pc-y:${pc[1]}%;--handy-x:${handy[0]}%;--handy-y:${handy[1]}%`;
+      document.body.append(bild);
+    }
+    lade("/modelle/" + datei).then(modell => k.modell = modell).catch(() => (bild.closest("figure") || bild).remove());
     return k;
   });
 
+  function drehbar(bild, k){
+    let x = null;
+    bild.addEventListener("pointerdown", e => { x = e.clientX; bild.setPointerCapture(e.pointerId); });
+    bild.addEventListener("pointermove", e => {
+      if (x === null) return;
+      k.schwung = (e.clientX - x) * .012; k.winkel += k.schwung; x = e.clientX;
+    });
+    for (const ende of ["pointerup", "pointercancel"]) bild.addEventListener(ende, () => { x = null; });
+  }
+
   function male(jetzt){
-    for (const { stift, modell } of karten){
-      if (!modell) continue;
+    for (const k of karten){
+      const { stift, modell } = k;
+      if (!modell || !k.sichtbar) continue;
+      k.winkel += k.schwung *= .95;                // dreht nach dem Loslassen noch aus
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform1f(uW, (ruhig.matches ? 0 : jetzt / 1600) + .6); gl.uniform1f(uZ, modell.zoom);
+      gl.uniform1f(uW, (ruhig.matches ? 0 : jetzt / 1600) + .6 + k.winkel); gl.uniform1f(uZ, modell.zoom);
       // Erst alles Deckende, dann das Halbdurchsichtige darüber (nur Vorderseiten)
       for (const glas of [false, true]){
         gl.uniform1f(uGlas, glas ? 1 : 0); gl.depthMask(!glas);

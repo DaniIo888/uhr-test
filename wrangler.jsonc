@@ -2,5 +2,6 @@
   "name": "uhr-test",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public" },
+  "previews": {},
   "routes": [{ "pattern": "test.danilo888.de", "custom_domain": true }]
 }

@@ -30,7 +30,7 @@ export function zeigeModelle(liste, ziel){
     bild.tabIndex = 0; bild.setAttribute("role", "img"); bild.setAttribute("aria-label", (name || "3D-Modell") + ", mit den Pfeiltasten drehbar");
     titel.textContent = name; titel.hidden = !name;
     rahmen.append(bild, titel); ziel.append(rahmen);
-    const k = { m, rahmen, bild, stift: bild.getContext("2d"), netze: null, winkel: .6, tempo: 0, haelt: false, sichtbar: false, breite: 0 };
+    const k = { m, rahmen, bild, stift: bild.getContext("2d"), netze: null, winkel: .6 + Math.PI, tempo: 0, haelt: false, sichtbar: false, breite: 0 };
     karten.set(bild, k); drehbar(k);
     for (const o of [lader, seher, mass]) o.observe(bild);
   }

@@ -5,25 +5,158 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uhr-Test</title>
 <style>
-  body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;
-       background:#10141c;color:#e8edf5;font-family:system-ui,sans-serif}
-  #zeit{font-size:clamp(3rem,16vw,10rem);font-weight:700;font-variant-numeric:tabular-nums}
-  #datum{font-size:1.3rem;opacity:.7}
+  body{margin:0;background:#10141c;color:#e8edf5;font-family:system-ui,sans-serif;text-align:center;padding:16px}
+  #uhr{width:min(360px,85vw);height:min(360px,85vw)}
+  #skins{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+  button{background:#1c2331;color:inherit;border:2px solid #333d52;border-radius:10px;padding:8px 16px;font-size:1rem;cursor:pointer}
+  button[aria-pressed=true]{border-color:#ffd66b}
+  #datum{opacity:.7;margin:8px}
+  #spiel{width:min(700px,100%);aspect-ratio:7/2;background:#161c28;border-radius:12px;touch-action:none;cursor:pointer}
 </style>
 </head>
 <body>
-  <div id="zeit">--:--:--</div>
+  <canvas id="uhr" width="720" height="720" aria-label="Analoguhr"></canvas>
   <div id="datum"></div>
-  <p>Testseite läuft ✅</p>
-  <script>
-    function tick(){
-      const jetzt = new Date();
-      document.getElementById("zeit").textContent = jetzt.toLocaleTimeString("de-DE");
-      document.getElementById("datum").textContent = jetzt.toLocaleDateString("de-DE",
-        {weekday:"long", day:"numeric", month:"long", year:"numeric"});
-    }
-    tick();
-    setInterval(tick, 1000);
-  </script>
+  <div id="skins"></div>
+  <h2>Uhren-Lauf</h2>
+  <p>Leertaste, Pfeil hoch oder antippen zum Springen</p>
+  <canvas id="spiel" width="700" height="200"></canvas>
+<script>
+// Skins: rand = Gehäuse (Farbverlauf), blatt = Zifferblatt, zeiger = Zeiger und Striche
+const SKINS = {
+  holz:   {name:"Holz",   rand:["#c08a52","#6b3f1d","#a06a38"], blatt:"#f3e3c3", zeiger:"#3b2412", sekunde:"#b23a1b"},
+  metall: {name:"Metall", rand:["#f4f6f8","#6d7682","#c9ced6"], blatt:"#dfe3e8", zeiger:"#222831", sekunde:"#d62828"},
+  gold:   {name:"Gold",   rand:["#fff3b0","#a87b12","#f2c94c"], blatt:"#fff8e1", zeiger:"#5c430a", sekunde:"#a3161a"},
+  neon:   {name:"Neon",   rand:["#00f5d4","#7b2ff7","#f72585"], blatt:"#0b0f1a", zeiger:"#00f5d4", sekunde:"#f72585"}
+};
+
+// Auswahl merken (falls der Browser das Speichern blockiert, geht die Seite trotzdem)
+const laden = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const speichern = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+let skin = laden("skin");
+if (!Object.hasOwn(SKINS, skin)) skin = "holz";
+
+const leiste = document.getElementById("skins");
+for (const [id, s] of Object.entries(SKINS)) {
+  const b = document.createElement("button");
+  b.textContent = s.name;
+  b.dataset.id = id;
+  b.onclick = () => { skin = id; speichern("skin", id); markieren(); b.blur(); };
+  leiste.appendChild(b);
+}
+function markieren(){
+  for (const b of leiste.children) b.setAttribute("aria-pressed", b.dataset.id === skin);
+}
+markieren();
+
+// Zeichnet eine Uhr mit Mittelpunkt (x,y) und Radius r
+function zeichneUhr(c, x, y, r, zeit){
+  const s = SKINS[skin];
+  const verlauf = c.createLinearGradient(x-r, y-r, x+r, y+r);
+  s.rand.forEach((f, i) => verlauf.addColorStop(i/2, f));
+  c.fillStyle = verlauf;
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+
+  if (skin === "holz") {            // Maserung
+    c.strokeStyle = "rgba(60,30,10,.35)"; c.lineWidth = r*.008;
+    for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x, y, r*(.87+i*.023), i, i+4); c.stroke(); }
+  }
+
+  c.fillStyle = s.blatt;
+  c.beginPath(); c.arc(x, y, r*.84, 0, 7); c.fill();
+
+  const linie = (anteil, von, bis, breite, farbe) => {
+    const w = anteil * Math.PI * 2;
+    c.strokeStyle = farbe; c.lineWidth = breite; c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(x + Math.sin(w)*von, y - Math.cos(w)*von);
+    c.lineTo(x + Math.sin(w)*bis, y - Math.cos(w)*bis);
+    c.stroke();
+  };
+  for (let i = 0; i < 12; i++) linie(i/12, r*(i%3 ? .72 : .66), r*.78, r*(i%3 ? .02 : .04), s.zeiger);
+
+  const sek = zeit.getSeconds() + zeit.getMilliseconds()/1000;
+  const min = zeit.getMinutes() + sek/60;
+  const std = zeit.getHours()%12 + min/60;
+  linie(std/12, 0, r*.45, r*.07, s.zeiger);
+  linie(min/60, 0, r*.66, r*.045, s.zeiger);
+  linie(sek/60, -r*.12, r*.74, r*.02, s.sekunde);
+  c.fillStyle = s.sekunde;
+  c.beginPath(); c.arc(x, y, r*.05, 0, 7); c.fill();
+}
+
+// Spiel
+const uhr = document.getElementById("uhr").getContext("2d");
+const feld = document.getElementById("spiel");
+const g = feld.getContext("2d");
+const BODEN = 170, R = 26, X = 70;
+let status = "start", y, vy, hindernisse, punkte, tempo, naechstes, endeUm = -1000;
+let rekord = Number(laden("rekord")) || 0;
+
+function neu(){ y = BODEN-R; vy = 0; hindernisse = []; punkte = 0; tempo = 320; naechstes = 1; }
+neu();
+
+function springen(){
+  if (status !== "laeuft") {
+    if (performance.now() - endeUm < 500) return;   // nicht aus Versehen sofort neu starten
+    neu(); status = "laeuft";
+  }
+  if (y >= BODEN-R) vy = -620;
+}
+addEventListener("keydown", e => {
+  if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); if (!e.repeat) springen(); }
+});
+feld.addEventListener("pointerdown", e => { e.preventDefault(); springen(); });
+
+function ende(){
+  status = "ende"; endeUm = performance.now();
+  if (Math.floor(punkte) > rekord) { rekord = Math.floor(punkte); speichern("rekord", rekord); }
+}
+
+function bewegen(dt){
+  vy += 1800*dt; y += vy*dt;
+  if (y > BODEN-R) { y = BODEN-R; vy = 0; }
+  tempo += 6*dt; punkte += 10*dt; naechstes -= dt;
+  if (naechstes <= 0) {
+    hindernisse.push({x: feld.width, b: 18 + Math.random()*18, h: 25 + Math.random()*30});
+    naechstes = .9 + Math.random()*.8;
+  }
+  for (const h of hindernisse) {
+    h.x -= tempo*dt;
+    // Treffer: nächster Punkt des Hindernisses liegt im Kreis der Uhr
+    const nx = Math.max(h.x, Math.min(X, h.x+h.b));
+    const ny = Math.max(BODEN-h.h, Math.min(y, BODEN));
+    if (Math.hypot(X-nx, y-ny) < R-3) ende();
+  }
+  hindernisse = hindernisse.filter(h => h.x + h.b > 0);
+}
+
+function zeichneSpiel(zeit){
+  g.clearRect(0, 0, feld.width, feld.height);
+  g.fillStyle = "#4a556e"; g.fillRect(0, BODEN, feld.width, 3);
+  g.fillStyle = SKINS[skin].rand[2];
+  for (const h of hindernisse) g.fillRect(h.x, BODEN-h.h, h.b, h.h);
+  zeichneUhr(g, X, y, R, zeit);
+  g.fillStyle = "#e8edf5"; g.font = "18px system-ui";
+  g.textAlign = "right"; g.fillText(`Punkte ${Math.floor(punkte)}   Rekord ${rekord}`, feld.width-12, 26);
+  g.textAlign = "center";
+  if (status === "start") g.fillText("Antippen oder Leertaste zum Starten", feld.width/2, 80);
+  if (status === "ende")  g.fillText("Game Over – nochmal springen für Neustart", feld.width/2, 80);
+}
+
+let vorher = performance.now();
+function schleife(jetzt){
+  const dt = Math.max(0, Math.min((jetzt - vorher)/1000, .05)); vorher = jetzt;
+  const zeit = new Date();
+  uhr.clearRect(0, 0, 720, 720);
+  zeichneUhr(uhr, 360, 360, 350, zeit);
+  document.getElementById("datum").textContent =
+    zeit.toLocaleDateString("de-DE", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+  if (status === "laeuft") bewegen(dt);
+  zeichneSpiel(zeit);
+  requestAnimationFrame(schleife);
+}
+requestAnimationFrame(schleife);
+</script>
 </body>
 </html>

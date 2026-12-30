@@ -1,6 +1,6 @@
 // Skin und Capes zu einem Minecraft-Namen. Quellen:
 //   playerdb.co / Mojang (Skin), capes.dev (Vanilla, LabyMod, OptiFine und andere), norisk.gg (NoRisk Client)
-const KOPF = { "user-agent": "danilo888.de/1.0 (+https://danilo888.de)" };
+const KOPF = { "user-agent": "test.danilo888.de/1.0 (+https://test.danilo888.de)" };
 const hole = (url, ms = 8000) => fetch(url, { headers: KOPF, signal: AbortSignal.timeout(ms) });
 const STEVE = "1a4af718455d4aab528e7a61f86fa25e6a369d1768dcb13f7df319a713eb810b";      // für Accounts ohne eigenen Skin
 const QUELLEN = { minecraft: "Vanilla", labymod: "LabyMod", optifine: "OptiFine", minecraftcapes: "MinecraftCapes", "5zig": "5zig",

@@ -1,14 +1,30 @@
 // Anmelden, Konto erstellen und die eigene Seite bearbeiten
 import { icon } from "/icons.js";
-import { MODELLE } from "/modelle.js";
+import { MODELLE, zeigeModelle } from "/modelle.js";
 import { baueFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
+import { baueBlockwelt } from "/blockwelt.js";
+import { WELTEN } from "/welt.js";
 
 const $ = id => document.getElementById(id);
+const bau = (art, klasse, ...inhalt) => { const e = document.createElement(art); if (klasse) e.className = klasse; e.append(...inhalt); return e; };
 const UHREN = { "": "Keine Uhr", wecker: "Wecker 3D", standuhr: "Standuhr 3D", kaminuhr: "Kaminuhr 3D", navy: "Nachtblau", gold: "Gold", blush: "Roségold",
   ocean: "Ozean", roman: "Römisch", nixie: "Nixie-Röhren", klapptafel: "Klapptafel", vfd: "Leuchtziffern", led: "Radiowecker", wort: "Wortuhr" };
 const LINK_ICONS = { link: "Link", web: "Webseite", youtube: "YouTube", twitch: "Twitch", instagram: "Instagram", video: "TikTok / Video",
   chat: "Discord / Chat", github: "GitHub", twitter: "Twitter / X", reddit: "Reddit", steam: "Steam", spotify: "Spotify", minecraft: "Minecraft",
   musik: "Musik", email: "E-Mail", spiel: "Spiel", herz: "Herz", shop: "Shop" };
+const HIMMEL = { auto: "Automatisch", morgen: "Morgen", tag: "Tag", abend: "Abend", nacht: "Nacht", farbe: "Eigene Farbe" };
+const KNOEPFE = { stein: "Stein", holz: "Holz", farbe: "Akzentfarbe" };
+const GROESSEN = { klein: "Klein", mittel: "Mittel", gross: "Groß" };
+const MAX_EIGENE = 6, MAX_GEZEIGT = 8;
+
+for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon), " ");
+const sichtbar = e => e.getClientRects().length > 0;
+const welt = baueBlockwelt({
+  boden: () => [...document.querySelectorAll(".kopf")].find(sichtbar) || document.querySelector("header"),
+  hoehlen: () => [...document.querySelectorAll(".hoehle")].filter(sichtbar)
+});
+const wache = new ResizeObserver(() => welt.aendere({}));       // die Höhlen wachsen mit ihrem Inhalt
+for (const e of document.querySelectorAll(".hoehle")) wache.observe(e);
 
 async function api(weg, methode = "GET", daten){
   let a;
@@ -28,17 +44,15 @@ async function schluessel(email, passwort){
     salt: text("danilo888.de:" + email.trim().toLowerCase()) }, roh, 256);
   return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
-function melde(id, text, gut){ $(id).textContent = text; $(id).className = "meldung " + (gut ? "gut" : "schlecht"); }
+function melde(id, text, gut){ $(id).textContent = text; $(id).className = "antwort " + (gut ? "gut" : "schlecht"); }
+const abgemeldet = f => f.status === 401 ? "Du bist abgemeldet. Melde dich in einem neuen Tab wieder an und versuch es hier noch einmal." : f.message;
 function beimSenden(form, meldung, tun){
   $(form).onsubmit = async e => {
     e.preventDefault();
     const knopf = $(form).querySelector("button:not([type=button])");
     knopf.disabled = true; melde(meldung, "Moment …", true);
     try { melde(meldung, await tun() || "", true); }
-    catch (f){
-      if (f.status === 401 && form !== "zugangForm") f.message = "Du bist abgemeldet. Melde dich in einem neuen Tab wieder an und speichere hier noch einmal.";
-      melde(meldung, f.message);
-    }
+    catch (f){ melde(meldung, form === "zugangForm" ? f.message : abgemeldet(f)); }
     knopf.disabled = false;
   };
 }
@@ -71,32 +85,36 @@ beimSenden("zugangForm", "zugangMeldung", async () => {
 
 // ---------- Bearbeiten ----------
 let konto, cape = "", figur, ungespeichert = false, mcAuftrag = 0, mcSuche = null;
-const geaendert = () => { ungespeichert = true; melde("meldung", ""); };
+const OFFEN = "Geändert. Speichern nicht vergessen!";
+const geaendert = () => { ungespeichert = true; if ($("meldung").textContent !== OFFEN) melde("meldung", OFFEN, true); };
 $("profilForm").addEventListener("input", geaendert);
 addEventListener("beforeunload", e => { if (ungespeichert) e.preventDefault(); });
 
 function iconKnopf(name, text, tun){
-  const b = document.createElement("button");
-  b.type = "button"; b.setAttribute("aria-label", text); b.title = text; b.append(icon(name)); b.onclick = () => { tun(); geaendert(); (b.isConnected ? b : $("linkNeu")).focus(); };
+  const b = bau("button", "taste", icon(name));
+  b.type = "button"; b.setAttribute("aria-label", text); b.title = text; b.onclick = tun;
   return b;
+}
+function feld(label, element, klasse){ return bau("label", klasse, label, element); }
+function auswahl(liste, gewaehlt){
+  const wahl = bau("select");
+  for (const [id, text] of Object.entries(liste)) wahl.add(new Option(text, id, false, id === gewaehlt));
+  return wahl;
 }
 function linkPlatz(){ $("linkVoll").hidden = !($("linkNeu").disabled = $("linkListe").childElementCount >= 20); }
 function linkZeile(l = { name: "", url: "", icon: "link" }){
-  const zeile = document.createElement("div"); zeile.className = "link";
-  const feld = (label, element, klasse) => {
-    const e = document.createElement("label"); e.append(label, element); e.className = klasse || ""; e.style.margin = 0; return e;
-  };
+  const zeile = bau("div", "link");
+  zeile.setAttribute("role", "group"); zeile.setAttribute("aria-label", "Link");
   const name = Object.assign(document.createElement("input"), { value: l.name, maxLength: 40, required: true, placeholder: "Mein YouTube" });
   const url = Object.assign(document.createElement("input"), { value: l.url, maxLength: 1000, required: true, placeholder: "https://…", inputMode: "url", autocapitalize: "none", spellcheck: false });
-  const wahl = document.createElement("select");
-  for (const [id, text] of Object.entries(LINK_ICONS)) wahl.add(new Option(text, id, false, id === l.icon));
+  const wahl = auswahl(LINK_ICONS, l.icon);
   // "youtube.com/…" ohne https:// automatisch ergänzen
   url.onchange = () => { const t = url.value.trim(); url.value = !t || /^(https?:\/\/|mailto:)/i.test(t) ? t : /^[^\s@/]+@[^\s@/]+$/.test(t) ? "mailto:" + t : "https://" + t; };
-  const knoepfe = document.createElement("div"); knoepfe.className = "knoepfe";
-  knoepfe.append(iconKnopf("hoch", "Nach oben", () => zeile.previousElementSibling?.before(zeile)),
-    iconKnopf("runter", "Nach unten", () => zeile.nextElementSibling?.after(zeile)),
-    iconKnopf("weg", "Link löschen", () => { zeile.remove(); linkPlatz(); }));
-  zeile.append(feld("Name", name), feld("Symbol", wahl), feld("Adresse", url, "adresse"), knoepfe);
+  const knopf = (bild, text, tun) => iconKnopf(bild, text, e => { tun(); geaendert(); (zeile.isConnected ? e.currentTarget : $("linkNeu")).focus(); });
+  zeile.append(feld("Name", name), feld("Symbol", wahl), feld("Adresse", url, "adresse"), bau("div", "tasten",
+    knopf("hoch", "Nach oben", () => zeile.previousElementSibling?.before(zeile)),
+    knopf("runter", "Nach unten", () => zeile.nextElementSibling?.after(zeile)),
+    knopf("weg", "Link löschen", () => { zeile.remove(); linkPlatz(); })));
   zeile.lies = () => { url.onchange(); return { name: name.value, url: url.value, icon: wahl.value }; };
   $("linkListe").append(zeile);
   linkPlatz();
@@ -147,11 +165,148 @@ $("mc").onchange = () => $("mc").checkValidity() && ladeMinecraft(true);
 $("mc").onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); $("mc").blur(); } };
 
 for (const [id, name] of Object.entries(UHREN)) $("uhrWahl").add(new Option(name, id));
-for (const [id, [, name]] of Object.entries(MODELLE)){
-  const l = document.createElement("label"); l.className = "haken";
-  l.append(Object.assign(document.createElement("input"), { type: "checkbox", value: id }), name);
-  $("modelle").append(l);
+
+// ---------- Aussehen ----------
+// Kacheln zum Anklicken. bild(id) ist die kleine Vorschau darin
+function kacheln(ziel, name, liste, bild){
+  for (const [id, text] of Object.entries(liste))
+    $(ziel).append(bau("label", "", Object.assign(bau("input", "nur-vorlesen"), { type: "radio", name, value: id }), bau("span", "taste", bild(id), text)));
 }
+const probe = id => { const e = bau("i", "bild " + id); e.setAttribute("aria-hidden", "true"); return e; };
+kacheln("weltWahl", "welt", WELTEN, probe);
+kacheln("himmelWahl", "himmel", HIMMEL, probe);
+kacheln("knopfWahl", "knoepfe", KNOEPFE, id => {
+  const e = probe(id); e.append(bau("span", "", icon("link")), "Mein Link"); return e;
+});
+const gewaehlt = $("profilForm").elements;             // gewaehlt.welt.value ist die angeklickte Kachel
+function maleWelt(){
+  const w = gewaehlt.welt.value, himmel = gewaehlt.himmel.value, farbe = $("hintergrund").value;
+  $("farbFeld").hidden = himmel !== "farbe";
+  $("himmelWahl").style.setProperty("--eigene", farbe);
+  $("himmelHinweis").textContent = himmel === "farbe" ? "" : w === "nether" || w === "ende" ? `${w === "nether" ? "Der " : ""}${WELTEN[w]} hat einen eigenen Himmel. Nur „Eigene Farbe“ ändert ihn.`
+    : himmel === "auto" ? "Passt sich der Uhrzeit deiner Besucher an." : "";
+  welt.aendere({ welt: w, himmel, farbe });
+}
+function maleAkzent(){                                  // helle Farben brauchen dunkle Schrift, wie in seite.js
+  const [r, g, b] = [1, 3, 5].map(i => parseInt($("akzent").value.slice(i, i + 2), 16) / 255).map(w => w <= .04045 ? w / 12.92 : ((w + .055) / 1.055) ** 2.4);
+  $("knopfWahl").style.cssText = `--akzent:${$("akzent").value};--auf-akzent:${r * .2126 + g * .7152 + b * .0722 > .179 ? "#000" : "#fff"}`;
+}
+$("weltWahl").oninput = $("himmelWahl").oninput = $("hintergrund").oninput = maleWelt;
+$("akzent").oninput = maleAkzent;
+
+// ---------- 3D-Modelle ----------
+// Jede Zeile kennt ihr Modell: { id, name, vorgabe, groesse, an, eigen, daten }. an: auf der Seite zu sehen. vorgabe: heißt so ohne eigenen Namen.
+// daten: das Modell selbst, wenn es gerade erst von diesem Gerät kommt. id fehlt, bis der Server es hat.
+let vorschau = null;
+const zeilen = () => [...$("modelle").children];
+const eigene = () => zeilen().filter(z => z.modell.eigen);
+const gezeigte = () => zeilen().filter(z => z.modell.an);
+function modellZeile(m){
+  const zeile = bau("div"), box = bau("div", "vorschau"), titel = bau("b", "", m.name);
+  const name = Object.assign(bau("input"), { value: m.name, placeholder: m.vorgabe, maxLength: 40 });
+  const groesse = auswahl(GROESSEN, m.groesse), an = Object.assign(bau("input"), { type: "checkbox", checked: m.an });
+  const nenne = () => { titel.textContent = m.name || m.vorgabe; zeile.setAttribute("aria-label", titel.textContent); };
+  zeile.modell = m; zeile.setAttribute("role", "group");
+  name.oninput = () => { m.name = name.value.trim(); nenne(); };
+  groesse.oninput = () => { m.groesse = groesse.value; zeile.figur && (zeile.figur.className = m.groesse); };
+  an.oninput = () => { m.an = an.checked; modellPlatz(); };
+  // Nur Modelle, die auf der Seite stehen, haben dort eine Reihenfolge
+  const schiebe = (wohin, setze) => e => {
+    let z = zeile[wohin];
+    while (z && !z.modell.an) z = z[wohin];
+    if (z){ z[setze](zeile); geaendert(); }
+    e.currentTarget.focus();
+  };
+  const felder = bau("div", "felder", feld("Name", name), feld("Größe", groesse));
+  const hoch = iconKnopf("hoch", "Nach oben", schiebe("previousElementSibling", "before"));
+  const runter = iconKnopf("runter", "Nach unten", schiebe("nextElementSibling", "after"));
+  const knoepfe = bau("div", "tasten", hoch, runter);
+  if (m.eigen) knoepfe.append(iconKnopf("weg", "Modell löschen", () => loescheModell(zeile)));
+  zeile.append(box, bau("div", "", titel, feld(an, " Auf der Seite zeigen", "haken"), felder, knoepfe));
+  zeile.stelle = () => {
+    zeile.classList.toggle("aus", !m.an); titel.hidden = m.an; felder.hidden = hoch.hidden = runter.hidden = !m.an;
+    an.disabled = !m.an && gezeigte().length >= MAX_GEZEIGT;
+  };
+  nenne();
+  const davor = gezeigte().at(-1);                     // neue Modelle kommen direkt hinter die anderen auf der Seite
+  if (m.an) davor ? davor.after(zeile) : $("modelle").prepend(zeile); else $("modelle").append(zeile);
+  return zeile;
+}
+function modellPlatz(){
+  const frei = MAX_EIGENE - eigene().length;
+  for (const z of zeilen()) z.stelle();
+  $("modellPlatz").textContent = frei > 0 ? `Noch ${frei} frei.` : "Alle Plätze sind belegt. Lösch erst ein Modell.";
+  $("modellDatei").disabled = frei <= 0;
+  $("modellVoll").hidden = gezeigte().length < MAX_GEZEIGT;
+  $("modellSpeichern").hidden = !zeilen().length;
+}
+// Alle Vorschauen zusammen brauchen nur eine 3D-Fläche. Danach kommt jede Figur in ihre Zeile.
+function zeichneModelle(){
+  vorschau?.weg();
+  const alle = zeilen(), regal = bau("div");
+  for (const z of alle){ z.figur = null; z.querySelector(".vorschau").replaceChildren(); }
+  vorschau = alle.length ? zeigeModelle(alle.map(({ modell: m }) => ({ id: m.id, name: m.name || m.vorgabe, groesse: m.groesse, daten: m.daten })), regal) : null;
+  [...regal.children].forEach((figur, i) => alle[i]?.querySelector(".vorschau").append(alle[i].figur = figur));
+}
+async function ladeHoch(dateien){
+  const liste = [...dateien], fertig = [], fehler = [];
+  if (!liste.length || $("modellDatei").disabled) return;
+  const passt = MAX_EIGENE - eigene().length;
+  $("modellDatei").disabled = true; melde("modellMeldung", "Liest die Datei …", true);
+  if (liste.length > passt) fehler.push(`Nur ${passt} ${passt === 1 ? "Modell passt" : "Modelle passen"} noch dazu.`);
+  const neue = [];
+  try {
+    const { leseModell } = await import("/modell-datei.js");
+    for (const datei of liste.slice(0, passt)){
+      try {
+        const { name, modell } = await leseModell(datei);
+        neue.push(modellZeile({ name, vorgabe: name, groesse: "mittel", an: gezeigte().length < MAX_GEZEIGT, eigen: true, daten: modell }));
+      } catch (f){ fehler.push(`${datei.name}: ${f.message}`); }
+    }
+  } catch { fehler.push("Keine Verbindung zum Server."); }
+  if (neue.length){ modellPlatz(); $("modellDatei").disabled = true; zeichneModelle(); }
+  for (const zeile of neue){
+    const m = zeile.modell;
+    melde("modellMeldung", `Lädt „${m.vorgabe}“ hoch …`, true);
+    try { m.id = (await api("models", "POST", { name: m.vorgabe, modell: m.daten })).id; fertig.push(m); }
+    catch (f){ zeile.remove(); fehler.push(`${m.vorgabe}: ${abgemeldet(f)}`); }
+  }
+  modellPlatz();
+  if (fertig.some(m => m.an)) geaendert();
+  const was = fertig.length > 1 ? fertig.length + " Modelle sind" : fertig.length ? `„${fertig[0].vorgabe}“ ist` : "";
+  melde("modellMeldung", "", true);
+  if (was) $("modellMeldung").append(bau("span", "gut", was + (fertig.some(m => m.an)
+    ? " hochgeladen. Klick jetzt auf „Speichern“, damit deine Besucher das sehen." : " hochgeladen. Auf deiner Seite ist aber kein Platz mehr frei.")));
+  $("modellMeldung").append(...fehler.map(f => bau("span", "schlecht", f)));
+}
+async function loescheModell(zeile){
+  const m = zeile.modell, name = m.name || m.vorgabe;
+  if (!m.id || !confirm(`„${name}“ wirklich löschen? Es verschwindet sofort, auch von deiner Seite.`)) return;
+  try { await api("models/" + m.id, "DELETE"); }
+  catch (f){ if (f.status !== 404) return melde("modellMeldung", abgemeldet(f)); }      // 404: schon in einem anderen Tab gelöscht
+  zeile.remove(); modellPlatz();
+  melde("modellMeldung", `„${name}“ ist gelöscht.`, true);
+  $("modellDatei").focus();
+}
+$("modellDatei").oninput = e => e.stopPropagation();       // die Dateiwahl allein ändert noch nichts
+$("modellDatei").onchange = async e => { await ladeHoch(e.target.files); e.target.value = ""; };
+if (matchMedia("(pointer:coarse)").matches) $("modellDatei").removeAttribute("accept");      // Handys kennen .bbmodel nicht und zeigen die Datei sonst grau
+const mitDatei = e => e.dataTransfer?.types.includes("Files");
+const ablage = e => e.target instanceof Element && e.target.closest("#ablage");
+addEventListener("dragover", e => {
+  if (!mitDatei(e)) return;
+  e.preventDefault();                                  // sonst öffnet der Browser die Datei und die Seite ist weg
+  $("ablage").classList.toggle("drueber", !!ablage(e));
+  if (!ablage(e)) e.dataTransfer.dropEffect = "none";
+});
+addEventListener("dragleave", e => { if (!e.relatedTarget) $("ablage").classList.remove("drueber"); });
+addEventListener("drop", e => {
+  if (!mitDatei(e)) return;
+  e.preventDefault(); $("ablage").classList.remove("drueber");
+  if (ablage(e)) ladeHoch(e.dataTransfer.files);
+});
+
+// ---------- Speichern ----------
 $("speichern").append(icon("speichern"), " Speichern");
 beimSenden("profilForm", "meldung", async () => {
   ungespeichert = false;             // was ab jetzt geändert wird, zählt wieder als ungespeichert
@@ -159,9 +314,10 @@ beimSenden("profilForm", "meldung", async () => {
     name: konto.name, titel: $("titel").value, bio: $("kurztext").value, mc: $("mc").value, cape: $("mc").value.trim() ? cape : "", elytra: $("elytra").checked,
     links: [...$("linkListe").children].map(z => z.lies()), akzent: $("akzent").value, hintergrund: $("hintergrund").value,
     uhr: $("uhrWahl").value, truthaehne: $("truthaehne").checked,
-    modelle: [...$("modelle").querySelectorAll("input:checked")].map(e => e.value) })
+    welt: gewaehlt.welt.value, himmel: gewaehlt.himmel.value, knoepfe: gewaehlt.knoepfe.value,
+    modelle: gezeigte().map(z => z.modell).filter(m => m.id).map(({ id, name, groesse, eigen, vorgabe }) => ({ id, name: name || (eigen ? vorgabe : ""), groesse })) })
     .catch(e => { ungespeichert = true; throw e; });
-  konto.profil = profil;
+  konto.profil = profil; melde("modellMeldung", "", true);
   if (await mcSuche?.then(() => false, e => /gibt es nicht/.test(e.message))) return "Gespeichert. Diesen Minecraft-Namen gibt es aber nicht, deshalb fehlt deine Figur.";
   return "Gespeichert. Jeder mit deinem Link sieht es jetzt.";
 });
@@ -194,8 +350,16 @@ async function start(){
   for (const id of ["titel", "mc", "akzent", "hintergrund"]) $(id).value = p[id];
   $("kurztext").value = p.bio; $("uhrWahl").value = p.uhr;
   $("elytra").checked = p.elytra; $("truthaehne").checked = p.truthaehne; cape = p.cape;
-  for (const e of $("modelle").querySelectorAll("input")) e.checked = p.modelle.includes(e.value);
+  gewaehlt.welt.value = p.welt; gewaehlt.himmel.value = p.himmel; gewaehlt.knoepfe.value = p.knoepfe;
+  // Erst die Modelle, die auf der Seite stehen, dann der Rest
+  const alle = konto.eigeneModelle.map(({ id, name }) => ({ id, name, vorgabe: name, eigen: true }));
+  if (konto.danilosModelle) for (const [id, [, vorgabe]] of Object.entries(MODELLE)) alle.push({ id, name: "", vorgabe, eigen: false });
+  const rest = new Map(alle.map(m => [m.id, { ...m, groesse: "mittel", an: false }]));
+  $("modelle").replaceChildren();
+  for (const { id, name, groesse } of p.modelle) if (rest.has(id)){ modellZeile({ ...rest.get(id), name, groesse, an: true }); rest.delete(id); }
+  for (const m of rest.values()) modellZeile(m);
+  modellPlatz(); maleWelt(); maleAkzent();
   $("linkListe").replaceChildren(); p.links.forEach(l => linkZeile(l));
-  ladeMinecraft(false);
+  ladeMinecraft(false); zeichneModelle();
 }
 start();

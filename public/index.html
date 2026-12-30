@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Danilo888 – deine eigene Minecraft-Seite</title>
-<meta name="description" content="Dein Skin in 3D, deine Capes und alle deine Links auf einer Seite. Kostenlos und ohne Werbung.">
+<meta name="description" content="Dein Skin in 3D, deine Capes, deine Links und deine 3D-Modelle in deiner eigenen Blockwelt. Kostenlos und ohne Werbung.">
 <link rel="preload" href="/schrift/jersey-15.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/uhren/wortuhr/wc_base.css">
 <link rel="stylesheet" href="/style.css">
@@ -27,7 +27,7 @@
   <section id="oben">
     <div class="worte auf-himmel">
       <h1>Deine eigene Minecraft-Seite</h1>
-      <p>Dein Skin in 3D, deine Capes und alle deine Links. Alles unter einer Adresse, die du teilen kannst.</p>
+      <p>Dein Skin in 3D, deine Capes und alle deine Links in deiner eigenen Blockwelt. Unter einer Adresse, die du teilen kannst.</p>
       <div class="tasten">
         <a class="taste gold" href="/account#new">Eigene Seite erstellen</a>
         <a class="taste" href="/danilo888">Beispiel ansehen</a>
@@ -57,18 +57,30 @@
 
   <section class="hoehle zwei andersrum" id="builder">
     <div>
-      <h2>Deine Links, deine Farben</h2>
-      <p>Bau dir hier eine Probe. Auf deiner echten Seite gehen jede Farbe und bis zu 20 Links.</p>
+      <h2>Deine Links als Blöcke</h2>
+      <p>Bau dir hier eine Probe. Auf deiner echten Seite gehen bis zu 20 Links und jede Farbe.</p>
       <h3 id="linkWahlTitel">Links</h3>
       <div id="linkWahl" class="tasten" role="group" aria-labelledby="linkWahlTitel"></div>
-      <h3 id="farbWahlTitel">Farben</h3>
-      <div id="farbWahl" class="tasten" role="group" aria-labelledby="farbWahlTitel"></div>
+      <h3 id="knopfWahlTitel">Knöpfe</h3>
+      <div id="knopfWahl" class="tasten" role="group" aria-labelledby="knopfWahlTitel"></div>
     </div>
     <div id="probe" data-fest>
-      <canvas id="probeSkin" width="16" height="32" aria-hidden="true"></canvas>
-      <b id="probeName">Danilo888</b>
-      <div id="probeLinks"></div>
+      <div class="oben"><canvas id="probeSkin" width="16" height="32" aria-hidden="true"></canvas></div>
+      <div class="unten">
+        <b id="probeName">Danilo888</b>
+        <div id="probeLinks"></div>
+      </div>
     </div>
+  </section>
+
+  <section class="hoehle" id="worlds">
+    <h2>Such dir deine Welt aus</h2>
+    <p>Ein Klick und die ganze Seite verwandelt sich. Auf deiner eigenen Seite geht das genauso.</p>
+    <div id="weltWahl" role="group" aria-label="Welt aussuchen"></div>
+    <h3 id="himmelTitel">Himmel</h3>
+    <div id="himmelWahl" class="tasten" role="group" aria-labelledby="himmelTitel"></div>
+    <p id="himmelText" class="antwort" role="status"></p>
+    <a id="hinauf" class="taste" href="#top" data-icon="hoch">Himmel ansehen</a>
   </section>
 
   <section class="hoehle" id="clocks">
@@ -85,9 +97,21 @@
   </section>
 
   <section class="hoehle" id="models">
-    <h2>3D-Modelle für den Hintergrund</h2>
-    <p>Dreh sie mit der Maus oder dem Finger. Auf deiner Seite suchst du dir aus, welche zu sehen sind.</p>
+    <h2>Deine eigenen 3D-Modelle</h2>
+    <p>Baust du in Blockbench? Dann wähl eine .bbmodel-Datei aus und dreh dein Modell gleich hier. Ein Konto brauchst du dafür nicht.</p>
+    <div id="ablage" data-fest>
+      <button id="modellKnopf" class="taste gold" type="button" data-icon="wuerfel">Modell auswählen</button>
+      <input id="modellDatei" type="file" accept=".bbmodel" aria-label="Modell auswählen" hidden>
+      <span class="ziehen">oder zieh die Datei hierher</span>
+      <small><span data-icon="geheim">Bleibt in deinem Browser</span></small>
+    </div>
+    <p id="modellAntwort" class="antwort" role="status"></p>
     <div id="modellReihe"></div>
+    <p id="modellText">Diese vier Modelle gehören Danilo und stehen nur auf seiner Seite. Für deine Seite lädst du deine eigenen hoch.</p>
+    <div id="modellEigen" class="tasten" hidden>
+      <a class="taste gold" href="/account#new">Auf deine eigene Seite stellen</a>
+      <button id="modellZurueck" class="taste" type="button">Beispiele zeigen</button>
+    </div>
   </section>
 
   <section class="hoehle zwei listen" id="news">
@@ -109,7 +133,10 @@
     </form>
   </section>
 </main>
-<footer><a href="/privacy">Datenschutz</a></footer>
+<footer>
+  <a href="/privacy">Datenschutz</a> <a href="/privacy#textures">Texturen</a>
+  <p>Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.</p>
+</footer>
 
 <div id="xp" aria-hidden="true"><b></b><div><i></i></div></div>
 <script defer src="/uhren/wortuhr/wc_main.js"></script>

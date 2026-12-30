@@ -1,6 +1,7 @@
 // Startseite: Blockwelt im Hintergrund und Vorführungen, die dieselben Bausteine benutzen wie die echten Seiten.
 import { icon } from "/icons.js";
 import { baueBlockwelt } from "/blockwelt.js";
+import { WELTEN } from "/welt.js";
 import { baueFigur, holeSpieler, holeCapes, zeigeCapes, ladeBild } from "/figur.js";
 import { NEUES, AUSSERDEM } from "/neues.js";
 
@@ -81,33 +82,31 @@ sobaldNah($("cape-demo"), () => {
   else if (!auftrag || $("capeTitel").classList.contains("schlecht")) zeigeSpieler(BEISPIEL, true);
 });
 
-// ---------- Baukasten: Links und Farben ----------
+// ---------- Baukasten: Links und Knöpfe ----------
 const LINKS = [["YouTube", "youtube"], ["Twitch", "twitch"], ["Discord", "chat"], ["TikTok", "video"], ["Spotify", "spotify"], ["Shop", "shop"]];
-const FARBEN = [["Nacht", "#10141c", "#ffd66b", "#e8edf5"], ["Sand", "#f3e9d2", "#c0392b", "#10141c"], ["Kirsche", "#3b1226", "#ff9ec4", "#ffeef5"],
-  ["Moos", "#17301f", "#a4d65e", "#edf7e6"], ["Eis", "#dff1f7", "#2b7fa3", "#10141c"], ["Lava", "#2a0f0a", "#ff7a3c", "#ffeee6"]];
-const an = new Set(["YouTube", "Discord"]);
+const AKZENTE = [["Gold", "#ffd66b"], ["Orange", "#ff8a4c"], ["Rosa", "#ff9ec4"], ["Lila", "#b79bff"], ["Blau", "#6fb7ff"], ["Grün", "#a4d65e"]];
+const an = new Set(["YouTube", "Discord", "Shop"]);
 const probeLink = ([name, bild]) => { const z = neu("span", "", icon(bild), name); z.dataset.name = name; return z; };
-for (const l of LINKS){
-  const b = neu("button", "taste", icon(l[1]), l[0]);
-  b.type = "button"; b.setAttribute("aria-pressed", an.has(l[0]));
-  b.onclick = () => {
-    const war = an.delete(l[0]);
-    if (war) $("probeLinks").querySelector(`[data-name="${l[0]}"]`).remove();
-    else { an.add(l[0]); $("probeLinks").append(probeLink(l)); }
-    b.setAttribute("aria-pressed", !war);
-  };
-  $("linkWahl").append(b);
-}
+const schalter = (gedrueckt, tun, ...inhalt) => {
+  const b = neu("button", "taste", ...inhalt);
+  b.type = "button"; b.setAttribute("aria-pressed", gedrueckt); b.onclick = () => tun(b);
+  return b;
+};
+const waehle = b => { for (const x of b.parentElement.children) x.setAttribute("aria-pressed", x === b); };
+$("linkWahl").append(...LINKS.map(l => schalter(an.has(l[0]), b => {
+  const war = an.delete(l[0]);
+  if (war) $("probeLinks").querySelector(`[data-name="${l[0]}"]`).remove();
+  else { an.add(l[0]); $("probeLinks").append(probeLink(l)); }
+  b.setAttribute("aria-pressed", !war);
+}, icon(l[1]), l[0])));
 $("probeLinks").append(...LINKS.filter(l => an.has(l[0])).map(probeLink));
-for (const [name, grund, akzent, schrift] of FARBEN){
-  const probe = neu("i"), b = neu("button", "taste", probe, name);
-  probe.style.cssText = `--a:${grund};--b:${akzent}`;
-  b.type = "button"; b.setAttribute("aria-pressed", name === "Nacht");
-  b.onclick = () => {
-    for (const x of $("farbWahl").children) x.setAttribute("aria-pressed", x === b);
-    $("probe").style.cssText = `--grund:${grund};--akzent:${akzent};--schrift:${schrift}`;
-  };
-  $("farbWahl").append(b);
+$("probe").dataset.knoepfe = "stein";
+for (const [art, name] of [["stein", "Stein"], ["holz", "Holz"]])
+  $("knopfWahl").append(schalter(art === "stein", b => { waehle(b); $("probe").dataset.knoepfe = art; }, neu("i", art), name));
+for (const [name, farbe] of AKZENTE){
+  const b = schalter(false, b => { waehle(b); $("probe").dataset.knoepfe = "farbe"; $("probe").style.setProperty("--akzent", farbe); }, icon("haken"));
+  b.classList.add("farbe"); b.style.setProperty("--akzent", farbe); b.setAttribute("aria-label", "Akzentfarbe " + name); b.title = name;
+  $("knopfWahl").append(b);
 }
 // Vorderseite des Skins flach zeichnen: [x, y im Skin, zweite Lage, Breite, Höhe, Ziel x, Ziel y]
 let probeNr = 0;
@@ -123,13 +122,105 @@ async function probeSkin(datei, schmal){
   if (!alt){ teil(20, 36, 8, 12, 4, 8); teil(44, 36, a, 12, 4 - a, 8); teil(52, 52, a, 12, 12, 8); teil(4, 36, 4, 12, 4, 20); teil(4, 52, 4, 12, 8, 20); }
 }
 probeSkin("/skin.png", true);
-if (bewegt) $("builder").addEventListener("pointermove", e => {       // kippt leicht zur Maus
-  if (e.pointerType !== "touch") $("probe").style.rotate = ((e.clientX / innerWidth - .5) * 7).toFixed(1) + "deg";
-});
+
+// ---------- Welten ----------
+const lage = { welt: "wiese", himmel: "auto" };
+const HIMMEL = { auto: ["Automatisch", "Der Himmel passt zu deiner Uhrzeit."], tag: ["Tag", "Jetzt ist Tag."], abend: ["Abend", "Jetzt ist Abend."], nacht: ["Nacht", "Jetzt ist Nacht."] };
+for (const [id, name] of Object.entries(WELTEN)){
+  const b = schalter(id === lage.welt, b => { waehle(b); lage.welt = id; verwandle(b); }, neu("i"), name);
+  b.dataset.welt = id; $("weltWahl").append(b);
+}
+for (const [id, [name]] of Object.entries(HIMMEL)){
+  const b = schalter(id === lage.himmel, b => { waehle(b); lage.himmel = id; verwandle(); }, neu("i"), name);
+  b.dataset.wahl = id; $("himmelWahl").append(b);
+}
+function verwandle(knopf){
+  if (knopf && bewegt) zerfalle(knopf);
+  welt.aendere(lage);
+  $("probe").dataset.welt = lage.welt; probeBoden(lage.welt).catch(e => console.warn(e));
+  const fest = lage.welt === "nether" || lage.welt === "ende";       // die haben ihren eigenen Himmel
+  for (const b of $("himmelWahl").children) b.disabled = fest;
+  $("himmelText").textContent = fest ? `${lage.welt === "nether" ? "Der Nether" : "Das Ende"} hat einen eigenen Himmel.` : HIMMEL[lage.himmel][1];
+}
+// Die Figur im Baukasten steht auf dem Block, der im Bild der Welt unten links ist
+async function probeBoden(id){
+  const bild = await ladeBild(`/bloecke/welt-${id}.png`), block = document.createElement("canvas");
+  block.width = block.height = 16; block.getContext("2d").drawImage(bild, 0, -16);
+  if (id === lage.welt) $("probe").style.setProperty("--boden", `url(${block.toDataURL()})`);
+}
+// Die alte Welt zerfällt vom Knopf aus Block für Block, darunter ist schon die neue
+let zerfall;
+function zerfalle(knopf){
+  zerfall?.remove();
+  const bild = $("welt").firstElementChild, alt = document.createElement("canvas"), c = (zerfall = bild.cloneNode()).getContext("2d");
+  alt.width = bild.width; alt.height = bild.height; alt.getContext("2d").drawImage(bild, 0, 0); c.drawImage(alt, 0, 0);
+  $("welt").append(zerfall);
+  const gross = parseFloat(bild.style.width) / bild.width, seite = zerfall.getBoundingClientRect(), k = knopf.getBoundingClientRect();
+  const versatz = (($("oben").getBoundingClientRect().bottom - seite.top) / gross) % 16 - 16, bloecke = [];
+  for (let y = versatz; y < alt.height; y += 16) for (let x = 0; x < alt.width; x += 16){
+    const px = seite.left + x * gross, py = seite.top + y * gross;
+    if (py < -16 * gross || py > innerHeight) c.clearRect(x, y, 16, 16);
+    else bloecke.push([x, y, Math.min(800, Math.hypot(px - k.left - k.width / 2, py - k.top - k.height / 2) * .55) + Math.random() * 160]);
+  }
+  const mein = zerfall; let start;
+  requestAnimationFrame(function bildchen(jetzt){
+    start ??= jetzt;
+    if (!mein.isConnected) return;
+    let offen = false;
+    for (const b of bloecke){
+      const [x, y, wann] = b, rest = 1 - (jetzt - start - wann) / 200;    // 1 = noch ganz, 0 = weg
+      if (rest >= 1 || b.weg){ offen ||= !b.weg; continue; }
+      c.clearRect(x, y, 16, 16);
+      if (rest <= 0){ b.weg = true; continue; }
+      offen = true;
+      const g = 16 * rest, r = (16 - g) / 2;
+      c.drawImage(alt, x, y, 16, 16, x + r, y + r, g, g);
+    }
+    if (offen) requestAnimationFrame(bildchen); else mein.remove();
+  });
+}
+verwandle();
 
 // ---------- Uhren und Modelle ----------
 sobaldNah($("clocks"), () => import("/uhren.js").then(m => m.baueUhr("nixie")).catch(e => console.warn(e)));
-sobaldNah($("models"), () => import("/modelle.js").then(m => m.zeigeModelle(["anarchy", "xp", "briefkasten", "hut"], $("modellReihe"))).catch(e => console.warn(e)));
+
+// Eigene Modelle bleiben hier im Browser, hochgeladen wird erst auf der Konto-Seite
+const BEISPIELE = ["anarchy", "xp", "briefkasten", "hut"].map(id => ({ id, name: "", groesse: "mittel" }));
+let gezeigt = null;
+async function zeigeModell(eigenes){
+  const { zeigeModelle } = await import("/modelle.js");
+  gezeigt?.weg(); $("modellReihe").replaceChildren();
+  gezeigt = zeigeModelle(eigenes ? [eigenes] : BEISPIELE, $("modellReihe"));
+  $("models").classList.toggle("eigenes", !!eigenes);
+  $("modellText").hidden = !!eigenes; $("modellEigen").hidden = !eigenes;
+}
+function modellAntwort(text, art = ""){ $("modellAntwort").textContent = text; $("modellAntwort").className = "antwort " + art; }
+async function probiereModell(datei){
+  if (!datei) return;
+  modellAntwort("Öffnet " + datei.name + " …");
+  const helfer = await Promise.all([import("/modell-datei.js"), import("/modelle.js")]).catch(e => console.warn(e));
+  if (!helfer) return modellAntwort("Das hat gerade nicht geladen. Versuch es bitte noch einmal.", "schlecht");
+  try {
+    const { name, modell } = await helfer[0].leseModell(datei);
+    await zeigeModell({ id: "eigenes", name, groesse: "gross", daten: modell });
+    const da = $("modellReihe").childElementCount;
+    modellAntwort(da ? "Da ist es! Dreh es mit der Maus oder dem Finger." : "Dein Browser kann hier leider kein 3D zeigen.", da ? "gut" : "schlecht");
+  } catch (e){ modellAntwort(e.message, "schlecht"); }
+}
+if (matchMedia("(pointer:coarse)").matches) $("modellDatei").removeAttribute("accept");           // iPhones kennen .bbmodel nicht und sperren sonst jede Datei
+$("modellKnopf").onclick = () => $("modellDatei").click();
+$("modellDatei").onchange = e => { probiereModell(e.target.files[0]); e.target.value = ""; };   // leeren, damit dieselbe Datei noch einmal geht
+$("modellZurueck").onclick = () => { modellAntwort(""); zeigeModell().catch(e => console.warn(e)); $("modellKnopf").focus(); };
+// Fallenlassen klappt auf der ganzen Seite, sonst würde der Browser die Datei öffnen
+const mitDatei = e => e.dataTransfer?.types.includes("Files");
+addEventListener("dragover", e => { if (mitDatei(e)){ e.preventDefault(); $("ablage").classList.add("nah"); } });
+addEventListener("dragleave", e => { if (!e.relatedTarget) $("ablage").classList.remove("nah"); });
+addEventListener("drop", e => {
+  if (!mitDatei(e)) return;
+  e.preventDefault(); $("ablage").classList.remove("nah");
+  $("models").scrollIntoView({ block: "nearest" }); probiereModell(e.dataTransfer.files[0]);
+});
+sobaldNah($("models"), () => { if (!gezeigt) zeigeModell().catch(e => console.warn(e)); });
 
 // ---------- Neuigkeiten ----------
 const zeile = e => {

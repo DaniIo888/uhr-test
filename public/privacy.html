@@ -5,20 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Datenschutz</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/block.css">
+<style>
+/* Ruhige Tafel vor dunkler Erde, ohne JavaScript */
+body.block{background:linear-gradient(#0a0a12b8,#0a0a12b8),#5c3d29 url(/bloecke/erde.png) 50% 0/64px;image-rendering:pixelated}
+.tafel{box-sizing:border-box;width:min(760px,100% - 24px);margin:26px auto 40px;padding:36px 44px;background:#14161ef2;border:3px solid #0c0d12;box-shadow:inset 3px 3px 0 #ffffff1f,inset -3px -3px 0 #00000059;line-height:1.6}
+.block h1{font-size:clamp(3rem,7vw,4.4rem)}
+.block h2{font-size:2rem;margin:30px 0 6px}
+.tafel p{margin:0 0 14px}
+.block footer{padding:0 20px 30px;font-size:.9rem;color:#cfd5e2}
+@media (max-width:760px){.tafel{padding:24px 20px}}
+</style>
 </head>
-<body>
-<main class="text">
+<body class="block">
+<header>
+  <a class="marke" href="/">Danilo888</a>
+  <nav aria-label="Seite"><a class="taste" href="/account">Deine Seite</a></nav>
+</header>
+<main class="tafel">
   <h1>Datenschutz</h1>
   <h2>Was gespeichert wird</h2>
   <p>Wenn du ein Konto erstellst: deine E-Mail, der Name deiner Seite, ein Prüfwert deines Passworts (nicht das Passwort selbst) und alles, was du auf deiner Seite einträgst. Deine E-Mail wird nicht öffentlich angezeigt. Deine Seite kann jeder sehen, der den Link hat.</p>
+  <h2>3D-Modelle</h2>
+  <p>Modelle, die du in deinem Konto hochlädst, werden gespeichert. Jeder kann sie auf deiner Seite sehen und auch die Modell-Daten abrufen. Vor dem Hochladen entfernt dein Browser Angaben, die niemanden etwas angehen, zum Beispiel Datei-Pfade von deinem Computer. Gespeichert werden nur der Name, die Form und die Texturen.</p>
+  <p>Wenn du ein Modell auf der Startseite ausprobierst, bleibt es in deinem Browser. Dabei wird nichts hochgeladen.</p>
   <h2>Cookies</h2>
   <p>Nach dem Anmelden gibt es ein Cookie, damit du angemeldet bleibst. Es läuft nach 30 Tagen ab. Wenn du als Besucher eine Uhr auswählst, merkt sich das nur dein Browser. Werbung oder Tracking gibt es nicht.</p>
   <h2>Andere Dienste</h2>
   <p>Die Seite und die Datenbank laufen bei Cloudflare. Für Skins und Capes fragt unser Server mit dem Minecraft-Namen oder der Spieler-ID bei PlayerDB, Mojang, capes.dev und NoRisk Client nach. Dein Browser spricht nicht direkt mit diesen Diensten.</p>
   <p>Das gilt auch, wenn du auf der Startseite ohne Konto einen Minecraft-Namen ausprobierst. Das Ergebnis wird nur kurz zwischengespeichert. Eine Wunschadresse wird beim Tippen an unseren Server geschickt, um zu schauen, ob sie frei ist. Sie wird nicht gespeichert.</p>
   <h2>Löschen</h2>
-  <p>Du kannst dein Konto unter <a href="/account">Deine Seite</a> selbst löschen. Dann werden alle Daten deines Kontos sofort aus der Datenbank entfernt. In automatischen Sicherungen von Cloudflare können sie noch bis zu 30 Tage liegen.</p>
-  <p><a href="/">Zur Startseite</a></p>
+  <p>Du kannst dein Konto unter <a href="/account">Deine Seite</a> selbst löschen. Dann werden alle Daten deines Kontos sofort aus der Datenbank entfernt. Auch deine Modelle werden gelöscht. Kopien davon können noch bis zu einen Tag in Zwischenspeichern liegen und so lange erreichbar sein. In automatischen Sicherungen von Cloudflare können deine Daten noch bis zu 30 Tage liegen.</p>
+  <p>Ein einzelnes Modell kannst du auch allein löschen. Dann verschwindet es sofort von deiner Seite.</p>
+  <h2 id="textures">Texturen</h2>
+  <p>Die Block-Texturen sind „<a href="https://www.planetminecraft.com/texture-pack/131pixel-perfection/">Pixel Perfection</a>“ von XSSheep und „Pixel Perfection Legacy“ von Nova Wostra, über Mineclonia. Lizenz: <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Geändert: Gras eingefärbt, Bilder zusammengefasst.</p>
+  <a class="taste" href="/">Zur Startseite</a>
 </main>
+<footer>Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.</footer>
 </body>
 </html>

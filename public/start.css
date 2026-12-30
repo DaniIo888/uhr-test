@@ -6,27 +6,73 @@
 #held{--h:min(520px,62svh);width:100%;height:var(--h);margin-bottom:calc(var(--h)*-.1)}
 #held{clip-path:inset(0 0 8%)}                        /* darunter liegt Gras zum Abbauen */
 
-/* Platz für Uhr und Modelle ist schon vor dem Laden frei, sonst rutscht die Seite beim Springen zu #news weg */
-#clocks{min-height:680px}#models{min-height:470px}
+.tipp span{display:inline-block;padding:7px 14px;background:#0c0d12d9}     /* sonst ist der Hinweis auf Schnee, Sand und Endstein nicht zu lesen */
+
+/* Platz für Capes, Uhr und Modelle ist schon vor dem Laden frei, sonst rutscht die Seite beim Springen zu #news weg */
+#cape-demo>:first-child{min-height:505px}#clocks{min-height:680px}#models{min-height:730px}
+.hoehle+.hoehle{margin-top:180px}
 #cape-demo{margin-top:190px}
 .listen{align-items:start}
 #capeFigur{height:420px;width:100%}
-#probe{--grund:#10141c;--akzent:#ffd66b;--schrift:#e8edf5;justify-self:center;box-sizing:border-box;width:min(290px,100%);min-height:430px;padding:24px 18px;text-align:center;
-  background:var(--grund);color:var(--schrift);border:8px solid #0c0d12;border-radius:26px;transition:background .3s,color .3s,rotate .15s}
-#probe canvas{display:block;height:150px;margin:0 auto 10px;image-rendering:pixelated}
-#probeName{font-size:1.2rem;overflow-wrap:anywhere}
-#probeLinks{display:grid;gap:8px;margin-top:14px}
-#probeLinks span{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px;border:2px solid color-mix(in srgb,var(--akzent) 65%,var(--grund));border-radius:11px;font-weight:600;font-size:.95rem;
-  background:color-mix(in srgb,var(--schrift) 7%,var(--grund));animation:rein .28s cubic-bezier(.2,1.6,.5,1)}
-@keyframes rein{from{scale:.6;opacity:0}}
-#farbWahl .taste{padding-left:10px}
-#farbWahl i{width:26px;height:26px;border:2px solid #0c0d12;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
 
-#clocks,#models,#address{text-align:center}
-:is(#clocks,#models)>p{margin-inline:auto}
+/* Baukasten: eine kleine Seite mit Himmel, Figur und Blöcken. Der Himmel ist derselbe wie ganz oben. */
+:root{--tag:linear-gradient(#4f9be0,#b4dcf4);--abend:linear-gradient(#1c2147 25%,#5b3a6b 72%,#d9704f);--nacht:linear-gradient(#070b1c,#1b2550);
+  --morgen:linear-gradient(#27335f 30%,#8a5a7a 78%,#e79a72);--nether:linear-gradient(#1d0606,#5a1710);--ende:linear-gradient(#07040f,#23153a);--hier:var(--nacht)}
+[data-himmel=tag]{--hier:var(--tag)}[data-himmel=abend]{--hier:var(--abend)}[data-himmel=morgen]{--hier:var(--morgen)}
+[data-himmel=nether]{--hier:var(--nether)}[data-himmel=ende]{--hier:var(--ende)}
+#probe{--akzent:#ffd66b;--boden:url(/bloecke/erde.png);justify-self:center;box-sizing:border-box;width:min(320px,100%);text-align:center;color:#f2f4f8;border:6px solid #0c0d12;box-shadow:0 0 0 3px #ffffff1f}
+#probe .oben{position:relative;padding-top:20px;background:var(--hier)}
+#probe .oben::after{content:"";position:absolute;right:26px;top:24px;width:24px;height:24px;background:#fff7d6;border:6px solid #ffe9a3}
+[data-himmel=nacht] #probe .oben::after{background:#c3cde3;border-color:#dfe6f5}
+:is([data-himmel=nether],[data-himmel=ende]) #probe .oben::after{display:none}
+#probe canvas{display:block;height:128px;margin:0 auto;image-rendering:pixelated}
+#probe .unten{height:398px;box-sizing:border-box;padding:46px 20px 0;background:var(--boden) 0 0/32px 32px repeat-x,linear-gradient(#0a0a12b8,#0a0a12b8),var(--erde,var(--boden)) 0 0/32px;image-rendering:pixelated}
+#probe:is([data-welt=wiese],[data-welt=schnee]){--erde:url(/bloecke/erde.png)}
+#probeName{display:block;font:400 1.9rem/1 Pixel,system-ui,sans-serif;margin-bottom:14px;overflow-wrap:anywhere;text-shadow:2px 2px 0 #000000a6}
+#probeLinks{display:grid;gap:7px}
+#probeLinks span,#knopfWahl i{--schatten:#10121a8f;background:linear-gradient(var(--schatten) 0 0),url(/bloecke/stein.png) 0 0/32px,#747a88;image-rendering:pixelated}
+#probeLinks span{display:flex;align-items:center;gap:12px;height:42px;box-sizing:border-box;padding-left:4px;border:3px solid #0c0d12;font:400 1.35rem/1 Pixel,system-ui,sans-serif;color:#fff;text-shadow:2px 2px 0 #000000a6;
+  box-shadow:inset 3px 3px 0 #ffffff30,inset -3px -3px 0 #00000059;animation:rein .28s cubic-bezier(.2,1.6,.5,1)}
+#probeLinks .icon{width:20px;height:20px;padding:4px;background:#0c0d12c7;color:var(--akzent)}
+[data-knoepfe=holz] #probeLinks span,#knopfWahl .holz{--schatten:#2a14068c;background:linear-gradient(var(--schatten) 0 0),url(/bloecke/bretter.png) 0 0/32px,#a27c4d}
+#knopfWahl i{--schatten:transparent!important}
+#probe[data-knoepfe=farbe] #probeLinks span{background:var(--akzent);color:#10141c;text-shadow:none}
+@keyframes rein{from{scale:.6;opacity:0}}
+#linkWahl,#knopfWahl{display:grid;grid-template-columns:repeat(6,1fr)}
+#linkWahl .taste,#knopfWahl .taste:has(i){grid-column:span 3}
+#knopfWahl i,#himmelWahl i{flex:none;width:28px;height:28px;border:2px solid #0c0d12;box-sizing:border-box}
+.block :is(#knopfWahl,#himmelWahl) .taste:has(i){padding-left:10px}
+.block #knopfWahl .farbe{padding:0;background:var(--akzent);color:#10141c}
+#knopfWahl .farbe[aria-pressed=false] .icon{visibility:hidden}
+
+/* Welten */
+#worlds,#clocks,#models,#address{text-align:center}
+:is(#worlds,#clocks,#models)>p{margin-inline:auto;text-wrap:balance}
+#weltWahl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:26px}
+.block #weltWahl .taste{flex-direction:column;gap:0;padding:0 0 3px;font-size:1.5rem}
+#weltWahl i{display:block;width:100%;height:128px;margin-bottom:7px;border-bottom:3px solid #0c0d12;background:var(--bild) 50% 50%/192px 128px;image-rendering:pixelated}
+[data-welt=wiese]{--bild:url(/bloecke/welt-wiese.png)}[data-welt=wueste]{--bild:url(/bloecke/welt-wueste.png)}[data-welt=schnee]{--bild:url(/bloecke/welt-schnee.png)}
+[data-welt=nether]{--bild:url(/bloecke/welt-nether.png)}[data-welt=ende]{--bild:url(/bloecke/welt-ende.png)}
+#worlds .tasten{justify-content:center}
+#himmelWahl i{position:relative}
+#himmelWahl i::after{content:"";position:absolute;right:4px;top:4px;width:8px;height:8px;background:#ffe9a3}
+[data-wahl=auto] i{background:linear-gradient(135deg,#4f9be0 50%,#131a3a 50%)}[data-wahl=tag] i{background:var(--tag)}[data-wahl=abend] i{background:var(--abend)}[data-wahl=nacht] i{background:var(--nacht)}
+#himmelWahl [data-wahl=auto] i::after{display:none}#himmelWahl [data-wahl=nacht] i::after{background:#dfe6f5}
+.block #himmelWahl :disabled{opacity:.6;cursor:default}
+#hinauf{margin-top:14px}
+
 #clocks #uhr{--gross:min(260px,62vw);height:320px;min-height:0;padding:0}
 #clocks .kaminuhr{width:min(500px,86vw)}
 #clocks .tasten{justify-content:center;margin-top:18px}
+
+/* Eigenes Modell ausprobieren */
+#ablage{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px;box-sizing:border-box;max-width:620px;margin:24px auto 0;padding:20px;border:3px dashed #8b93a8;background:#0c0d1266}
+#ablage.nah{border-color:#ffd66b;background:#ffd66b26}
+#ablage small{flex-basis:100%;font-size:.95rem;color:#cfd5e2}
+#modellReihe{margin:14px 0}
+#models.eigenes #modellReihe{grid-template-columns:minmax(0,270px);justify-content:center}
+#modellEigen{justify-content:center}
+
 .liste,#neues ul{list-style:none;margin:0;padding:0}
 .liste li,#neues li{position:relative;padding:0 0 18px 44px}
 :is(.liste,#neues) .icon{position:absolute;left:0;top:1px;width:28px;height:28px;color:#ffd66b}
@@ -38,16 +84,26 @@
 #adressForm label{font-family:Pixel,system-ui,sans-serif;font-size:1.6rem}
 #adressForm p{margin-inline:auto}
 #address{margin-bottom:190px}
+header nav a:not(.taste){padding:12px 8px}
+.block footer a{display:inline-block;padding:11px 18px}
+footer p{box-sizing:border-box;width:fit-content;max-width:calc(100% - 24px);margin:12px auto 0;padding:8px 16px;background:#0c0d12;color:#cfd5e2;font-size:.9rem}
 @media (max-width:760px){
   #oben{grid-template-columns:minmax(0,1fr);gap:0;padding:0 16px;min-height:0}
   #oben .worte{padding:18px 0 0}
   #held{--h:350px}
+  .hoehle+.hoehle{margin-top:130px}
   #cape-demo{margin-top:150px}
   #capeFigur{height:270px;order:-1}
-  #probe{min-height:340px}
-  #probe canvas{height:110px}
-  #clocks{min-height:900px}#models{min-height:640px}
+  #probe .unten{height:240px;padding-inline:14px}     /* niedrig, damit man beim Antippen die Links noch sieht */
+  #probeLinks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #probeLinks span{gap:8px}
+  #weltWahl{grid-template-columns:1fr 1fr;gap:10px}
+  #weltWahl :last-child{grid-column:1/-1}
+  #clocks{min-height:900px}#models{min-height:930px}
+  #ablage{padding:16px}
+  .ziehen{display:none}                               /* am Handy gibt es nichts zu ziehen */
   #adressForm .feld{flex-wrap:wrap;justify-content:center}
   #adressForm .taste{width:100%}
 }
+@media (max-width:340px){#knopfWahl{gap:4px}#cape-demo>:first-child{min-height:690px}#models{min-height:940px}}
 @media (prefers-reduced-motion:reduce){#probeLinks span{animation:none}}

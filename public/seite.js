@@ -1,4 +1,4 @@
-// Baut die Profilseite auf: danilo888.de zeigt Danilos Seite, danilo888.de/<name> die von <name>
+// Baut die Profilseite auf: test.danilo888.de zeigt Danilos Seite, test.danilo888.de/<name> die von <name>
 import { icon } from "/icons.js";
 import { zeigeModelle } from "/modelle.js";
 import { baueFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";

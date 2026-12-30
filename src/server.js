@@ -1,4 +1,4 @@
-// Server der Seite: Konten, Profile und die Seiten unter danilo888.de/<name>
+// Server der Seite: Konten, Profile und die Seiten unter test.danilo888.de/<name>
 import { pruefeProfil, NEUES_PROFIL, NAME_REGEL, VERBOTENE_NAMEN } from "./profil.js";
 import { spieler, capes, bild } from "./minecraft.js";
 

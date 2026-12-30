@@ -26,7 +26,6 @@
     ]
   },
   "routes": [
-    { "pattern": "danilo888.de", "custom_domain": true },
     { "pattern": "test.danilo888.de", "custom_domain": true }
   ]
 }

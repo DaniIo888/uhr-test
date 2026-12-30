@@ -19,7 +19,7 @@
   @media (max-width:700px){.puter{opacity:.55}}
   .schwanz{transform-origin:100px 125px;animation:faecheln 4s ease-in-out var(--d) infinite}
   .auge{transform-box:fill-box;transform-origin:center;animation:blinzeln 5s var(--d) infinite}
-  @keyframes faecheln{50%{transform:scale(1.04) rotate(2deg)}}
+  @keyframes faecheln{50%{transform:rotate(3deg)}}
   @keyframes blinzeln{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
   @media (prefers-reduced-motion:reduce){.puter,.puter *{animation:none!important}}
   button{background:#1c2331;color:inherit;border:2px solid #333d52;border-radius:10px;padding:8px 16px;font-size:1rem;cursor:pointer}
@@ -40,77 +40,51 @@
   <p>Leertaste, Pfeil hoch oder antippen zum Springen</p>
   <canvas id="spiel" width="700" height="200"></canvas>
 <script>
-// Truthähne (selbst gezeichnet)
-const zahl = n => Math.round(n*10)/10;
-// Eine Feder, die vom Punkt (100,125) nach oben zeigt und um w Grad gedreht wird
-function feder(w, laenge, breite, farbe, spitze){
-  const o = 125 - laenge, b = breite/2;
-  const form = `M100 125C${100-b*.5} ${125-laenge*.35} ${100-b*1.5} ${o+laenge*.12} 100 ${o}C${100+b*1.5} ${o+laenge*.12} ${100+b*.5} ${125-laenge*.35} 100 125Z`;
-  let haerchen = "";
-  for (let i = 1; i <= 7; i++) {
-    const y = zahl(125 - laenge*(.3 + i*.075)), x = zahl(b*(.35 + i*.05));
-    haerchen += `M100 ${y+6}Q${100-x*.6} ${y+2} ${100-x} ${y-3}M100 ${y+6}Q${100+x*.6} ${y+2} ${100+x} ${y-3}`;
-  }
-  return `<g transform="rotate(${w} 100 125)">
-    <path d="${form}" fill="url(#${farbe})" stroke="#4a2312" stroke-width=".8"/>
-    <path d="${haerchen}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8" stroke-linecap="round"/>
-    <path d="M100 120V${o+8}" stroke="#ffe9c4" stroke-opacity=".6" stroke-width="1.1"/>
-    <ellipse cx="100" cy="${o+17}" rx="${zahl(b*.55)}" ry="8" fill="${spitze}"/>
-    <ellipse cx="100" cy="${o+18}" rx="${zahl(b*.27)}" ry="4" fill="#3a1d10"/>
-  </g>`;
-}
-const faecher = (winkel, ...rest) => winkel.map(w => feder(w, ...rest)).join("");
-
-const verlauf = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
-const kugel = (id, a, b) => `<radialGradient id="${id}" cx=".38" cy=".3" r=".8"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
-document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" style="position:absolute"><defs>
-  ${verlauf("rot","#ff7a4d","#8e2a1c")}${verlauf("gelb","#ffd45c","#c2650f")}${verlauf("braun","#c9784a","#5a2a17")}
-  ${kugel("bauch","#c98a5c","#6d3d24")}${kugel("kopf","#d9a076","#8a5236")}${kugel("brust","#fbe3bd","#d9a873")}${kugel("auge","#6b3d22","#120804")}
-</defs></svg>`);
-
-const EXTRA = {
-  muetze: `<path d="M70 62C70 30 98 22 122 40C132 45 140 44 147 52C136 50 133 56 130 62Z" fill="#d9364c"/>
-           <rect x="68" y="56" width="64" height="12" rx="6" fill="#fff6ec"/><circle cx="148" cy="54" r="8" fill="#fff6ec"/>`,
-  schal:  `<path d="M70 118Q100 135 130 118L132 130Q100 148 68 130Z" fill="#2fa58c"/>
-           <path d="M116 132l8 30 15-4-9-31z" fill="#238672"/><path d="M78 124l1 13M92 129v13M108 129l-1 13" stroke="#bff0e2" stroke-width="3"/>`,
-  schleife: `<g fill="#ff7fa8" stroke="#c94774" stroke-width="1.5"><path d="M122 62l-20-11q-6 11 0 22z"/><path d="M122 62l20-11q6 11 0 22z"/><circle cx="122" cy="62" r="6"/></g>`
+// Truthähne im Kritzel-Stil: flache Farben, schiefe Linien, jeder etwas anders
+const feder = (d, farbe) => `<path d="${d}" fill="${farbe}"/>`;
+const SCHWANZ = [
+  feder("M80 122C48 140 8 138 10 116C11 100 46 102 82 112Z", "#b5533c"),
+  feder("M80 115C50 108 18 84 28 66C39 50 68 76 92 102Z", "#d98e3f"),
+  feder("M88 108C68 86 52 40 72 30C92 22 104 66 104 100Z", "#e7b95a"),
+  feder("M98 104C96 70 104 24 127 27C149 33 132 78 114 106Z", "#b5533c"),
+  feder("M110 108C126 76 156 48 172 62C186 78 150 106 122 118Z", "#d98e3f"),
+  feder("M118 116C146 100 190 96 192 114C192 134 150 134 120 128Z", "#e7b95a")
+].join("");
+const AUGEN = {
+  offen: `<g class="auge"><ellipse cx="87" cy="103" rx="3.6" ry="4.8" fill="#3b2418"/></g><g class="auge"><ellipse cx="111" cy="101" rx="3.4" ry="4.4" fill="#3b2418"/></g>`,
+  froh:  `<path d="M81 104q6-8 12-1M105 102q6-8 12 0" fill="none"/>`,
+  zu:    `<path d="M81 101q6 6 12 0M105 100q6 6 12-1" fill="none"/>`
 };
-
-function truthahn(extra){
-  const auge = x => `<g class="auge"><ellipse cx="${x}" cy="86" rx="10" ry="11.5" fill="#fff"/>
-    <circle cx="${x}" cy="87" r="8.5" fill="url(#auge)"/><circle cx="${x+3}" cy="83" r="3.2" fill="#fff"/><circle cx="${x-3}" cy="91" r="1.6" fill="#fff"/></g>
-    <path d="M${x-9} 73q9-6 18 0" fill="none" stroke="#5a2f1c" stroke-width="2" stroke-linecap="round"/>`;
-  const fluegel = `<path d="M62 122C34 124 28 156 44 172C47 166 51 167 53 174C58 168 62 169 65 175C76 162 80 138 62 122Z" fill="url(#braun)" stroke="#4a2312"/>
-    <path d="M42 146q12 8 28 0M44 158q10 7 23 0" fill="none" stroke="#f0b27a" stroke-width="2" stroke-linecap="round"/>`;
-  const fuss = x => `<path d="M${x} 178v15m-11 4l11-5 11 5M${x} 193v7" fill="none" stroke="#f29a2e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
-  return `<svg viewBox="-10 -5 220 215" xmlns="http://www.w3.org/2000/svg">
-    <ellipse cx="100" cy="201" rx="55" ry="6" fill="#000" opacity=".3"/>
-    <g class="schwanz">
-      ${faecher([-99,-77,-55,-33,-11,11,33,55,77,99], 122, 30, "rot", "#ffd45c")}
-      ${faecher([-88,-66,-44,-22,0,22,44,66,88], 102, 28, "gelb", "#fff0c2")}
-      ${faecher([-80,-57,-34,-11,11,34,57,80], 80, 26, "braun", "#f7b05b")}
+const EXTRA = {
+  muetze: `<path d="M77 82C80 56 108 48 124 62L142 58C138 68 130 70 122 80Z" fill="#c5473f"/><path d="M74 84q24-10 51-5l-1 9q-26-3-49 5Z" fill="#f4ead8"/><circle cx="143" cy="58" r="6" fill="#f4ead8"/>`,
+  schal:  `<path d="M74 130q25 13 53-2l2 11q-28 17-55 2Z" fill="#4f8f7b"/><path d="M113 140l6 27 13-3-7-28Z" fill="#4f8f7b"/>`,
+  nichts: ""
+};
+function truthahn(augen, extra){
+  return `<svg viewBox="0 20 200 180" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#3b2418" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+      <g class="schwanz">${SCHWANZ}</g>
+      <path d="M87 174l-3 16m-9 3l9-3 5 6M112 175l4 15m-7 5l7-5 10 2" fill="none" stroke="#d98e3f"/>
+      <path d="M100 78C125 77 131 100 128 117C145 130 148 160 126 171C110 180 81 180 68 167C53 151 57 130 72 119C68 98 76 79 100 78Z" fill="#9c6644"/>
+      <path d="M68 132C52 136 52 158 72 160Q71 152 78 154Q79 145 83 146" fill="#83502f"/>
+      <path d="M131 130C148 137 145 158 127 161Q129 153 121 154Q121 146 117 146" fill="#83502f"/>
+      ${AUGEN[augen]}
+      <path d="M92 111Q100 106 109 110L101 122Z" fill="#efab3d"/>
+      <path d="M106 115c8 4 5 11 7 16c1 7-9 8-9 0c0-5 3-8 2-16Z" fill="#c5473f" stroke-width="2.4"/>
+      ${EXTRA[extra]}
     </g>
-    ${fuss(82)}${fuss(118)}
-    <ellipse cx="100" cy="146" rx="46" ry="41" fill="url(#bauch)"/>
-    <ellipse cx="100" cy="154" rx="29" ry="28" fill="url(#brust)"/>
-    <path d="M82 144q6 7 12 0q6 7 12 0q6 7 12 0M88 157q6 7 12 0q6 7 12 0M94 170q6 7 12 0" fill="none" stroke="#b9844f" stroke-width="1.8" stroke-linecap="round"/>
-    ${fluegel}<g transform="matrix(-1 0 0 1 200 0)">${fluegel}</g>
-    <circle cx="100" cy="90" r="36" fill="url(#kopf)"/>
-    <path d="M94 56q-4-11 3-14q1 8 5 11q1-10 9-9q-7 5-7 13" fill="#a8603c"/>
-    ${auge(85)}${auge(115)}
-    <ellipse cx="72" cy="101" rx="8" ry="5" fill="#ff7d97" opacity=".65"/><ellipse cx="128" cy="101" rx="8" ry="5" fill="#ff7d97" opacity=".65"/>
-    <path d="M90 97q10-7 20 0q-4 10-10 14q-6-4-10-14z" fill="#ffc23d" stroke="#d98a14"/>
-    <path d="M94 104q6 3 12 0" fill="none" stroke="#c97a10" stroke-width="1.5"/>
-    <path d="M106 96c9 3 7 11 10 18c5 10-4 16-9 9c-4-7 2-12-1-27z" fill="#e83f5b"/>
-    <circle cx="111" cy="117" r="2" fill="#ff9aac"/>
-    ${EXTRA[extra] || ""}
+    <g fill="#e8796f" opacity=".55"><ellipse cx="79" cy="113" rx="6" ry="3.5"/><ellipse cx="121" cy="110" rx="6" ry="3.5"/></g>
+    <path d="M87 148q4 4 8 0M101 156q4 4 8 0M94 164q4 4 7 0" fill="none" stroke="#c99470" stroke-width="2.4" stroke-linecap="round"/>
   </svg>`;
 }
-// [links %, oben %, Verzögerung s, Accessoire]
-for (const [l, t, d, extra] of [[2,4,0,"muetze"],[80,22,1,"schal"],[7,42,.5,"schleife"],[83,55,1.7,"muetze"],[3,77,1.2,"schal"],[75,81,.3,"schleife"]]) {
+// [links %, oben %, Verzögerung s, Augen, Accessoire, Größe, gespiegelt]
+for (const [l, t, d, augen, extra, groesse, spiegel] of [
+  [3,5,0,"offen","muetze",1,false], [82,20,1,"froh","nichts",.75,true], [9,44,.5,"zu","schal",.8,false],
+  [80,55,1.7,"offen","schal",1.05,true], [4,76,1.2,"froh","nichts",.7,true], [75,82,.3,"offen","muetze",.85,false]]) {
   const p = document.createElement("div");
-  p.className = "puter"; p.innerHTML = truthahn(extra);
-  p.style.cssText = `left:${l}%;top:${t}%;animation-delay:-${d}s;--d:-${d}s`;
+  p.className = "puter"; p.innerHTML = truthahn(augen, extra);
+  p.style.cssText = `left:${l}%;top:${t}%;animation-delay:-${d}s;--d:-${d}s;scale:${groesse}`;
+  if (spiegel) p.firstElementChild.style.transform = "scaleX(-1)";
   document.body.appendChild(p);
 }
 

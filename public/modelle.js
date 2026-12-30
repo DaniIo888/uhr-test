@@ -1,17 +1,18 @@
-// Zeigt Blockbench-Modelle (.bbmodel), die sich im Kreis drehen.
-// Neues Modell: Datei nach public/modelle/ legen und hier eintragen.
+// Zeigt Blockbench-Modelle (.bbmodel), die sich im Hintergrund drehen.
+// Neues Modell: Datei nach public/modelle/ legen und hier eintragen:
+// [Datei, Größe in vmin, [links %, oben %] am Computer, [links %, oben %] am Handy] (Mitte des Modells)
 (() => {
   const MODELLE = [
-    ["modelle/anarchy_trophy.bbmodel", "Anarchy Trophy"],
-    ["modelle/xp_trophy.bbmodel", "XP Trophy"],
-    ["modelle/briefkasten.bbmodel", "Briefkasten"],
-    ["modelle/silvester_hut_2027.bbmodel", "Silvester-Hut 2027"]
+    ["modelle/skin.bbmodel",              48, [23.5, 44], [82, 88]],
+    ["modelle/anarchy_trophy.bbmodel",    30, [76, 19], [15, 19]],
+    ["modelle/xp_trophy.bbmodel",         30, [75, 81], [10, 62]],
+    ["modelle/briefkasten.bbmodel",       28, [76, 50], [88, 19]],
+    ["modelle/silvester_hut_2027.bbmodel", 26, [24, 86], [20, 92]]
   ];
-  const ziel = document.getElementById("modelle");
   const flaeche = document.createElement("canvas");   // ein WebGL-Bild für alle Modelle
   flaeche.width = flaeche.height = 440;
   const gl = flaeche.getContext("webgl");
-  if (!gl) { ziel.textContent = "Dein Browser kann hier kein 3D anzeigen."; return; }
+  if (!gl) return;   // ohne 3D bleibt der Hintergrund einfach leer
 
   function shader(art, quelle){
     const s = gl.createShader(art); gl.shaderSource(s, quelle); gl.compileShader(s); gl.attachShader(prog, s);
@@ -96,14 +97,14 @@
     return { netze, zoom: .95 / radius };
   }
 
-  const karten = MODELLE.map(([datei, name]) => {
-    const karte = document.createElement("figure");
+  const ruhig = matchMedia("(prefers-reduced-motion:reduce)");
+  const karten = MODELLE.map(([datei, groesse, pc, handy]) => {
     const bild = document.createElement("canvas"); bild.width = bild.height = 440;
-    bild.setAttribute("aria-label", "3D-Modell " + name);
-    const titel = document.createElement("figcaption"); titel.textContent = name;
-    karte.append(bild, titel); ziel.append(karte);
+    bild.className = "modell"; bild.setAttribute("aria-hidden", "true");
+    bild.style.cssText = `width:${groesse}vmin;--pc-x:${pc[0]}%;--pc-y:${pc[1]}%;--handy-x:${handy[0]}%;--handy-y:${handy[1]}%`;
+    document.body.append(bild);
     const k = { stift: bild.getContext("2d"), modell: null };
-    lade(datei).then(modell => k.modell = modell).catch(() => titel.textContent = name + " (lädt nicht)");
+    lade(datei).then(modell => k.modell = modell).catch(() => bild.remove());
     return k;
   });
 
@@ -111,7 +112,7 @@
     for (const { stift, modell } of karten){
       if (!modell) continue;
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform1f(uW, jetzt / 1600 + .6); gl.uniform1f(uZ, modell.zoom);
+      gl.uniform1f(uW, (ruhig.matches ? 0 : jetzt / 1600) + .6); gl.uniform1f(uZ, modell.zoom);
       // Erst alles Deckende, dann das Halbdurchsichtige darüber (nur Vorderseiten)
       for (const glas of [false, true]){
         gl.uniform1f(uGlas, glas ? 1 : 0); gl.depthMask(!glas);

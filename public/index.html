@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Uhr-Test</title>
+<title>Danilo888 – Links</title>
 <link rel="stylesheet" href="uhren/wortuhr/wc_base.css">
 <style>
   body{margin:0;background:#10141c;color:#e8edf5;font-family:system-ui,sans-serif;text-align:center;padding:16px}
-  #uhr{--gross:min(360px,85vw);margin-top:56px;min-height:var(--gross);display:flex;align-items:center;justify-content:center}
+  #uhr{--gross:min(300px,75vw);margin-top:36px;min-height:var(--gross);display:flex;align-items:center;justify-content:center}
   .analog,#wortuhr{width:var(--gross);height:var(--gross)}
   .analog svg{display:block;width:100%;height:100%;overflow:visible}
   .dreid{display:flex;align-items:center;justify-content:center;width:var(--gross);height:var(--gross)}
@@ -43,13 +43,23 @@
   button[aria-pressed=true]{border-color:#ffd66b}
   .icon{width:1.25em;height:1.25em;fill:currentColor;vertical-align:-.25em}
   #datum{opacity:.7;margin:8px}
-  .klein{font-size:1rem;margin:14px 0 6px}
-  #modelle{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;max-width:700px;margin:0 auto 8px}
-  #modelle figure{margin:0;width:104px;background:#161c28;border-radius:10px;padding:4px;font-size:.75rem}
-  #modelle canvas{display:block;width:100%;aspect-ratio:1}
+  #profil{margin-top:48px}
+  #profil img{width:96px;height:96px;border-radius:18px;border:2px solid #333d52;image-rendering:pixelated}
+  #profil h1{font-size:1.6rem;margin:10px 0 18px}
+  #links{display:flex;flex-direction:column;gap:12px;width:min(420px,100%);margin:0 auto}
+  #links a{display:flex;align-items:center;justify-content:center;gap:10px;padding:15px 18px;background:#1c2331;color:inherit;
+           border:2px solid #333d52;border-radius:14px;font-weight:600;text-decoration:none;transition:transform .15s,border-color .15s}
+  #links a:hover,#links a:focus-visible{border-color:#ffd66b;transform:scale(1.03)}
+  .modell{position:fixed;left:var(--pc-x);top:var(--pc-y);z-index:-1;pointer-events:none;transform:translate(-50%,-50%);aspect-ratio:1}
+  @media (max-width:700px){.modell{left:var(--handy-x);top:var(--handy-y);opacity:.7} body{padding-bottom:110px}}
 </style>
 </head>
 <body>
+  <header id="profil">
+    <img src="gesicht.png" alt="Gesicht von Danilos Minecraft-Figur">
+    <h1>Danilo888</h1>
+  </header>
+  <nav id="links" aria-label="Links"></nav>
   <div id="uhr">
     <div id="wortuhr" class="wc__wrapper" role="img" aria-label="Wortuhr" hidden>
       <div class="wc__minutes"><div class="wc__minute wc__minute__1"></div><div class="wc__minute wc__minute__2"></div><div class="wc__minute wc__minute__3"></div><div class="wc__minute wc__minute__4"></div></div>
@@ -57,8 +67,6 @@
     </div>
   </div>
   <div id="datum"></div>
-  <h2 class="klein">Danilos Moddels</h2>
-  <div id="modelle"></div>
   <button id="menuKnopf" aria-expanded="false" aria-controls="menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z"/></svg> Uhren</button>
   <div id="menu" hidden>
     <b>Uhr aussuchen</b><div id="uhren" class="reihe"></div>
@@ -114,8 +122,8 @@ function truthahn(augen, extra){
 }
 // [links %, oben %, Verzögerung s, Augen, Accessoire, Größe, gespiegelt]
 for (const [l, t, d, augen, extra, groesse, spiegel] of [
-  [3,5,0,"offen","muetze",1,false], [82,20,1,"froh","nichts",.75,true], [9,44,.5,"zu","schal",.8,false],
-  [80,55,1.7,"offen","schal",1.05,true], [4,76,1.2,"froh","nichts",.7,true], [75,82,.3,"offen","muetze",.85,false]]) {
+  [3,5,0,"offen","muetze",1,false], [87,20,1,"froh","nichts",.75,true], [2,44,.5,"zu","schal",.8,false],
+  [85,55,1.7,"offen","schal",1.05,true], [4,76,1.2,"froh","nichts",.7,true], [86,82,.3,"offen","muetze",.85,false]]) {
   const p = document.createElement("div");
   p.className = "puter"; p.innerHTML = truthahn(augen, extra);
   p.style.cssText = `left:${l}%;top:${t}%;animation-delay:-${d}s;--d:-${d}s;scale:${groesse}`;
@@ -127,6 +135,7 @@ for (const [l, t, d, augen, extra, groesse, spiegel] of [
 <script defer src="uhren/wortuhr/wc_main.js"></script>
 <script defer src="uhren/wortuhr/wc_langPack_DE.js"></script>
 <script type="module" src="uhren.js"></script>
+<script src="links.js"></script>
 <script src="modelle.js"></script>
 </body>
 </html>

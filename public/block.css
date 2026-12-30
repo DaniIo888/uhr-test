@@ -4,11 +4,13 @@ html{scroll-behavior:smooth}
 body.block{-webkit-tap-highlight-color:transparent;position:relative;padding:0;background:#17120f;text-align:left;overflow-x:hidden;line-height:1.5}
 .block h1,.block h2,.block h3,.marke,.taste,#xp,.block figcaption{font-family:Pixel,system-ui,sans-serif;font-weight:400}
 #himmel,#welt{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;overflow-anchor:none}
-#himmel{bottom:auto;z-index:-2;background:linear-gradient(#070b1c,#1b2550)}
+#himmel{bottom:auto;z-index:-2;padding-bottom:2px;background:linear-gradient(#070b1c,#1b2550)}
 #welt canvas{position:absolute;left:0;top:0;image-rendering:pixelated}
 [data-himmel=morgen] #himmel{background:linear-gradient(#27335f 30%,#8a5a7a 78%,#e79a72)}
 [data-himmel=tag] #himmel{background:linear-gradient(#4f9be0,#b4dcf4)}
 [data-himmel=abend] #himmel{background:linear-gradient(#1c2147 25%,#5b3a6b 72%,#d9704f)}
+[data-himmel=nether] #himmel{background:linear-gradient(#1d0606,#5a1710)}
+[data-himmel=ende] #himmel{background:linear-gradient(#07040f,#23153a)}
 [data-himmel=farbe] #himmel{background:var(--himmelfarbe,#10141c)}
 [data-hell] .auf-himmel{color:#0b1a2c}                /* data-hell: der Himmel ist hell, dort braucht es dunkle Schrift */
 
@@ -73,7 +75,6 @@ header nav a:not(.taste){padding:12px 0;font-weight:600}
 #xp i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#8fe03c 0 14px,#5d9a24 14px 16px)}
 #xp.hoch b{animation:hoch .5s}
 @keyframes hoch{40%{scale:1.7;color:#fff}}
-
 
 @media (max-width:760px){
   header{padding:10px 16px}

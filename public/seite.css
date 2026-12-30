@@ -3,7 +3,6 @@
 header .taste{white-space:nowrap}
 body{min-height:100svh;display:flex;flex-direction:column}
 main{flex:1}
-#himmel{padding-bottom:2px}                              /* die Blöcke fangen gerundet an, sonst bleibt manchmal ein Spalt */
 
 /* ---------- Himmel: links Name und Links, rechts die Uhr über der Figur ---------- */
 #oben{--uhr:clamp(110px,21svh,220px);--figur:clamp(230px,(100svh - 232px - 1.25*var(--uhr))/.9,min(540px,54vw));

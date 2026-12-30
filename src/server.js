@@ -1,0 +1,208 @@
+// Server der Seite: Konten, Profile und die Seiten unter danilo888.de/<name>
+import { pruefeProfil, NEUES_PROFIL, NAME_REGEL, VERBOTENE_NAMEN } from "./profil.js";
+import { spieler, capes, bild } from "./minecraft.js";
+
+const STARTSEITE = "danilo888";              // dieses Profil steht auf der Hauptseite
+const SITZUNG_TAGE = 30;
+const COOKIE = "__Host-sitzung";
+
+class Fehler extends Error { constructor(status, text){ super(text); this.status = status; } }
+const json = (daten, status = 200, kopf = {}) =>
+  Response.json(daten, { status, headers: { "cache-control": "no-store", ...kopf } });
+
+// ---------- Hilfen ----------
+const hex = puffer => [...new Uint8Array(puffer)].map(b => b.toString(16).padStart(2, "0")).join("");
+const sha256 = async text => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+const zufall = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+function gleich(a, b){
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  return x.length === y.length && crypto.subtle.timingSafeEqual(x, y);
+}
+// Bei IPv6 hat ein Anschluss sehr viele Adressen, deshalb zählt dort nur der vordere Teil (/64)
+function netz(ip){
+  if (!ip.includes(":")) return ip;
+  const [vorn, hinten] = ip.split("::").map(t => t.split(":").filter(Boolean));
+  const teile = hinten ? [...vorn, ...Array(Math.max(0, 8 - vorn.length - hinten.length)).fill("0"), ...hinten] : vorn;
+  return teile.slice(0, 4).map(t => parseInt(t, 16)).join(":");
+}
+async function bremse(limit, request, art){
+  if (!(await limit.limit({ key: art + ":" + netz(request.headers.get("cf-connecting-ip") || "lokal") })).success) throw new Fehler(429, "Zu viele Versuche. Warte bitte eine Minute.");
+}
+async function koerper(request){
+  if (!(request.headers.get("content-type") || "").startsWith("application/json")) throw new Fehler(415, "Falsches Format.");
+  const lesen = new TextDecoder();
+  let text = "", groesse = 0;
+  for await (const teil of request.body ?? []){       // hört auf, sobald es zu viel wird
+    if ((groesse += teil.byteLength) > 40000) throw new Fehler(413, "Zu viele Daten.");
+    text += lesen.decode(teil, { stream: true });
+  }
+  try { const d = JSON.parse(text); if (d && typeof d === "object") return d; } catch {}
+  throw new Fehler(400, "Falsches Format.");
+}
+function email(wert){
+  const e = (typeof wert === "string" ? wert : "").trim().toLowerCase();
+  if (e.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Fehler(400, "Das ist keine gültige E-Mail.");
+  return e;
+}
+// Der Browser schickt nie das Passwort, sondern einen daraus langsam berechneten Schlüssel (PBKDF2, siehe konto.js).
+// Gespeichert wird davon nur ein gesalzener Prüfwert.
+function schluessel(wert){
+  if (typeof wert !== "string" || !/^[0-9a-f]{64}$/.test(wert)) throw new Fehler(400, "Falsches Format.");
+  return wert;
+}
+
+// ---------- Sitzungen ----------
+const cookie = (wert, sekunden) => `${COOKIE}=${wert}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${sekunden}`;
+function token(request){
+  return (request.headers.get("cookie") || "").split(/;\s*/).find(c => c.startsWith(COOKIE + "="))?.slice(COOKIE.length + 1);
+}
+async function anmelden(env, kontoId){
+  const t = zufall(), jetzt = Date.now();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM sitzungen WHERE ablauf < ?").bind(jetzt),
+    env.DB.prepare("INSERT INTO sitzungen (token_hash, konto_id, ablauf) VALUES (?,?,?)")
+      .bind(await sha256(t), kontoId, jetzt + SITZUNG_TAGE * 864e5)
+  ]);
+  return { "set-cookie": cookie(t, SITZUNG_TAGE * 86400) };
+}
+async function ich(env, request){
+  const t = token(request);
+  const konto = t && await env.DB.prepare(
+    "SELECT k.* FROM sitzungen s JOIN konten k ON k.id = s.konto_id WHERE s.token_hash = ? AND s.ablauf > ?")
+    .bind(await sha256(t), Date.now()).first();
+  if (!konto) throw new Fehler(401, "Bitte melde dich an.");
+  return konto;
+}
+const eigenes = k => ({ name: k.name, email: k.email, profil: JSON.parse(k.profil) });
+const passt = async (konto, key) => gleich(await sha256(konto.salz + key), konto.pruefwert);
+
+// ---------- API ----------
+const API = {
+  async "POST registrieren"(env, request){
+    await bremse(env.BREMSE_KONTO, request, "neu");
+    const d = await koerper(request), mail = email(d.email), key = schluessel(d.schluessel);
+    const name = (typeof d.name === "string" ? d.name : "").trim().toLowerCase();
+    if (!NAME_REGEL.test(name)) throw new Fehler(400, "Der Name braucht 3 bis 20 Zeichen: a-z, 0-9, _ oder -.");
+    if (VERBOTENE_NAMEN.has(name)) throw new Fehler(409, "Dieser Name ist nicht verfügbar.");
+    const reserviert = await env.DB.prepare("SELECT code_hash FROM reserviert WHERE name = ?").bind(name).first();
+    // Die Hauptseite ist immer geschützt, auch wenn die Reservierung einmal fehlen sollte
+    if ((reserviert || name === STARTSEITE) &&
+        !(reserviert && typeof d.code === "string" && gleich(await sha256(d.code), reserviert.code_hash))) throw new Fehler(409, "Dieser Name ist reserviert.");
+    const id = crypto.randomUUID(), salz = zufall();
+    try {
+      await env.DB.prepare("INSERT INTO konten (id, email, name, salz, pruefwert, profil, erstellt) VALUES (?,?,?,?,?,?,?)")
+        .bind(id, mail, name, salz, await sha256(salz + key), JSON.stringify({ ...NEUES_PROFIL, titel: name }), Date.now()).run();
+    } catch (e){
+      if (!/UNIQUE/.test(e.message)) throw e;
+      throw new Fehler(409, /konten\.name/.test(e.message) ? "Dieser Name ist schon vergeben." : "Mit dieser E-Mail gibt es schon ein Konto. Geh oben auf „Anmelden“.");
+    }
+    return json({ name }, 201, await anmelden(env, id));
+  },
+  async "POST anmelden"(env, request){
+    await bremse(env.BREMSE_KONTO, request, "login");
+    const d = await koerper(request), mail = email(d.email), key = schluessel(d.schluessel);
+    if (!(await env.BREMSE_LOGIN.limit({ key: mail })).success) throw new Fehler(429, "Zu viele Versuche. Warte bitte eine Minute.");
+    const konto = await env.DB.prepare("SELECT * FROM konten WHERE email = ?").bind(mail).first();
+    if (!konto || !(await passt(konto, key))) throw new Fehler(401, "E-Mail oder Passwort stimmt nicht.");
+    return json({ name: konto.name }, 200, await anmelden(env, konto.id));
+  },
+  async "POST abmelden"(env, request){
+    const t = token(request);
+    if (t) await env.DB.prepare("DELETE FROM sitzungen WHERE token_hash = ?").bind(await sha256(t)).run();
+    return json({}, 200, { "set-cookie": cookie("", 0) });
+  },
+  async "GET ich"(env, request){ return json(eigenes(await ich(env, request))); },
+  async "PUT ich"(env, request){
+    const konto = await ich(env, request);
+    await bremse(env.BREMSE_ABFRAGE, request, "speichern");
+    const d = await koerper(request);
+    // In einem alten Tab kann noch die Seite eines anderen Kontos offen sein
+    if (d.name !== konto.name) throw new Fehler(409, "Du bist inzwischen mit einem anderen Konto angemeldet. Lade die Seite neu.");
+    let profil;
+    try { profil = pruefeProfil(d); }
+    catch (e){ throw new Fehler(400, e instanceof TypeError ? "Falsches Format." : e.message); }
+    await env.DB.prepare("UPDATE konten SET profil = ? WHERE id = ?").bind(JSON.stringify(profil), konto.id).run();
+    return json({ name: konto.name, profil });
+  },
+  async "POST passwort"(env, request){
+    await bremse(env.BREMSE_KONTO, request, "login");
+    const konto = await ich(env, request), d = await koerper(request);
+    if (!(await passt(konto, schluessel(d.alt)))) throw new Fehler(403, "Das alte Passwort stimmt nicht.");
+    const salz = zufall();
+    await env.DB.batch([           // danach sind alle anderen Geräte abgemeldet
+      env.DB.prepare("UPDATE konten SET salz = ?, pruefwert = ? WHERE id = ?").bind(salz, await sha256(salz + schluessel(d.neu)), konto.id),
+      env.DB.prepare("DELETE FROM sitzungen WHERE konto_id = ?").bind(konto.id)
+    ]);
+    return json({}, 200, await anmelden(env, konto.id));
+  },
+  async "POST loeschen"(env, request){
+    await bremse(env.BREMSE_KONTO, request, "login");
+    const konto = await ich(env, request), d = await koerper(request);
+    if (!(await passt(konto, schluessel(d.schluessel)))) throw new Fehler(403, "Das Passwort stimmt nicht.");
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM sitzungen WHERE konto_id = ?").bind(konto.id),
+      env.DB.prepare("DELETE FROM konten WHERE id = ?").bind(konto.id)
+    ]);
+    return json({}, 200, { "set-cookie": cookie("", 0) });
+  }
+};
+
+const suche = (env, name) => env.DB.prepare("SELECT name, profil FROM konten WHERE name = ?").bind(name).first();
+
+async function api(request, env, ctx, url){
+  const weg = url.pathname.slice(5), methode = request.method;
+  // Nur die eigene Seite darf etwas ändern (Schutz vor fremden Webseiten)
+  if (methode !== "GET" && request.headers.get("origin") !== url.origin) throw new Fehler(403, "Nicht erlaubt.");
+  const fertig = API[methode + " " + weg];
+  if (fertig) return fertig(env, request);
+  if (methode !== "GET") throw new Fehler(404, "Gibt es nicht.");
+  const [, art, rest] = weg.match(/^(profil|spieler|capes|bild)\/(.+)$/) || [];
+  if (art === "profil"){
+    const name = rest.toLowerCase(), konto = NAME_REGEL.test(name) && await suche(env, name);
+    if (!konto) throw new Fehler(404, "Diese Seite gibt es nicht.");
+    return json({ name: konto.name, profil: JSON.parse(konto.profil) });
+  }
+  const quelle = { spieler, capes, bild }[art];
+  if (quelle){
+    const merker = url.origin + (art === "spieler" ? url.pathname.toLowerCase() : url.pathname);
+    const fund = await caches.default.match(merker);
+    if (fund) return fund;
+    await bremse(art === "bild" ? env.BREMSE_BILD : env.BREMSE_ABFRAGE, request, art);
+    const antwort = await quelle(rest);
+    if (!antwort) throw new Fehler(404, "Nicht gefunden.");
+    if (antwort.ok) ctx.waitUntil(caches.default.put(merker, antwort.clone()));
+    return antwort;
+  }
+  throw new Fehler(404, "Gibt es nicht.");
+}
+
+// ---------- Seiten ----------
+async function seite(request, env, url){
+  if (!["GET", "HEAD"].includes(request.method)) return new Response("Nicht erlaubt", { status: 405 });
+  const pfad = url.pathname;
+  if (pfad.length > 1 && pfad.endsWith("/")) return Response.redirect(url.origin + "/" + pfad.replace(/^\/+|\/+$/g, ""), 301);
+  const name = pfad === "/" ? STARTSEITE : pfad.slice(1).toLowerCase();
+  let konto = null, gestoert = false;
+  try { konto = NAME_REGEL.test(name) && await suche(env, name); }
+  catch (e){ console.error(e); gestoert = true; }          // die Seite selbst geht auch ohne Datenbank
+  const html = await env.ASSETS.fetch(new Request(url.origin + "/", { headers: request.headers }));
+  if (html.status === 304) return html;
+  const titel = konto ? JSON.parse(konto.profil).titel : pfad === "/" || gestoert ? "Danilo888" : "Seite nicht gefunden";
+  const kopf = new Headers(html.headers);
+  kopf.set("cache-control", "no-cache"); kopf.delete("etag");
+  return new HTMLRewriter().on("title", { element: e => { e.setInnerContent(titel); } })
+    .transform(new Response(html.body, { status: konto || pfad === "/" ? 200 : gestoert ? 503 : 404, headers: kopf }));
+}
+
+export default {
+  async fetch(request, env, ctx){
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith("/api/")) return seite(request, env, url);
+    try { return await api(request, env, ctx, url); }
+    catch (e){
+      if (e instanceof Fehler) return json({ fehler: e.message }, e.status);
+      console.error(e);
+      return json({ fehler: "Da ist etwas schiefgelaufen. Versuch es später noch einmal." }, 500);
+    }
+  }
+};

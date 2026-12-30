@@ -1,7 +1,7 @@
 // Alle Uhren zur Auswahl. Herkunft und Lizenzen: siehe uhren/QUELLEN.md
-import { createNixieRow } from "./uhren/nixie/index.js";
-import { createSplitFlap, DRUM_DIGITS } from "./uhren/klapptafel/index.js";
-import { createSevenSegment } from "./uhren/segment/index.js";
+import { createNixieRow } from "/uhren/nixie/index.js";
+import { createSplitFlap, DRUM_DIGITS } from "/uhren/klapptafel/index.js";
+import { createSevenSegment } from "/uhren/segment/index.js";
 
 const buehne = document.getElementById("uhr"), wortuhr = document.getElementById("wortuhr");
 const text = zeit => zeit.toTimeString().slice(0, 8);
@@ -13,7 +13,7 @@ const element = (art, klasse) => {
 function analog(name){
   const box = element("div", "analog");
   let zeiger;
-  fetch(`uhren/analog/${name}.svg`).then(a => { if (!a.ok) throw new Error(a.status); return a.text(); }).then(svg => {
+  fetch(`/uhren/analog/${name}.svg`).then(a => { if (!a.ok) throw new Error(a.status); return a.text(); }).then(svg => {
     box.innerHTML = svg;
     zeiger = ["hour", "minute", "second"].map(z => box.querySelector(`.${z}-hand`));
   }).catch(() => { box.textContent = "Diese Uhr lädt gerade nicht."; });
@@ -54,7 +54,7 @@ function dreiD(name){
   box.setAttribute("role", "img"); box.setAttribute("aria-label", "3D-Uhr");
   box.textContent = "Uhr wird geladen …";
   let uhr = null, beendet = false;
-  import("./uhren/3d/uhr3d.js").then(m => m.lade3d(name)).then(u => {
+  import("/uhren/3d/uhr3d.js").then(m => m.lade3d(name)).then(u => {
     if (beendet) return u.weg();        // inzwischen wurde eine andere Uhr gewählt
     uhr = u; box.replaceChildren(u.canvas);
   }).catch(() => { box.textContent = "Dein Browser kann diese 3D-Uhr nicht anzeigen."; });
@@ -81,41 +81,53 @@ const UHREN = {
   wort:  ["Wortuhr", wort]
 };
 
-// Auswahl merken (falls der Browser das Speichern blockiert, geht die Seite trotzdem)
-let auswahl = null;
-try { auswahl = localStorage.getItem("uhr"); } catch {}
-if (!Object.hasOwn(UHREN, auswahl)) auswahl = "navy";
+// start: die Uhr, die im Profil eingestellt ist
+export function starteUhr(start){
+  // Auswahl merken, bis im Profil eine andere Uhr eingestellt wird
+  // (falls der Browser das Speichern blockiert, geht die Seite trotzdem)
+  const merker = "uhr:" + location.pathname;
+  let auswahl = null;
+  try {
+    const [vorher, id] = (localStorage.getItem(merker) || "").split(":");
+    if (vorher === start) auswahl = id; else localStorage.removeItem(merker);
+  } catch {}
+  if (!Object.hasOwn(UHREN, auswahl)) auswahl = start;
 
-const liste = document.getElementById("uhren");
-let aktiv = null, sekunde = null;
-function waehle(id){
-  aktiv?.weg();
-  buehne.replaceChildren(wortuhr);
-  aktiv = UHREN[id][1](); sekunde = null;
-  for (const b of liste.children) b.setAttribute("aria-pressed", b.dataset.id === id);
-}
-for (const [id, [name]] of Object.entries(UHREN)){
-  const b = document.createElement("button");
-  b.textContent = name; b.dataset.id = id;
-  b.onclick = () => { waehle(id); try { localStorage.setItem("uhr", id); } catch {} };
-  liste.append(b);
-}
-waehle(auswahl);
+  const liste = document.getElementById("uhren");
+  let aktiv = null, sekunde = null;
+  function waehle(id){
+    aktiv?.weg();
+    buehne.replaceChildren(wortuhr);
+    aktiv = UHREN[id][1](); sekunde = null;
+    for (const b of liste.children) b.setAttribute("aria-pressed", b.dataset.id === id);
+  }
+  for (const [id, [name]] of Object.entries(UHREN)){
+    const b = document.createElement("button");
+    b.textContent = name; b.dataset.id = id;
+    b.onclick = () => { waehle(id); try { localStorage.setItem(merker, start + ":" + id); } catch {} };
+    liste.append(b);
+  }
+  waehle(auswahl);
 
-const menu = document.getElementById("menu"), menuKnopf = document.getElementById("menuKnopf");
-menuKnopf.onclick = () => {
-  menu.hidden = !menu.hidden;
-  menuKnopf.setAttribute("aria-expanded", !menu.hidden);
-};
+  const menu = document.getElementById("menu"), menuKnopf = document.getElementById("menuKnopf");
+  menuKnopf.onclick = () => {
+    menu.hidden = !menu.hidden;
+    menuKnopf.setAttribute("aria-expanded", !menu.hidden);
+    menu.scrollIntoView({ block: "nearest" });
+  };
+  addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden){ menuKnopf.click(); menuKnopf.focus(); } });
+  addEventListener("click", e => { if (!menu.hidden && !e.target.closest("#menu,#menuKnopf")) menuKnopf.click(); });
 
-const datum = document.getElementById("datum");
-function schleife(){
-  const zeit = new Date(), s = Math.floor(zeit / 1000);
-  // Analoge Zeiger und 3D-Uhren laufen weich, alles andere ändert sich nur jede Sekunde
-  if (s !== sekunde || buehne.querySelector(".analog,.dreid")) aktiv.stellen(zeit);
-  if (s !== sekunde) datum.textContent =
-    zeit.toLocaleDateString("de-DE", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
-  sekunde = s;
+  const datum = document.getElementById("datum");
+  buehne.hidden = datum.hidden = menuKnopf.hidden = false;
+  function schleife(){
+    const zeit = new Date(), s = Math.floor(zeit / 1000);
+    // Analoge Zeiger und 3D-Uhren laufen weich, alles andere ändert sich nur jede Sekunde
+    if (s !== sekunde || buehne.querySelector(".analog,.dreid")) aktiv.stellen(zeit);
+    if (s !== sekunde) datum.textContent =
+      zeit.toLocaleDateString("de-DE", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+    sekunde = s;
+    requestAnimationFrame(schleife);
+  }
   requestAnimationFrame(schleife);
 }
-requestAnimationFrame(schleife);

@@ -1,14 +1,16 @@
 // Zeigt Blockbench-Modelle (.bbmodel), die sich im Hintergrund drehen.
-// Neues Modell: Datei nach public/modelle/ legen und hier eintragen:
-// [Datei, Größe in vmin, [links %, oben %] am Computer, [links %, oben %] am Handy] (Mitte des Modells)
-(() => {
-  const MODELLE = [
-    ["modelle/skin.bbmodel",              48, [23.5, 44], [82, 88]],
-    ["modelle/anarchy_trophy.bbmodel",    30, [76, 19], [15, 19]],
-    ["modelle/xp_trophy.bbmodel",         30, [75, 81], [10, 62]],
-    ["modelle/briefkasten.bbmodel",       28, [76, 50], [88, 19]],
-    ["modelle/silvester_hut_2027.bbmodel", 26, [24, 86], [20, 92]]
-  ];
+// Neues Modell: Datei nach public/modelle/ legen, hier und in src/profil.js (MODELLE) eintragen:
+// Kürzel: [Datei, Name, Größe in vmin, [links %, oben %] am Computer, [links %, oben %] am Handy] (Mitte des Modells)
+export const MODELLE = {
+  figur:       ["skin.bbmodel",              "Danilos Figur",      48, [23.5, 44], [82, 88]],
+  anarchy:     ["anarchy_trophy.bbmodel",    "Anarchy Trophy",     30, [76, 19], [13, 17]],
+  xp:          ["xp_trophy.bbmodel",         "XP Trophy",          30, [75, 81], [10, 62]],
+  briefkasten: ["briefkasten.bbmodel",       "Briefkasten",        28, [76, 50], [88, 24]],
+  hut:         ["silvester_hut_2027.bbmodel", "Silvester-Hut 2027", 26, [24, 86], [20, 92]]
+};
+export function zeigeModelle(auswahl){
+  const liste = auswahl.map(m => MODELLE[m]).filter(Boolean);
+  if (!liste.length) return;
   const flaeche = document.createElement("canvas");   // ein WebGL-Bild für alle Modelle
   flaeche.width = flaeche.height = 440;
   const gl = flaeche.getContext("webgl");
@@ -98,13 +100,13 @@
   }
 
   const ruhig = matchMedia("(prefers-reduced-motion:reduce)");
-  const karten = MODELLE.map(([datei, groesse, pc, handy]) => {
+  const karten = liste.map(([datei, , groesse, pc, handy]) => {
     const bild = document.createElement("canvas"); bild.width = bild.height = 440;
     bild.className = "modell"; bild.setAttribute("aria-hidden", "true");
     bild.style.cssText = `width:${groesse}vmin;--pc-x:${pc[0]}%;--pc-y:${pc[1]}%;--handy-x:${handy[0]}%;--handy-y:${handy[1]}%`;
     document.body.append(bild);
     const k = { stift: bild.getContext("2d"), modell: null };
-    lade(datei).then(modell => k.modell = modell).catch(() => bild.remove());
+    lade("/modelle/" + datei).then(modell => k.modell = modell).catch(() => bild.remove());
     return k;
   });
 
@@ -131,4 +133,4 @@
     requestAnimationFrame(male);
   }
   requestAnimationFrame(male);
-})();
+}

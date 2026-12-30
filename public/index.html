@@ -3,139 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Danilo888 – Links</title>
-<link rel="stylesheet" href="uhren/wortuhr/wc_base.css">
-<style>
-  body{margin:0;background:#10141c;color:#e8edf5;font-family:system-ui,sans-serif;text-align:center;padding:16px}
-  #uhr{--gross:min(300px,75vw);margin-top:36px;min-height:var(--gross);display:flex;align-items:center;justify-content:center}
-  .analog,#wortuhr{width:var(--gross);height:var(--gross)}
-  .analog svg{display:block;width:100%;height:100%;overflow:visible}
-  .dreid{display:flex;align-items:center;justify-content:center;width:var(--gross);height:var(--gross)}
-  .dreid.standuhr{height:min(560px,120vw)}
-  .dreid.kaminuhr{width:min(560px,92vw)}
-  .dreid canvas{display:block;width:100%;height:100%}
-  .nixie{width:min(620px,92vw);aspect-ratio:7/2}
-  .klapptafel{width:min(620px,92vw);aspect-ratio:90/17}
-  .segment{display:flex;gap:.7%;width:min(560px,92vw)}
-  .segment canvas{flex:90;min-width:0;aspect-ratio:3/5}
-  .segment canvas.punkte{flex:40;aspect-ratio:4/15}
-  #wortuhr{background:#0b0c0e;border-radius:12px;--off-color:#2b2e33;--dot-padding:5%;--fontSize:calc(var(--gross)*.052)}
-  #wortuhr[hidden]{display:none}
-  #wortuhr .wc{padding:4%;box-sizing:border-box}
-  #wortuhr .wc__row__letter{width:1.2em}
-  #wortuhr .wc__minute{width:6px;height:6px}
-  .reihe{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
-  #menuKnopf{position:fixed;top:12px;right:12px;z-index:3}
-  #menu{position:fixed;top:62px;right:12px;z-index:3;width:min(270px,80vw);text-align:left;background:#161c28;
-        border:2px solid #333d52;border-radius:14px;padding:12px;box-shadow:0 10px 30px #0008}
-  #menu{max-height:calc(100vh - 104px);overflow:auto}
-  #menu[hidden]{display:none}
-  .puter{position:fixed;z-index:-1;pointer-events:none;width:clamp(72px,14vw,190px);animation:wippen 3s ease-in-out infinite}
-  @keyframes wippen{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(4deg)}}
-  .puter svg{display:block;width:100%;overflow:visible}
-  @media (max-width:700px){.puter{opacity:.55}}
-  .schwanz{transform-origin:100px 125px;animation:faecheln 4s ease-in-out var(--d) infinite}
-  .auge{transform-box:fill-box;transform-origin:center;animation:blinzeln 5s var(--d) infinite}
-  @keyframes faecheln{50%{transform:rotate(3deg)}}
-  @keyframes blinzeln{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
-  @media (prefers-reduced-motion:reduce){.puter,.puter *{animation:none!important}}
-  button{background:#1c2331;color:inherit;border:2px solid #333d52;border-radius:10px;padding:8px 16px;font-size:1rem;cursor:pointer}
-  button[aria-pressed=true]{border-color:#ffd66b}
-  .icon{width:1.25em;height:1.25em;fill:currentColor;vertical-align:-.25em}
-  #datum{opacity:.7;margin:8px}
-  #profil{margin-top:48px}
-  #profil img{width:96px;height:96px;border-radius:18px;border:2px solid #333d52;image-rendering:pixelated}
-  #profil h1{font-size:1.6rem;margin:10px 0 18px}
-  #links{display:flex;flex-direction:column;gap:12px;width:min(420px,100%);margin:0 auto}
-  #links a{display:flex;align-items:center;justify-content:center;gap:10px;padding:15px 18px;background:#1c2331;color:inherit;
-           border:2px solid #333d52;border-radius:14px;font-weight:600;text-decoration:none;transition:transform .15s,border-color .15s}
-  #links a:hover,#links a:focus-visible{border-color:#ffd66b;transform:scale(1.03)}
-  .modell{position:fixed;left:var(--pc-x);top:var(--pc-y);z-index:-1;pointer-events:none;transform:translate(-50%,-50%);aspect-ratio:1}
-  @media (max-width:700px){.modell{left:var(--handy-x);top:var(--handy-y);opacity:.7} body{padding-bottom:110px}}
-</style>
+<title>Danilo888</title>
+<link rel="stylesheet" href="/uhren/wortuhr/wc_base.css">
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header id="profil">
-    <img src="gesicht.png" alt="Gesicht von Danilos Minecraft-Figur">
-    <h1>Danilo888</h1>
-  </header>
-  <nav id="links" aria-label="Links"></nav>
-  <div id="uhr">
+  <a id="kontoKnopf" class="knopf" href="/konto">Eigene Seite</a>
+  <main id="profil">
+    <div id="figur" class="figur" hidden></div>
+    <h1 id="titel"></h1>
+    <p id="bio" hidden></p>
+    <div id="figurKnoepfe" class="knoepfe" hidden>
+      <button id="capeKnopf" aria-expanded="false" aria-controls="capes">Capes</button>
+      <button id="elytraKnopf" aria-pressed="false" hidden>Elytra</button>
+    </div>
+    <div id="capes" class="capes" hidden></div>
+    <nav id="links" class="links" aria-label="Links"></nav>
+  </main>
+  <div id="uhr" hidden>
     <div id="wortuhr" class="wc__wrapper" role="img" aria-label="Wortuhr" hidden>
       <div class="wc__minutes"><div class="wc__minute wc__minute__1"></div><div class="wc__minute wc__minute__2"></div><div class="wc__minute wc__minute__3"></div><div class="wc__minute wc__minute__4"></div></div>
       <div class="wc"></div>
     </div>
   </div>
-  <div id="datum"></div>
-  <button id="menuKnopf" aria-expanded="false" aria-controls="menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z"/></svg> Uhren</button>
+  <div id="datum" hidden></div>
+  <button id="menuKnopf" hidden aria-expanded="false" aria-controls="menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z"/></svg> Uhren</button>
   <div id="menu" hidden>
     <b>Uhr aussuchen</b><div id="uhren" class="reihe"></div>
   </div>
-<script>
-// Truthähne im Kritzel-Stil: flache Farben, schiefe Linien, jeder etwas anders
-// Jede Feder: [Winkel, Länge, Farbe]; hinten eine lange, davor eine kurze Reihe
-function schwanzfeder([w, l, farbe]){
-  const t = -l, kerben = [.36,.5,.64].map(a => {
-    const y = (t*a).toFixed(1);
-    return `M0 ${y}q-6-2-11-10M0 ${y}q6-3 10-11`;
-  }).join("");
-  return `<g transform="translate(100 120) rotate(${w})">
-    <path d="M-5 0C-10 ${t*.35} -23 ${t*.62} -18 ${t*.86}C-14 ${t*1.03} 11 ${t*1.05} 17 ${t*.88}C24 ${t*.66} 11 ${t*.35} 6 0Z" fill="${farbe}"/>
-    <path d="M-17 ${t*.83}C-13 ${t*1.03} 11 ${t*1.05} 17 ${t*.85}Q9 ${t*.9} 6 ${t*.83}Q0 ${t*.91} -6 ${t*.83}Q-10 ${t*.89} -17 ${t*.83}Z" fill="#f4e3bd" stroke-width="2"/>
-    <ellipse cx="0" cy="${t*.73}" rx="7" ry="8.5" fill="#3f6f73" stroke-width="2"/>
-    <ellipse cx="1" cy="${t*.73}" rx="3" ry="4" fill="#e7b95a" stroke="none"/>
-    <path d="M0 -8Q3 ${t*.35} 0 ${t*.62}${kerben}" fill="none" stroke-width="1.5" opacity=".65"/>
-  </g>`;
-}
-const SCHWANZ = [
-  [-96,82,"#a9472f"], [-70,89,"#d98e3f"], [-43,86,"#b5533c"], [-14,92,"#d07a35"],
-  [15,88,"#a9472f"], [44,91,"#d98e3f"], [71,84,"#b5533c"], [97,81,"#d07a35"],
-  [-83,57,"#7d4a30"], [-55,61,"#8c5536"], [-27,58,"#7d4a30"], [1,62,"#8c5536"],
-  [29,59,"#7d4a30"], [57,62,"#8c5536"], [84,56,"#7d4a30"]
-].map(schwanzfeder).join("");
-const AUGEN = {
-  offen: `<g class="auge"><ellipse cx="87" cy="103" rx="3.6" ry="4.8" fill="#3b2418"/></g><g class="auge"><ellipse cx="111" cy="101" rx="3.4" ry="4.4" fill="#3b2418"/></g>`,
-  froh:  `<path d="M81 104q6-8 12-1M105 102q6-8 12 0" fill="none"/>`,
-  zu:    `<path d="M81 101q6 6 12 0M105 100q6 6 12-1" fill="none"/>`
-};
-const EXTRA = {
-  muetze: `<path d="M77 82C80 56 108 48 124 62L142 58C138 68 130 70 122 80Z" fill="#c5473f"/><path d="M74 84q24-10 51-5l-1 9q-26-3-49 5Z" fill="#f4ead8"/><circle cx="143" cy="58" r="6" fill="#f4ead8"/>`,
-  schal:  `<path d="M74 130q25 13 53-2l2 11q-28 17-55 2Z" fill="#4f8f7b"/><path d="M113 140l6 27 13-3-7-28Z" fill="#4f8f7b"/>`,
-  nichts: ""
-};
-function truthahn(augen, extra){
-  return `<svg viewBox="0 20 200 180" xmlns="http://www.w3.org/2000/svg">
-    <g stroke="#3b2418" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-      <g class="schwanz">${SCHWANZ}</g>
-      <path d="M87 174l-3 16m-9 3l9-3 5 6M112 175l4 15m-7 5l7-5 10 2" fill="none" stroke="#d98e3f"/>
-      <path d="M100 78C125 77 131 100 128 117C145 130 148 160 126 171C110 180 81 180 68 167C53 151 57 130 72 119C68 98 76 79 100 78Z" fill="#9c6644"/>
-      <path d="M68 132C52 136 52 158 72 160Q71 152 78 154Q79 145 83 146" fill="#83502f"/>
-      <path d="M131 130C148 137 145 158 127 161Q129 153 121 154Q121 146 117 146" fill="#83502f"/>
-      ${AUGEN[augen]}
-      <path d="M92 111Q100 106 109 110L101 122Z" fill="#efab3d"/>
-      <path d="M106 115c8 4 5 11 7 16c1 7-9 8-9 0c0-5 3-8 2-16Z" fill="#c5473f" stroke-width="2.4"/>
-      ${EXTRA[extra]}
-    </g>
-    <g fill="#e8796f" opacity=".55"><ellipse cx="79" cy="113" rx="6" ry="3.5"/><ellipse cx="121" cy="110" rx="6" ry="3.5"/></g>
-    <path d="M87 148q4 4 8 0M101 156q4 4 8 0M94 164q4 4 7 0" fill="none" stroke="#c99470" stroke-width="2.4" stroke-linecap="round"/>
-  </svg>`;
-}
-// [links %, oben %, Verzögerung s, Augen, Accessoire, Größe, gespiegelt]
-for (const [l, t, d, augen, extra, groesse, spiegel] of [
-  [3,5,0,"offen","muetze",1,false], [87,20,1,"froh","nichts",.75,true], [2,44,.5,"zu","schal",.8,false],
-  [85,55,1.7,"offen","schal",1.05,true], [4,76,1.2,"froh","nichts",.7,true], [86,82,.3,"offen","muetze",.85,false]]) {
-  const p = document.createElement("div");
-  p.className = "puter"; p.innerHTML = truthahn(augen, extra);
-  p.style.cssText = `left:${l}%;top:${t}%;animation-delay:-${d}s;--d:-${d}s;scale:${groesse}`;
-  if (spiegel) p.firstElementChild.style.transform = "scaleX(-1)";
-  document.body.appendChild(p);
-}
-
-</script>
-<script defer src="uhren/wortuhr/wc_main.js"></script>
-<script defer src="uhren/wortuhr/wc_langPack_DE.js"></script>
-<script type="module" src="uhren.js"></script>
-<script src="links.js"></script>
-<script src="modelle.js"></script>
+  <footer><a href="/datenschutz">Datenschutz</a></footer>
+<script defer src="/uhren/wortuhr/wc_main.js"></script>
+<script defer src="/uhren/wortuhr/wc_langPack_DE.js"></script>
+<script type="module" src="/seite.js"></script>
 </body>
 </html>

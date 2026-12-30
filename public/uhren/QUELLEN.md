@@ -25,3 +25,8 @@ Heruntergeladen über einen GitHub-Spiegel (https://github.com/zhangjiashu210303
 - `analog`: aus dem React-Quellcode in einzelne SVG-Dateien umgewandelt.
 - `wortuhr/wc_main.js`: Fehler behoben, durch den um 4, 5 und 10 Uhr falsche Wörter leuchteten.
 - 3D-Modelle: Glas durchsichtig gemacht, Zeiger als eigene, drehbare Teile auf 12 Uhr gestellt.
+
+## Minecraft-Figur
+
+- `skinview3d/skinview3d.js`: [skinview3d](https://github.com/bs-community/skinview3d), MIT-Lizenz (`skinview3d/LICENSE.txt`)
+- Skins: PlayerDB und Mojang. Capes: capes.dev und NoRisk Client. Die Bilder werden nur weitergereicht, nicht gespeichert.

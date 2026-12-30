@@ -67,8 +67,8 @@ async function start(){
   document.title = p.titel; $("titel").textContent = p.titel;
   $("bio").textContent = p.bio; $("bio").hidden = !p.bio;
   farben(p); links(p.links); zeigeModelle(p.modelle);
-  if (p.truthaehne) import("/truthaehne.js").then(m => m.zeigeTruthaehne());
-  if (p.uhr) import("/uhren.js").then(m => m.starteUhr(p.uhr));
+  if (p.truthaehne) import("/truthaehne.js").then(m => m.zeigeTruthaehne()).catch(e => console.warn(e));
+  if (p.uhr) import("/uhren.js").then(m => m.starteUhr(p.uhr)).catch(e => console.warn(e));
   figur(p).catch(e => { console.warn(e); if (!$("figur").querySelector("canvas") || $("figurKnoepfe").hidden) $("figur").hidden = true; });
 }
 start();

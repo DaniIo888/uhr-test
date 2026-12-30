@@ -86,7 +86,7 @@ button,.knopf{font:inherit;min-height:44px;box-sizing:border-box}
 #profil h1,#bio,#datum{text-shadow:0 0 3px var(--grund),0 0 6px var(--grund),0 0 10px var(--grund)}
 #uhr[hidden]~#profil{margin-top:24px}
 #uhr[hidden]~#profil #figur[hidden]~#titel{margin-top:64px}
-footer a{display:inline-block;padding:12px}
+footer a{display:inline-block;padding:15px 12px}
 .karte label.haken{padding:9px 0;margin:0}
 a.knopf{display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere}
 summary{padding:12px 0;cursor:pointer}
@@ -100,4 +100,6 @@ summary{padding:12px 0;cursor:pointer}
   #uhr{padding-top:60px}
   #menuKnopf{position:absolute}
   #menu{position:static;width:auto;max-width:360px;margin:12px auto;max-height:none}
+  #menu .reihe{flex-wrap:nowrap;overflow-x:auto;padding:4px}          /* eine Zeile zum Wischen, damit man die Uhr dabei sieht */
+  #menu .reihe button{flex:none}
 }

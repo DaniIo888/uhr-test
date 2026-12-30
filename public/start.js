@@ -44,48 +44,52 @@ const welt = starteWelt({
 
 // ---------- Skin und Capes ----------
 const BEISPIEL = "jeb_";                              // bis der Besucher selbst einen Namen eintippt
+let vorschlag = "";                                    // Wunschadresse, solange der Besucher selbst nichts eingetippt hat
 let auftrag = 0, spieler = null, cape = "", elytra = false;
+let nurUnten = false;                                  // das Beispiel gehört nur in die Höhle, nicht zur Figur ganz oben
 const held = baueFigur($("held"), { folgen: true });
 held.then(async f => { await f.skin({ datei: "/skin.png", schmal: true }); f.winken(); $("held").onclick = () => f.winken(); })
   .catch(e => { console.warn(e); $("held").replaceChildren(); });
 let hinten = null;                                     // zweite Figur, sie zeigt das Cape
-const beide = tun => Promise.all([held, hinten].map(f => f?.then(tun).catch(e => console.warn(e))));
 
 function antwort(text, art = ""){
-  for (const e of [document.querySelector(".schild .antwort"), $("capeTitel")]){ e.textContent = text; e.className = "antwort " + art; }
+  for (const e of nurUnten ? [$("capeTitel")] : [document.querySelector(".schild .antwort"), $("capeTitel")]){ e.textContent = text; e.className = "antwort " + art; }
 }
 async function setzeCape(){
   const id = cape;
-  const [, geht] = await Promise.all([held.then(f => f.cape(id, elytra, false)), hinten?.then(f => f.cape(id, elytra, true))].map(p => p?.catch(() => false)));
+  const [, geht] = await Promise.all([nurUnten ? null : held.then(f => f.cape(id, elytra, false)), hinten?.then(f => f.cape(id, elytra, true))].map(p => p?.catch(() => false)));
   if (id === cape) $("elytraKnopf").hidden = !geht;
 }
 $("elytraKnopf").onclick = () => { elytra = !elytra; $("elytraKnopf").setAttribute("aria-pressed", elytra); setzeCape(); };
 
-async function zeigeSpieler(name, beispiel){
+async function zeigeSpieler(name, beispiel = false){
   const nr = ++auftrag;
+  nurUnten = beispiel;
   antwort("Sucht " + name + " …");
   let d;
   try { d = await holeSpieler(name); } catch (e){ if (nr === auftrag) antwort(e.message, "schlecht"); return; }
   if (nr !== auftrag) return;
-  spieler = d; cape = "";
+  spieler = d; cape = ""; setzeCape();                  // das alte Cape sofort abnehmen
   if (!beispiel){
     held.then(f => f.skin(d).then(() => f.winken())).catch(e => console.warn(e));
     probeSkin("/api/image/" + d.skin, d.schmal); $("probeName").textContent = d.name;
-    if (!$("wunsch").value){ $("wunsch").value = d.name.toLowerCase(); pruefeWunsch(); }
+    if ($("wunsch").value === vorschlag){ $("wunsch").value = vorschlag = d.name.toLowerCase(); pruefeWunsch(); }
   }
   hinten?.then(f => f.skin(d)).catch(e => console.warn(e));
   $("capes").replaceChildren(); $("elytraKnopf").hidden = true;
-  antwort(`Hallo ${d.name}! Sucht deine Capes …`);
-  if (beispiel) antwort(`Beispiel: ${d.name}. Sucht Capes …`);
+  const anrede = beispiel ? `Beispiel: ${d.name}.` : `Hallo ${d.name}!`;
+  antwort(anrede + " Sucht Capes …");
   const daten = await holeCapes(d.id);
   if (nr !== auftrag) return;
-  const zahl = daten.capes.length, gefunden = zahl === 1 ? "1 Cape gefunden." : zahl + " Capes gefunden.";
-  antwort(beispiel ? `Beispiel: ${d.name}, ${gefunden}` : `Hallo ${d.name}! ${gefunden}`, "gut");
-  if (beispiel) document.querySelector(".schild .antwort").textContent = "";
+  const zahl = daten.capes.length;
+  if (!zahl && daten.fehlt?.length) antwort(anrede + " Die Cape-Suche klappt gerade nicht.");
+  else antwort(`${anrede} ${zahl === 1 ? "1 Cape" : zahl + " Capes"} gefunden.`, "gut");
   cape = daten.capes[0]?.id || "";
   zeigeCapes($("capes"), daten, cape, id => { cape = id; setzeCape(); });
   setzeCape();
 }
+// Handy-Tastaturen hängen gern ein Leerzeichen an, in Namen gibt es aber keine
+for (const i of document.querySelectorAll("input")) i.addEventListener("input", () => { if (/\s/.test(i.value)) i.value = i.value.replace(/\s/g, ""); });
 for (const f of document.querySelectorAll("[data-spieler]")) f.onsubmit = e => {
   e.preventDefault();
   const name = f.elements.spieler.value.trim();
@@ -96,7 +100,7 @@ sobaldNah($("cape-demo"), () => {
   hinten = baueFigur($("capeFigur"), { drehen: false });
   hinten.catch(() => $("capeFigur").replaceChildren());
   if (spieler){ hinten.then(f => f.skin(spieler)).catch(e => console.warn(e)); setzeCape(); }
-  else if (!auftrag) zeigeSpieler(BEISPIEL, true);
+  else if (!auftrag || $("capeTitel").classList.contains("schlecht")) zeigeSpieler(BEISPIEL, true);
 });
 
 // ---------- Baukasten: Links und Farben ----------
@@ -128,9 +132,10 @@ for (const [name, grund, akzent, schrift] of FARBEN){
   $("farbWahl").append(b);
 }
 // Vorderseite des Skins flach zeichnen: [x, y im Skin, zweite Lage, Breite, Höhe, Ziel x, Ziel y]
+let probeNr = 0;
 async function probeSkin(datei, schmal){
-  const bild = await ladeBild(datei).catch(() => null);
-  if (!bild) return;
+  const nr = ++probeNr, bild = await ladeBild(datei).catch(() => null);
+  if (!bild || nr !== probeNr) return;
   const c = $("probeSkin").getContext("2d"), alt = bild.naturalHeight === 32, a = schmal ? 3 : 4;
   c.clearRect(0, 0, 16, 32);
   const teil = (x, y, b, h, zx, zy) => c.drawImage(bild, x, y, b, h, zx, zy, b, h);
@@ -145,8 +150,8 @@ if (bewegt) $("builder").addEventListener("pointermove", e => {       // kippt l
 });
 
 // ---------- Uhren und Modelle ----------
-sobaldNah($("clocks"), () => import("/uhren.js").then(m => m.baueUhr("kaminuhr")));
-sobaldNah($("models"), () => import("/modelle.js").then(m => m.zeigeModelle(["anarchy", "xp", "briefkasten", "hut"], $("modellReihe"))));
+sobaldNah($("clocks"), () => import("/uhren.js").then(m => m.baueUhr("nixie")).catch(e => console.warn(e)));
+sobaldNah($("models"), () => import("/modelle.js").then(m => m.zeigeModelle(["anarchy", "xp", "briefkasten", "hut"], $("modellReihe"))).catch(e => console.warn(e)));
 
 // ---------- Neuigkeiten ----------
 const zeile = e => {
@@ -172,11 +177,15 @@ function pruefeWunsch(){
   if (!/^[a-z0-9_-]{3,20}$/.test(name)) return wunschAntwort("3 bis 20 Zeichen: a–z, Zahlen, _ und -", name.length > 2 ? "schlecht" : "");
   wunschAntwort("Schaut nach …");
   warte = setTimeout(async () => {
-    const a = await fetch("/api/available/" + name).catch(() => null), d = a?.ok ? await a.json().catch(() => null) : null;
+    const a = await fetch("/api/available/" + name, { signal: AbortSignal.timeout(10000) }).catch(() => null), d = a?.ok ? await a.json().catch(() => null) : null;
     if ($("wunsch").value.trim().toLowerCase() !== name) return;
     if (!d) return wunschAntwort("");
     wunschAntwort(d.frei ? `${location.host}/${name} ist noch frei.` : "Dieser Name ist leider schon vergeben.", d.frei ? "gut" : "schlecht");
   }, 350);
 }
 $("wunsch").oninput = pruefeWunsch;
-$("adressForm").onsubmit = e => { e.preventDefault(); location.href = "/account#name=" + encodeURIComponent($("wunsch").value.trim().toLowerCase()); };
+$("adressForm").onsubmit = e => {
+  e.preventDefault();
+  if ($("wunschAntwort").classList.contains("schlecht")) return $("wunsch").focus();
+  location.href = "/account#name=" + encodeURIComponent($("wunsch").value.trim().toLowerCase());
+};

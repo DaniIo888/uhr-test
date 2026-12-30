@@ -197,7 +197,7 @@ async function seite(request, env, url){
   catch (e){ console.error(e); gestoert = true; }          // die Seite selbst geht auch ohne Datenbank
   const html = await env.ASSETS.fetch(new Request(url.origin + "/profile", { headers: request.headers }));
   if (html.status === 304) return html;
-  const titel = konto ? JSON.parse(konto.profil).titel : danilo || gestoert ? "Danilo888" : "Seite nicht gefunden";
+  const titel = konto ? JSON.parse(konto.profil).titel : danilo ? "Danilo888" : gestoert ? "Seite lädt gerade nicht" : "Seite nicht gefunden";
   const kopf = new Headers(html.headers);
   kopf.set("cache-control", "no-cache"); kopf.delete("etag");
   return new HTMLRewriter().on("title", { element: e => { e.setInnerContent(titel); } })

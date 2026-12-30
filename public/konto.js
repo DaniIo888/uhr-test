@@ -65,6 +65,7 @@ beimSenden("zugangForm", "zugangMeldung", async () => {
   const email = $("email").value, daten = { email, schluessel: await schluessel(email, $("passwort").value) };
   await api(neu ? "register" : "login", "POST", neu ? { ...daten, name: $("neuName").value, code: geheim.get("code") ?? undefined } : daten);
   $("passwort").value = "";
+  history.replaceState(null, "", location.pathname);      // sonst steht hier nach dem Abmelden wieder „Konto erstellen“
   await start();
 });
 

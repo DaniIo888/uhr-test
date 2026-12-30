@@ -2,14 +2,15 @@
 import { icon } from "/icons.js";
 
 export const capeBild = id => "/api/image/" + id.replace(":", "/");
+const frist = () => ({ signal: AbortSignal.timeout(30000) });      // nicht ewig warten
 export async function holeSpieler(name){
-  const a = await fetch("/api/player/" + encodeURIComponent(name)).catch(() => null), d = await a?.json().catch(() => null);
+  const a = await fetch("/api/player/" + encodeURIComponent(name), frist()).catch(() => null), d = await a?.json().catch(() => null);
   if (a?.ok && d) return d;
   throw new Error(a?.status === 404 ? "Diesen Minecraft-Namen gibt es nicht." : d?.fehler || "Der Skin kann gerade nicht geladen werden.");
 }
 
 export async function holeCapes(id){
-  const a = await fetch("/api/capes/" + id).catch(() => null), d = a?.ok && await a.json().catch(() => null);
+  const a = await fetch("/api/capes/" + id, frist()).catch(() => null), d = a?.ok && await a.json().catch(() => null);
   return d || { capes: [], fehlt: ["die Cape-Suche"] };
 }
 
@@ -39,6 +40,7 @@ export async function baueFigur(box, { folgen = false, drehen = !folgen } = {}){
     kopf.y = grenze((e.clientX - r.left - r.width / 2) / 500 - v.playerWrapper.rotation.y - v.controls.getAzimuthalAngle(), .9);
     kopf.x = grenze((e.clientY - r.top - r.height * .25) / 900, .45);
   });
+  new ResizeObserver(() => { if (box.clientWidth && box.clientHeight) v.setSize(box.clientWidth, box.clientHeight); }).observe(box);   // Handy gedreht
   let auftrag = 0, skinAuftrag = 0;
   return {
     winken(){
@@ -65,7 +67,7 @@ export async function baueFigur(box, { folgen = false, drehen = !folgen } = {}){
 
 export async function ladeBild(url){
   for (let versuch = 0; ; versuch++){
-    const a = await fetch(url).catch(() => null);
+    const a = await fetch(url, frist()).catch(() => null);
     if (a?.ok){
       const bild = new Image(), adresse = URL.createObjectURL(await a.blob());
       bild.src = adresse;

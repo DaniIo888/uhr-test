@@ -59,20 +59,23 @@ export function himmelJetzt(){
 
 // boden: Element, an dessen Unterkante die Erde anfängt. hoehlen: Elemente, um die herum frei gegraben ist.
 // ziel(): Stelle auf dem Bildschirm, zu der die Punkte fliegen. beiPunkt() wird für jeden Punkt aufgerufen.
-export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, beiAbbau }){
+export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
+  const fels = document.createElement("canvas"), f = fels.getContext("2d");      // nur die Blöcke, wird seltener neu gemalt
   const c = canvas.getContext("2d"), ruhig = matchMedia("(prefers-reduced-motion:reduce)");
   const weg = new Set(), teilchen = [];
   let S, BC, breite, hoehe, oben, spalten, reihen, luft = new Set(), fackeln = [], lage = 0, neu = true;
-  let maus = null, graebt = false, letzterAbbau = 0, letztesBild = 0, vorher = 0;
+  let maus = null, graebt = false, begann = false, letzterAbbau = 0, letztesBild = 0, vorher = 0;
   const schluessel = (x, y) => x + "," + y;
 
   function vermessen(){
-    S = innerWidth < 700 ? 2 : 3; BC = B * S;
+    S = innerWidth <= 760 ? 2 : 3; BC = B * S;
     const seite = canvas.parentElement, hier = scrollY;
     breite = document.documentElement.clientWidth; hoehe = seite.offsetHeight;
     oben = Math.round((boden.getBoundingClientRect().bottom + hier) / S) * S;
     spalten = Math.ceil(breite / BC); reihen = Math.ceil((hoehe - oben) / BC);
-    canvas.width = Math.ceil(breite / S); canvas.height = Math.ceil(Math.min(innerHeight * 2, hoehe) / S);
+    const w = Math.ceil(breite / S), h = Math.ceil(Math.min(innerHeight * 2, hoehe) / S);
+    if (canvas.width !== w) canvas.width = w;                       // auch gleiche Werte würden das Bild kurz löschen
+    if (canvas.height !== h) canvas.height = h;
     canvas.style.width = canvas.width * S + "px"; canvas.style.height = canvas.height * S + "px";
     luft = new Set(); fackeln = [];
     let davor = null;
@@ -84,7 +87,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, beiAbbau })
         const rand = x < x1 || x > x2 || y < y1 || y > y2;
         if (y > 0 && (!rand || streu(x, y, 3) < .34)) luft.add(schluessel(x, y));
       }
-      for (const x of [Math.max(0, x1), Math.min(spalten - 1, x2)]) fackeln.push([x * B + 8, (y1 + 1) * B + oben / S + 6]);
+      for (const x of [Math.max(0, x1), Math.min(Math.floor(breite / BC) - 1, x2)]) fackeln.push([x * B + 8, (y1 + 1) * B + oben / S + 6]);
       // Schacht von der Höhle darüber (oder von der Oberfläche) herunter
       const mitte = Math.floor(breite / 2 / BC);
       for (let y = davor ?? 0; y < y1; y++){
@@ -123,12 +126,13 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, beiAbbau })
     c.globalAlpha = 1;
     const h = t.getHours() + t.getMinutes() / 60, nacht = art === "nacht";
     const weg = nacht ? ((h + 3) % 24) / 9 : (h - 6) / 15;           // 0 = geht links auf, 1 = geht rechts unter
-    const x = Math.round((.54 + .42 * weg) * b), y = Math.round(boden * (.62 - .5 * Math.sin(Math.PI * weg)));
+    const x = Math.round((.54 + .42 * weg) * b), bogen = Math.sin(Math.PI * weg);
+    const y = Math.round(boden * (S === 2 ? .8 - .06 * bogen : .62 - .5 * bogen));      // am Handy neben der Figur statt hinter dem Text
     c.fillStyle = nacht ? "#dfe6f5" : "#ffe9a3"; c.fillRect(x - 11, y - 11, 22, 22);
     c.fillStyle = nacht ? "#c3cde3" : "#fff7d6";
     if (nacht) for (const [a, d, g] of [[-7,-6,5],[2,1,6],[-5,5,3],[5,-8,3]]) c.fillRect(x + a, y + d, g, g);
     else c.fillRect(x - 7, y - 7, 14, 14);
-    c.fillStyle = "#fff"; c.globalAlpha = { tag: .8, nacht: .07, morgen: .3, abend: .25 }[art];
+    c.fillStyle = "#fff"; c.globalAlpha = { tag: .8, nacht: .07, morgen: .15, abend: .12 }[art];
     for (let i = 0; i < 6; i++){
       const w = 34 + streu(i, 0, 30) * 40, lauf = (streu(i, 1, 30) * (b + 160) + (ruhig.matches ? 0 : jetzt / 260) * (.6 + streu(i, 3, 30))) % (b + 160) - 100;
       const cy = Math.round(boden * (.06 + .5 * streu(i, 2, 30)));
@@ -141,25 +145,9 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, beiAbbau })
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
     c.translate(0, -lage / S);
     if (lage < oben) himmel(jetzt);
-    // Licht: Fackel am Mauszeiger, ohne Maus in der Mitte des Bildschirms
-    const m = maus || { x: breite / 2, y: innerHeight * .55 }, fx = m.x / BC - .5, fy = (m.y + scrollY - oben) / BC - .5;
-    const von = Math.max(0, Math.floor((lage - oben) / BC)), bis = Math.min(reihen, Math.ceil((lage + canvas.height * S - oben) / BC));
+    if (neu) maleFels();                                            // sonst bewegen sich nur Himmel, Licht und Teilchen
+    c.drawImage(fels, 0, lage / S);
     const o = oben / S;
-    for (let y = von; y < bis; y++) for (let x = 0; x < spalten; x++){
-      const { schicht, erz, art } = block(x, y), massiv = fest(x, y), px = x * B, py = y * B + o;
-      if (!massiv && y === 0) continue;                             // Loch im Gras: Himmel
-      c.drawImage(kachel(schicht, massiv ? erz : "", art), px, py);
-      let dunkel = Math.min(.8, y * .11);
-      if (massiv){
-        const licht = Math.max(0, 1 - Math.hypot(x - fx, y - fy) / (maus ? 6.5 : 9));
-        const offen = !fest(x, y - 1) || !fest(x - 1, y) || !fest(x + 1, y) || !fest(x, y + 1);
-        dunkel *= 1 - licht;
-        if (offen) dunkel = Math.min(dunkel, .42);
-        if (erz) dunkel = Math.min(dunkel, .5);
-      } else dunkel = .8;                                           // Rückwand der Höhle
-      c.fillStyle = `rgba(10,10,18,${dunkel.toFixed(2)})`; c.fillRect(px, py, B, B);
-      if (!massiv && fest(x, y - 1)){ c.fillStyle = "rgba(0,0,0,.4)"; c.fillRect(px, py, B, 3); }
-    }
     for (const [x, y] of fackeln){
       if (y < lage / S - 90 || y > lage / S + canvas.height + 90) continue;
       const flackern = ruhig.matches ? 1 : .88 + .12 * Math.sin(jetzt / 90 + x) * Math.sin(jetzt / 230 + y), r = 95 * flackern;
@@ -179,6 +167,29 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, beiAbbau })
       c.fillRect(Math.round(t.x), Math.round(t.y), t.gross, t.gross);
     }
     c.globalAlpha = 1;
+  }
+
+  function maleFels(){
+    fels.width = canvas.width; fels.height = canvas.height; f.translate(0, -lage / S);
+    // Licht: Fackel am Mauszeiger, ohne Maus in der Mitte des Bildschirms
+    const m = maus || { x: breite / 2, y: innerHeight * .55 }, fx = m.x / BC - .5, fy = (m.y + scrollY - oben) / BC - .5;
+    const von = Math.max(0, Math.floor((lage - oben) / BC)), bis = Math.min(reihen, Math.ceil((lage + canvas.height * S - oben) / BC));
+    const o = oben / S;
+    for (let y = von; y < bis; y++) for (let x = 0; x < spalten; x++){
+      const { schicht, erz, art } = block(x, y), massiv = fest(x, y), px = x * B, py = y * B + o;
+      if (!massiv && y === 0) continue;                             // Loch im Gras: Himmel
+      f.drawImage(kachel(schicht, massiv ? erz : "", art), px, py);
+      let dunkel = Math.min(.64, y * .11);
+      if (massiv){
+        const licht = Math.max(0, 1 - Math.hypot(x - fx, y - fy) / (maus ? 6.5 : 9));
+        const offen = !fest(x, y - 1) || !fest(x, y + 1) || (x > 0 && !fest(x - 1, y)) || (x < spalten - 1 && !fest(x + 1, y));
+        dunkel *= 1 - licht;
+        if (offen) dunkel = Math.min(dunkel, .42);
+        if (erz) dunkel = Math.min(dunkel, .5);
+      } else dunkel = .8;                                           // Rückwand der Höhle
+      f.fillStyle = `rgba(10,10,18,${dunkel.toFixed(2)})`; f.fillRect(px, py, B, B);
+      if (!massiv && fest(x, y - 1)){ f.fillStyle = "rgba(0,0,0,.4)"; f.fillRect(px, py, B, 3); }
+    }
   }
 
   // ---------- Bewegung ----------
@@ -219,7 +230,6 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, beiAbbau })
     if (schicht === "grund") return false;                          // Grundgestein hält alles aus
     weg.add(schluessel(x, y)); neu = true;
     const punkte = erz ? ERZE[erz][4] : 1;
-    beiAbbau?.(erz);
     if (ruhig.matches){ for (let i = 0; i < punkte; i++) beiPunkt(); return true; }
     const farben = erz ? [...ERZE[erz].slice(0, 2), ...FARBEN[schicht]] : FARBEN[schicht];
     for (let i = 0; i < 16; i++)
@@ -239,14 +249,16 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, beiAbbau })
   }, { passive: true });
   document.documentElement.addEventListener("pointerleave", () => { maus = null; graebt = false; neu = true; });
   addEventListener("mousedown", e => {
-    if (e.button || !istFrei(e) || !maus) return;
-    const [x, y] = zelle({ x: e.clientX, y: e.clientY });
-    if (y < 0 || fest(x, y)) e.preventDefault();                    // sonst wird beim Ziehen Text markiert
-    graebt = fest(x, y);
+    begann = !e.button && istFrei(e);
+    if (!begann) return;
+    e.preventDefault(); getSelection().removeAllRanges();           // sonst wird beim Ziehen Text markiert
+    graebt = maus && zelle(maus)[1] >= 0;
   });
   addEventListener("pointerup", () => { graebt = false; });
+  // Safari auf dem iPhone meldet Tippen sonst nur auf Knöpfen und Links
+  for (const e of document.body.children) e.addEventListener("click", () => {});
   addEventListener("click", e => {
-    if (!istFrei(e)) return;
+    if (!begann || !istFrei(e)) return;                             // zum Beispiel nach dem Markieren von Text
     const m = { x: e.clientX, y: e.clientY }, [x, y] = zelle(m);
     if (e.pointerType === "touch"){ maus = { ...m, finger: true }; neu = true; }
     if (y < 0) feuerwerk(m.x, m.y); else abbauen(x, y);
@@ -257,8 +269,8 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, beiAbbau })
     requestAnimationFrame(schleife);
     const dt = Math.min(.05, (jetzt - vorher) / 1000); vorher = jetzt;
     // Die Zeichenfläche ist zwei Bildschirme hoch und rückt beim Scrollen nach. So bleibt alles fest am Text.
-    const spiel = canvas.height * S - innerHeight;
-    if (lage < 0 || (scrollY < lage + spiel * .15 && lage > 0) || scrollY > lage + spiel * .85){
+    const spiel = canvas.height * S - innerHeight, ende = Math.floor((hoehe - canvas.height * S) / S) * S;
+    if (lage < 0 || (scrollY < lage + spiel * .15 && lage > 0) || (scrollY > lage + spiel * .85 && lage < ende)){
       const l = Math.max(0, Math.min(hoehe - canvas.height * S, scrollY - spiel / 2));
       lage = Math.floor(l / S) * S; canvas.style.top = lage + "px"; neu = true;
     }

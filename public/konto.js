@@ -57,6 +57,7 @@ function modus(istNeu){
 }
 $("zuNeu").onclick = () => modus(true); $("zuAnmelden").onclick = () => modus(false);
 $("neuName").oninput = () => $("adresse").textContent = location.host + "/" + ($("neuName").value.toLowerCase() || "name");
+addEventListener("hashchange", () => location.reload());
 if (location.hash === "#neu") modus(true);
 if (geheim.has("code")){ modus(true); $("neuName").value = geheim.get("name") ?? ""; }
 $("neuName").oninput();
@@ -68,7 +69,7 @@ beimSenden("zugangForm", "zugangMeldung", async () => {
 });
 
 // ---------- Bearbeiten ----------
-let konto, cape = "", figur, ungespeichert = false, mcAuftrag = 0, mcUnbekannt = false;
+let konto, cape = "", figur, ungespeichert = false, mcAuftrag = 0, mcSuche = null;
 const geaendert = () => { ungespeichert = true; melde("meldung", ""); };
 $("profilForm").addEventListener("input", geaendert);
 addEventListener("beforeunload", e => { if (ungespeichert) e.preventDefault(); });
@@ -85,7 +86,7 @@ function linkZeile(l = { name: "", url: "", icon: "link" }){
     const e = document.createElement("label"); e.append(label, element); e.className = klasse || ""; e.style.margin = 0; return e;
   };
   const name = Object.assign(document.createElement("input"), { value: l.name, maxLength: 40, required: true, placeholder: "Mein YouTube" });
-  const url = Object.assign(document.createElement("input"), { value: l.url, maxLength: 500, required: true, placeholder: "https://…", inputMode: "url", autocapitalize: "none", spellcheck: false });
+  const url = Object.assign(document.createElement("input"), { value: l.url, maxLength: 1000, required: true, placeholder: "https://…", inputMode: "url", autocapitalize: "none", spellcheck: false });
   const wahl = document.createElement("select");
   for (const [id, text] of Object.entries(LINK_ICONS)) wahl.add(new Option(text, id, false, id === l.icon));
   // "youtube.com/…" ohne https:// automatisch ergänzen
@@ -114,12 +115,12 @@ $("elytra").onchange = () => zeigeCape(true);
 async function ladeMinecraft(neuerName){
   const name = $("mc").value.trim(), nr = ++mcAuftrag;
   if (neuerName) cape = "";
-  mcUnbekannt = false;
+  mcSuche = null;
   $("capes").replaceChildren(); $("elytraFeld").hidden = true;
   if (!name){ $("figur").hidden = true; melde("mcMeldung", ""); return; }
   melde("mcMeldung", "Sucht Skin und Capes …", true);
   try {
-    const daten = await holeSpieler(name);
+    const daten = await (mcSuche = holeSpieler(name));
     if (nr !== mcAuftrag) return;
     melde("mcMeldung", "Sucht Capes …", true);
     holeCapes(daten.id).then(gefunden => {
@@ -138,7 +139,7 @@ async function ladeMinecraft(neuerName){
       console.warn(e);
       if (nr === mcAuftrag){ $("figur").hidden = true; melde("mcMeldung", "Die 3D-Figur kann gerade nicht angezeigt werden. Ein Cape kannst du trotzdem wählen."); }
     }
-  } catch (e){ if (nr === mcAuftrag){ mcUnbekannt = /gibt es nicht/.test(e.message); $("figur").hidden = true; melde("mcMeldung", e.message); } }
+  } catch (e){ if (nr === mcAuftrag){ $("figur").hidden = true; melde("mcMeldung", e.message); } }
 }
 $("mcLaden").onclick = () => $("mc").reportValidity() && ladeMinecraft(false);
 $("mc").onchange = () => $("mc").checkValidity() && ladeMinecraft(true);
@@ -154,13 +155,13 @@ $("speichern").append(icon("speichern"), " Speichern");
 beimSenden("profilForm", "meldung", async () => {
   ungespeichert = false;             // was ab jetzt geändert wird, zählt wieder als ungespeichert
   const { profil } = await api("ich", "PUT", {
-    titel: $("titel").value, bio: $("kurztext").value, mc: $("mc").value, cape: $("mc").value.trim() ? cape : "", elytra: $("elytra").checked,
+    name: konto.name, titel: $("titel").value, bio: $("kurztext").value, mc: $("mc").value, cape: $("mc").value.trim() ? cape : "", elytra: $("elytra").checked,
     links: [...$("linkListe").children].map(z => z.lies()), akzent: $("akzent").value, hintergrund: $("hintergrund").value,
     uhr: $("uhrWahl").value, truthaehne: $("truthaehne").checked,
     modelle: [...$("modelle").querySelectorAll("input:checked")].map(e => e.value) })
     .catch(e => { ungespeichert = true; throw e; });
   konto.profil = profil;
-  if (mcUnbekannt) return "Gespeichert. Diesen Minecraft-Namen gibt es aber nicht, deshalb fehlt deine Figur.";
+  if (await mcSuche?.then(() => false, e => /gibt es nicht/.test(e.message))) return "Gespeichert. Diesen Minecraft-Namen gibt es aber nicht, deshalb fehlt deine Figur.";
   return "Gespeichert. Jeder mit deinem Link sieht es jetzt.";
 });
 

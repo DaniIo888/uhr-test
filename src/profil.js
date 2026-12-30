@@ -26,10 +26,11 @@ export function pruefeProfil(p){
   const links = p.links.map(l => {
     const name = text(l?.name, 40);
     let url;
-    try { url = new URL(text(l?.url, 500)); } catch { throw new Error(`Die Adresse von „${name || "Link"}“ ist ungültig.`); }
+    try { url = new URL(text(l?.url, 2000)); } catch { throw new Error(`Die Adresse von „${name || "Link"}“ ist ungültig.`); }
     if (!["https:", "http:", "mailto:"].includes(url.protocol)) throw new Error(`Die Adresse von „${name || "Link"}“ muss mit https:// beginnen.`);
     if (url.protocol === "mailto:" ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(url.pathname) : !/[^.]\.[^.]/.test(url.hostname))
       throw new Error(`Die Adresse von „${name || "Link"}“ ist unvollständig. Kopiere den ganzen Link, zum Beispiel https://www.tiktok.com/@name.`);
+    if (url.href.length > 1000) throw new Error(`Die Adresse von „${name || "Link"}“ ist zu lang.`);
     if (!name) throw new Error("Jeder Link braucht einen Namen.");
     return { name, url: url.href, icon: ICONS.includes(l.icon) ? l.icon : "link" };
   });

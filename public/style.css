@@ -48,11 +48,11 @@ a{color:inherit}
 .figur{width:min(300px,80vw);height:360px;margin:0 auto}
 .figur canvas{display:block;margin:0 auto;cursor:grab}
 .knoepfe{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 14px}
-.capes{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;width:min(460px,100%);margin:0 auto 16px}
-.capes button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;font-size:.75rem}
+.capes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(460px,100%);margin:0 auto 16px}
+.capes button{display:flex;flex-direction:column;box-sizing:border-box;width:98px;align-items:center;gap:4px;padding:8px 4px;font-size:.75rem}
 .capes canvas{width:50px;height:80px;image-rendering:pixelated}
 .capes .leer{display:flex;align-items:center;justify-content:center;width:50px;height:80px;font-size:1.6rem}
-.hinweis{opacity:.75;font-size:.9rem;grid-column:1/-1;margin:4px 0}
+.hinweis{opacity:.75;font-size:.9rem;flex-basis:100%;margin:4px 0}
 #kontoKnopf{position:fixed;top:12px;left:12px;z-index:3;text-decoration:none}
 footer{margin:32px 0 8px;font-size:.8rem;opacity:.65}
 .modell{position:fixed;left:var(--pc-x);top:var(--pc-y);z-index:-1;pointer-events:none;transform:translate(-50%,-50%);aspect-ratio:1}
@@ -87,10 +87,11 @@ button,.knopf{font:inherit;min-height:44px;box-sizing:border-box}
 #figur[hidden]~#titel{margin-top:64px}
 footer a{display:inline-block;padding:12px}
 .karte label.haken{padding:9px 0;margin:0}
+a.knopf{display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere}
 summary{padding:12px 0;cursor:pointer}
 #speicherLeiste .meldung:empty{display:none}
 /* Breite Uhren verdecken sonst die Modelle daneben */
-@media (min-width:701px) and (max-width:1500px){.nixie,.klapptafel{width:36vw}}
+@media (min-width:701px) and (max-width:1500px){.nixie,.klapptafel,.segment,.dreid.kaminuhr{width:36vw}}
 @media (max-width:700px){
   .modell{opacity:.4}
   .puter{opacity:.35}

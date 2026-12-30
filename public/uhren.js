@@ -83,10 +83,14 @@ const UHREN = {
 
 // start: die Uhr, die im Profil eingestellt ist
 export function starteUhr(start){
-  // Auswahl merken (falls der Browser das Speichern blockiert, geht die Seite trotzdem)
-  const merker = `uhr:${location.pathname}:${start}`;      // gilt, bis im Profil eine andere Uhr eingestellt wird
+  // Auswahl merken, bis im Profil eine andere Uhr eingestellt wird
+  // (falls der Browser das Speichern blockiert, geht die Seite trotzdem)
+  const merker = "uhr:" + location.pathname;
   let auswahl = null;
-  try { auswahl = localStorage.getItem(merker); } catch {}
+  try {
+    const [vorher, id] = (localStorage.getItem(merker) || "").split(":");
+    if (vorher === start) auswahl = id; else localStorage.removeItem(merker);
+  } catch {}
   if (!Object.hasOwn(UHREN, auswahl)) auswahl = start;
 
   const liste = document.getElementById("uhren");
@@ -100,7 +104,7 @@ export function starteUhr(start){
   for (const [id, [name]] of Object.entries(UHREN)){
     const b = document.createElement("button");
     b.textContent = name; b.dataset.id = id;
-    b.onclick = () => { waehle(id); try { localStorage.setItem(merker, id); } catch {} };
+    b.onclick = () => { waehle(id); try { localStorage.setItem(merker, start + ":" + id); } catch {} };
     liste.append(b);
   }
   waehle(auswahl);

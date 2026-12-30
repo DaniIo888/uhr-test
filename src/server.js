@@ -30,9 +30,12 @@ async function bremse(limit, request, art){
 }
 async function koerper(request){
   if (!(request.headers.get("content-type") || "").startsWith("application/json")) throw new Fehler(415, "Falsches Format.");
-  if (+request.headers.get("content-length") > 20000) throw new Fehler(413, "Zu viele Daten.");
-  const text = await request.text();
-  if (text.length > 20000) throw new Fehler(413, "Zu viele Daten.");
+  const lesen = new TextDecoder();
+  let text = "", groesse = 0;
+  for await (const teil of request.body ?? []){       // hört auf, sobald es zu viel wird
+    if ((groesse += teil.byteLength) > 40000) throw new Fehler(413, "Zu viele Daten.");
+    text += lesen.decode(teil, { stream: true });
+  }
   try { const d = JSON.parse(text); if (d && typeof d === "object") return d; } catch {}
   throw new Fehler(400, "Falsches Format.");
 }
@@ -98,7 +101,7 @@ const API = {
   async "POST anmelden"(env, request){
     await bremse(env.BREMSE_KONTO, request, "login");
     const d = await koerper(request), mail = email(d.email), key = schluessel(d.schluessel);
-    if (!(await env.BREMSE_KONTO.limit({ key: "mail:" + mail })).success) throw new Fehler(429, "Zu viele Versuche. Warte bitte eine Minute.");
+    if (!(await env.BREMSE_LOGIN.limit({ key: mail })).success) throw new Fehler(429, "Zu viele Versuche. Warte bitte eine Minute.");
     const konto = await env.DB.prepare("SELECT * FROM konten WHERE email = ?").bind(mail).first();
     if (!konto || !(await passt(konto, key))) throw new Fehler(401, "E-Mail oder Passwort stimmt nicht.");
     return json({ name: konto.name }, 200, await anmelden(env, konto.id));
@@ -112,9 +115,12 @@ const API = {
   async "PUT ich"(env, request){
     const konto = await ich(env, request);
     await bremse(env.BREMSE_ABFRAGE, request, "speichern");
+    const d = await koerper(request);
+    // In einem alten Tab kann noch die Seite eines anderen Kontos offen sein
+    if (d.name !== konto.name) throw new Fehler(409, "Du bist inzwischen mit einem anderen Konto angemeldet. Lade die Seite neu.");
     let profil;
-    try { profil = pruefeProfil(await koerper(request)); }
-    catch (e){ throw e instanceof Fehler ? e : new Fehler(400, e instanceof TypeError ? "Falsches Format." : e.message); }
+    try { profil = pruefeProfil(d); }
+    catch (e){ throw new Fehler(400, e instanceof TypeError ? "Falsches Format." : e.message); }
     await env.DB.prepare("UPDATE konten SET profil = ? WHERE id = ?").bind(JSON.stringify(profil), konto.id).run();
     return json({ name: konto.name, profil });
   },

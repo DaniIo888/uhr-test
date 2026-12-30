@@ -25,13 +25,16 @@ export async function baueFigur(box){
   const canvas = document.createElement("canvas");
   canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "Minecraft-Figur, drehbar");
   box.replaceChildren(canvas);
-  const v = new SkinViewer({ canvas, width: box.clientWidth, height: box.clientHeight, zoom: .85 });
+  const v = new SkinViewer({ canvas, width: box.clientWidth || 300, height: box.clientHeight || 360, zoom: .85 });
   v.controls.enableZoom = false; canvas.style.touchAction = "pan-y";     // Scrollen bleibt möglich
   if (!matchMedia("(prefers-reduced-motion:reduce)").matches){ v.autoRotate = true; v.autoRotateSpeed = .6; v.animation = new IdleAnimation(); }
   v.playerWrapper.rotation.y = .5;
-  let auftrag = 0;
+  let auftrag = 0, skinAuftrag = 0;
   return {
-    skin: async d => v.loadSkin(await ladeBild(d.datei || "/api/bild/" + d.skin), { model: d.schmal ? "slim" : "default" }),
+    async skin(d){
+      const nr = ++skinAuftrag, bild = await ladeBild(d.datei || "/api/bild/" + d.skin);
+      if (nr === skinAuftrag) v.loadSkin(bild, { model: d.schmal ? "slim" : "default" });
+    },
     // Antwortet mit true, wenn es das Cape auch als Elytra gibt
     async cape(id, elytra, zeigen){
       const nr = ++auftrag;

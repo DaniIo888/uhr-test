@@ -41,15 +41,26 @@
   <canvas id="spiel" width="700" height="200"></canvas>
 <script>
 // Truthähne im Kritzel-Stil: flache Farben, schiefe Linien, jeder etwas anders
-const feder = (d, farbe) => `<path d="${d}" fill="${farbe}"/>`;
+// Jede Feder: [Winkel, Länge, Farbe]; hinten eine lange, davor eine kurze Reihe
+function schwanzfeder([w, l, farbe]){
+  const t = -l, kerben = [.36,.5,.64].map(a => {
+    const y = (t*a).toFixed(1);
+    return `M0 ${y}q-6-2-11-10M0 ${y}q6-3 10-11`;
+  }).join("");
+  return `<g transform="translate(100 120) rotate(${w})">
+    <path d="M-5 0C-10 ${t*.35} -23 ${t*.62} -18 ${t*.86}C-14 ${t*1.03} 11 ${t*1.05} 17 ${t*.88}C24 ${t*.66} 11 ${t*.35} 6 0Z" fill="${farbe}"/>
+    <path d="M-17 ${t*.83}C-13 ${t*1.03} 11 ${t*1.05} 17 ${t*.85}Q9 ${t*.9} 6 ${t*.83}Q0 ${t*.91} -6 ${t*.83}Q-10 ${t*.89} -17 ${t*.83}Z" fill="#f4e3bd" stroke-width="2"/>
+    <ellipse cx="0" cy="${t*.73}" rx="7" ry="8.5" fill="#3f6f73" stroke-width="2"/>
+    <ellipse cx="1" cy="${t*.73}" rx="3" ry="4" fill="#e7b95a" stroke="none"/>
+    <path d="M0 -8Q3 ${t*.35} 0 ${t*.62}${kerben}" fill="none" stroke-width="1.5" opacity=".65"/>
+  </g>`;
+}
 const SCHWANZ = [
-  feder("M80 122C48 140 8 138 10 116C11 100 46 102 82 112Z", "#b5533c"),
-  feder("M80 115C50 108 18 84 28 66C39 50 68 76 92 102Z", "#d98e3f"),
-  feder("M88 108C68 86 52 40 72 30C92 22 104 66 104 100Z", "#e7b95a"),
-  feder("M98 104C96 70 104 24 127 27C149 33 132 78 114 106Z", "#b5533c"),
-  feder("M110 108C126 76 156 48 172 62C186 78 150 106 122 118Z", "#d98e3f"),
-  feder("M118 116C146 100 190 96 192 114C192 134 150 134 120 128Z", "#e7b95a")
-].join("");
+  [-96,82,"#a9472f"], [-70,89,"#d98e3f"], [-43,86,"#b5533c"], [-14,92,"#d07a35"],
+  [15,88,"#a9472f"], [44,91,"#d98e3f"], [71,84,"#b5533c"], [97,81,"#d07a35"],
+  [-83,57,"#7d4a30"], [-55,61,"#8c5536"], [-27,58,"#7d4a30"], [1,62,"#8c5536"],
+  [29,59,"#7d4a30"], [57,62,"#8c5536"], [84,56,"#7d4a30"]
+].map(schwanzfeder).join("");
 const AUGEN = {
   offen: `<g class="auge"><ellipse cx="87" cy="103" rx="3.6" ry="4.8" fill="#3b2418"/></g><g class="auge"><ellipse cx="111" cy="101" rx="3.4" ry="4.4" fill="#3b2418"/></g>`,
   froh:  `<path d="M81 104q6-8 12-1M105 102q6-8 12 0" fill="none"/>`,

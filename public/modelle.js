@@ -3,7 +3,6 @@
 (() => {
   const MODELLE = [
     ["modelle/anarchy_trophy.bbmodel", "Anarchy Trophy"],
-    ["modelle/taschenlampe.bbmodel", "Taschenlampe"],
     ["modelle/xp_trophy.bbmodel", "XP Trophy"],
     ["modelle/briefkasten.bbmodel", "Briefkasten"],
     ["modelle/silvester_hut_2027.bbmodel", "Silvester-Hut 2027"]

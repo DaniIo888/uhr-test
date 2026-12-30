@@ -66,6 +66,7 @@ main{flex:1}
 main{padding-bottom:190px}
 #capeFigur{width:100%;height:420px}
 #elytraKnopf .icon{color:var(--akzent-hell)}
+@media (min-width:761px){#elytraKnopf[hidden]{display:inline-flex!important;visibility:hidden}}      /* hält den Platz frei, sonst springen die Capes */
 #modellHoehle{text-align:center}
 #modellHoehle>p{margin-inline:auto}
 #modellHoehle #modellReihe{display:block;text-wrap:balance}

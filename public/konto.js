@@ -80,15 +80,15 @@ beimSenden("zugangForm", "zugangMeldung", async () => {
   await api(neu ? "register" : "login", "POST", neu ? { ...daten, name: $("neuName").value, code: geheim.get("code") ?? undefined } : daten);
   $("passwort").value = "";
   history.replaceState(null, "", location.pathname);      // sonst steht hier nach dem Abmelden wieder „Konto erstellen“
-  await start();
+  await start(); scrollTo(0, 0);
 });
 
 // ---------- Bearbeiten ----------
-let konto, cape = "", figur, ungespeichert = false, mcAuftrag = 0, mcSuche = null;
+let konto, cape = "", figur, ungespeichert = false, laedtHoch = false, mcAuftrag = 0, mcSuche = null;
 const OFFEN = "Geändert. Speichern nicht vergessen!";
 const geaendert = () => { ungespeichert = true; if ($("meldung").textContent !== OFFEN) melde("meldung", OFFEN, true); };
 $("profilForm").addEventListener("input", geaendert);
-addEventListener("beforeunload", e => { if (ungespeichert) e.preventDefault(); });
+addEventListener("beforeunload", e => { if (ungespeichert || laedtHoch) e.preventDefault(); });
 
 function iconKnopf(name, text, tun){
   const b = bau("button", "taste", icon(name));
@@ -110,7 +110,11 @@ function linkZeile(l = { name: "", url: "", icon: "link" }){
   const wahl = auswahl(LINK_ICONS, l.icon);
   // "youtube.com/…" ohne https:// automatisch ergänzen
   url.onchange = () => { const t = url.value.trim(); url.value = !t || /^(https?:\/\/|mailto:)/i.test(t) ? t : /^[^\s@/]+@[^\s@/]+$/.test(t) ? "mailto:" + t : "https://" + t; };
-  const knopf = (bild, text, tun) => iconKnopf(bild, text, e => { tun(); geaendert(); (zeile.isConnected ? e.currentTarget : $("linkNeu")).focus(); });
+  const knopf = (bild, text, tun) => iconKnopf(bild, text, e => {
+    const davor = zeile.previousElementSibling;
+    tun(); if (!zeile.isConnected || zeile.previousElementSibling !== davor) geaendert();
+    (zeile.isConnected ? e.currentTarget : $("linkNeu")).focus();
+  });
   zeile.append(feld("Name", name), feld("Symbol", wahl), feld("Adresse", url, "adresse"), bau("div", "tasten",
     knopf("hoch", "Nach oben", () => zeile.previousElementSibling?.before(zeile)),
     knopf("runter", "Nach unten", () => zeile.nextElementSibling?.after(zeile)),
@@ -144,7 +148,7 @@ async function ladeMinecraft(neuerName){
     melde("mcMeldung", "Sucht Capes …", true);
     holeCapes(daten.id).then(gefunden => {
       if (nr !== mcAuftrag) return;
-      zeigeCapes($("capes"), gefunden, cape, id => { cape = id; zeigeCape(true); geaendert(); });
+      zeigeCapes($("capes"), gefunden, cape, id => { if (id !== cape) geaendert(); cape = id; zeigeCape(true); });
       if ($("mcMeldung").textContent === "Sucht Capes …")
         melde("mcMeldung", gefunden.capes.length && !cape ? "Such dir ein Cape aus und speichere dann." : "", true);
     });
@@ -245,6 +249,10 @@ function zeichneModelle(){
   vorschau = alle.length ? zeigeModelle(alle.map(({ modell: m }) => ({ id: m.id, name: m.name || m.vorgabe, groesse: m.groesse, daten: m.daten })), regal) : null;
   [...regal.children].forEach((figur, i) => alle[i]?.querySelector(".vorschau").append(alle[i].figur = figur));
 }
+// In einem alten Tab kann noch die Seite eines anderen Kontos offen sein
+async function gleichesKonto(){
+  if ((await api("me")).name !== konto.name) throw new Error("Du bist inzwischen mit einem anderen Konto angemeldet. Lade die Seite neu.");
+}
 async function ladeHoch(dateien){
   const liste = [...dateien], fertig = [], fehler = [];
   if (!liste.length || $("modellDatei").disabled) return;
@@ -252,7 +260,9 @@ async function ladeHoch(dateien){
   $("modellDatei").disabled = true; melde("modellMeldung", "Liest die Datei …", true);
   if (liste.length > passt) fehler.push(`Nur ${passt} ${passt === 1 ? "Modell passt" : "Modelle passen"} noch dazu.`);
   const neue = [];
+  laedtHoch = true;
   try {
+    await gleichesKonto();
     const { leseModell } = await import("/modell-datei.js");
     for (const datei of liste.slice(0, passt)){
       try {
@@ -260,7 +270,7 @@ async function ladeHoch(dateien){
         neue.push(modellZeile({ name, vorgabe: name, groesse: "mittel", an: gezeigte().length < MAX_GEZEIGT, eigen: true, daten: modell }));
       } catch (f){ fehler.push(`${datei.name}: ${f.message}`); }
     }
-  } catch { fehler.push("Keine Verbindung zum Server."); }
+  } catch (f){ fehler.push(f instanceof TypeError ? "Keine Verbindung zum Server." : abgemeldet(f)); }
   if (neue.length){ modellPlatz(); $("modellDatei").disabled = true; zeichneModelle(); }
   for (const zeile of neue){
     const m = zeile.modell;
@@ -268,7 +278,7 @@ async function ladeHoch(dateien){
     try { m.id = (await api("models", "POST", { name: m.vorgabe, modell: m.daten })).id; fertig.push(m); }
     catch (f){ zeile.remove(); fehler.push(`${m.vorgabe}: ${abgemeldet(f)}`); }
   }
-  modellPlatz();
+  laedtHoch = false; modellPlatz();
   if (fertig.some(m => m.an)) geaendert();
   const was = fertig.length > 1 ? fertig.length + " Modelle sind" : fertig.length ? `„${fertig[0].vorgabe}“ ist` : "";
   melde("modellMeldung", "", true);
@@ -279,7 +289,7 @@ async function ladeHoch(dateien){
 async function loescheModell(zeile){
   const m = zeile.modell, name = m.name || m.vorgabe;
   if (!m.id || !confirm(`„${name}“ wirklich löschen? Es verschwindet sofort, auch von deiner Seite.`)) return;
-  try { await api("models/" + m.id, "DELETE"); }
+  try { await gleichesKonto(); await api("models/" + m.id, "DELETE"); }
   catch (f){ if (f.status !== 404) return melde("modellMeldung", abgemeldet(f)); }      // 404: schon in einem anderen Tab gelöscht
   zeile.remove(); modellPlatz();
   melde("modellMeldung", `„${name}“ ist gelöscht.`, true);
@@ -306,16 +316,21 @@ addEventListener("drop", e => {
 // ---------- Speichern ----------
 $("speichern").append(icon("speichern"), " Speichern");
 beimSenden("profilForm", "meldung", async () => {
+  const gesendet = gezeigte().filter(z => z.modell.id);
   ungespeichert = false;             // was ab jetzt geändert wird, zählt wieder als ungespeichert
   const { profil } = await api("me", "PUT", {
     name: konto.name, titel: $("titel").value, bio: $("kurztext").value, mc: $("mc").value, cape: $("mc").value.trim() ? cape : "", elytra: $("elytra").checked,
     links: [...$("linkListe").children].map(z => z.lies()), akzent: $("akzent").value, hintergrund: $("hintergrund").value,
     uhr: $("uhrWahl").value, truthaehne: $("truthaehne").checked,
     welt: gewaehlt.welt.value, himmel: gewaehlt.himmel.value, knoepfe: gewaehlt.knoepfe.value,
-    modelle: gezeigte().map(z => z.modell).filter(m => m.id).map(({ id, name, groesse, eigen, vorgabe }) => ({ id, name: name || (eigen ? vorgabe : ""), groesse })) })
+    modelle: gesendet.map(({ modell: { id, name, groesse, eigen, vorgabe } }) => ({ id, name: name || (eigen ? vorgabe : ""), groesse })) })
     .catch(e => { ungespeichert = true; throw e; });
   konto.profil = profil; melde("modellMeldung", "", true);
-  if (await mcSuche?.then(() => false, e => /gibt es nicht/.test(e.message))) return "Gespeichert. Diesen Minecraft-Namen gibt es aber nicht, deshalb fehlt deine Figur.";
+  const weg = gesendet.filter(z => !profil.modelle.some(m => m.id === z.modell.id));      // in einem anderen Tab gelöscht
+  if (weg.length){ weg.forEach(z => z.remove()); modellPlatz(); }
+  const falsch = await mcSuche?.then(() => false, e => /gibt es nicht/.test(e.message));
+  if (ungespeichert) return OFFEN;                         // inzwischen wieder etwas geändert
+  if (falsch) return "Gespeichert. Diesen Minecraft-Namen gibt es aber nicht, deshalb fehlt deine Figur.";
   return "Gespeichert. Jeder mit deinem Link sieht es jetzt.";
 });
 

@@ -57,7 +57,8 @@ export function pruefeProfil(p, erlaubt){
     return { name, url: url.href, icon: ICONS.includes(l.icon) ? l.icon : "link" };
   });
   if (!Array.isArray(p.modelle) || p.modelle.length > 8) throw new Error("Höchstens 8 Modelle sind möglich.");
-  const modelle = p.modelle.map(m => {
+  // Hochgeladene Modelle, die es nicht mehr gibt (in einem anderen Tab gelöscht), fallen weg
+  const modelle = p.modelle.filter(m => erlaubt.includes(m?.id) || !/^[0-9a-f]{32}$/.test(m?.id)).map(m => {
     if (!erlaubt.includes(m?.id)) throw new Error(DANILOS_MODELLE.includes(m?.id) ? "Dieses Modell gibt es nur auf Danilos Seite." : "Eins der Modelle gibt es nicht mehr. Lade die Seite neu.");
     return { id: m.id, name: text(m.name, 40), groesse: eins(GROESSEN, m.groesse, "Diese Größe") };
   });

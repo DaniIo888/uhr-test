@@ -105,7 +105,8 @@ async function start(){
   zeige(p);
   if (p.uhr) import("/uhren.js").then(m => m.starteUhr(p.uhr)).catch(e => console.warn(e));
   if (mitFigur) figur(p).catch(e => { console.warn(e); $("figur").replaceChildren(); });
-  if (p.modelle.length) sobaldNah($("modellHoehle"), () => import("/modelle.js").then(m => { m.zeigeModelle(p.modelle, $("modellReihe")); $("modellHoehle").hidden = !$("modellReihe").childElementCount; }).catch(e => console.warn(e)));
+  $("modellReihe").addEventListener("leer", () => { $("modellHoehle").hidden = true; });      // keins ließ sich laden
+  if (p.modelle.length) sobaldNah($("modellHoehle"), () => import("/modelle.js").then(m => { m.zeigeModelle(p.modelle, $("modellReihe")); if (!$("modellReihe").childElementCount) $("modellHoehle").hidden = true; }).catch(e => console.warn(e)));
   if (p.truthaehne) import("/truthaehne.js").then(m => m.zeigeTruthaehne($("szene"), [$("worte"), $("capeHoehle"), $("modellHoehle")])).catch(e => console.warn(e));
 }
 

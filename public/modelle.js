@@ -57,6 +57,7 @@ export function zeigeModelle(liste, ziel){
   function entferne(k){
     for (const o of [lader, seher, mass]) o.unobserve(k.bild);
     karten.delete(k.bild); k.rahmen.remove();
+    if (!karten.size) ziel.dispatchEvent(new Event("leer"));
   }
 
   // winkel in Bogenmaß, tempo = Schwung in Bogenmaß pro Millisekunde

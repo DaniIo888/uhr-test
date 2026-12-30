@@ -132,7 +132,11 @@ const API = {
     // In einem alten Tab kann noch die Seite eines anderen Kontos offen sein
     if (d.name !== konto.name) throw new Fehler(409, "Du bist inzwischen mit einem anderen Konto angemeldet. Lade die Seite neu.");
     const erlaubte = erlaubt(konto, await eigeneModelle(env, konto)), profil = pruefe(() => pruefeProfil(d, erlaubte));
-    await env.DB.prepare("UPDATE konten SET profil = ? WHERE id = ?").bind(JSON.stringify(profil), konto.id).run();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE konten SET profil = ? WHERE id = ?").bind(JSON.stringify(profil), konto.id),
+      // der Name bleibt so auch, wenn das Modell gerade nicht auf der Seite steht
+      ...profil.modelle.filter(m => m.name).map(m => env.DB.prepare("UPDATE modelle SET name = ? WHERE id = ? AND konto_id = ?").bind(m.name, m.id, konto.id))
+    ]);
     return json({ name: konto.name, profil });
   },
   async "POST models"(env, request){

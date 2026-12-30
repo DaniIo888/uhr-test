@@ -25,12 +25,18 @@
   button{background:#1c2331;color:inherit;border:2px solid #333d52;border-radius:10px;padding:8px 16px;font-size:1rem;cursor:pointer}
   button[aria-pressed=true]{border-color:#ffd66b}
   #datum{opacity:.7;margin:8px}
+  .klein{font-size:1rem;margin:14px 0 6px}
+  #modelle{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;max-width:700px;margin:0 auto 8px}
+  #modelle figure{margin:0;width:104px;background:#161c28;border-radius:10px;padding:4px;font-size:.75rem}
+  #modelle canvas{display:block;width:100%;aspect-ratio:1}
   #spiel{width:min(700px,100%);aspect-ratio:7/2;background:#161c28;border-radius:12px;touch-action:none;cursor:pointer}
 </style>
 </head>
 <body>
   <canvas id="uhr" width="720" height="720" aria-label="Uhr"></canvas>
   <div id="datum"></div>
+  <h2 class="klein">Danilos Moddels</h2>
+  <div id="modelle"></div>
   <button id="menuKnopf" aria-expanded="false">🎨 Skins</button>
   <div id="menu" hidden>
     <b>Uhrentyp</b><div id="typen" class="reihe"></div>
@@ -267,5 +273,6 @@ function schleife(jetzt){
 }
 requestAnimationFrame(schleife);
 </script>
+<script src="modelle.js"></script>
 </body>
 </html>

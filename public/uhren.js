@@ -127,13 +127,17 @@ export function starteUhr(start){
 
   baueUhr(auswahl, id => { try { localStorage.setItem(merker, start + ":" + id); } catch {} });
 
-  const menu = document.getElementById("menu"), menuKnopf = document.getElementById("menuKnopf");
-  menuKnopf.onclick = () => {
-    menu.hidden = !menu.hidden;
-    menuKnopf.setAttribute("aria-expanded", !menu.hidden);
-    menu.scrollIntoView({ block: "nearest" });
-  };
-  addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden){ menuKnopf.click(); menuKnopf.focus(); } });
-  addEventListener("click", e => { if (!menu.hidden && !e.target.closest("#menu,#menuKnopf")) menuKnopf.click(); });
-  menuKnopf.hidden = false;
+  const menu = document.getElementById("uhrMenu"), knopf = document.getElementById("uhrKnopf");
+  function schalte(auf){
+    menu.hidden = !auf; knopf.setAttribute("aria-expanded", auf);
+    if (!auf) return;
+    menu.querySelector("[aria-pressed=true]").focus({ preventScroll: true });
+    // Das Menü liegt unten am Bildschirm. Die Uhr so weit schieben, dass sie darüber zu sehen ist.
+    const u = buehne.getBoundingClientRect(), unten = document.getElementById("datum").getBoundingClientRect().bottom - menu.getBoundingClientRect().top + 12;
+    if (unten > 0 || u.top < 0) scrollBy(0, u.top < 0 ? u.top - 12 : Math.min(unten, u.top));
+  }
+  knopf.onclick = () => schalte(menu.hidden);
+  document.getElementById("uhrZu").onclick = () => { schalte(false); knopf.focus({ preventScroll: true }); };
+  addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden){ schalte(false); knopf.focus({ preventScroll: true }); } });
+  addEventListener("click", e => { if (!menu.hidden && !e.target.closest("#uhrMenu,#uhrKnopf")) schalte(false); });
 }

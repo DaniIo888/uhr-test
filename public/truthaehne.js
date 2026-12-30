@@ -46,15 +46,38 @@ function truthahn(augen, extra){
     <path d="M87 148q4 4 8 0M101 156q4 4 8 0M94 164q4 4 7 0" fill="none" stroke="#c99470" stroke-width="2.4" stroke-linecap="round"/>
   </svg>`;
 }
-export function zeigeTruthaehne(){
-  // [links %, oben %, Verzögerung s, Augen, Accessoire, Größe, gespiegelt]
-  for (const [l, t, d, augen, extra, groesse, spiegel] of [
-    [3,5,0,"offen","muetze",1,false], [87,20,1,"froh","nichts",.75,true], [2,44,.5,"zu","schal",.8,false],
-    [85,55,1.7,"offen","schal",1.05,true], [4,76,1.2,"froh","nichts",.7,true], [86,82,.3,"offen","muetze",.85,false]]) {
-    const p = document.createElement("div");
-    p.className = "puter"; p.innerHTML = truthahn(augen, extra);
-    p.style.cssText = `left:${l}%;top:${t}%;animation-delay:-${d}s;--d:-${d}s;scale:${groesse}`;
-    if (spiegel) p.firstElementChild.style.transform = "scaleX(-1)";
-    document.body.appendChild(p);
-  }
+function setze(ziel, klasse, augen, extra, warte = 0, spiegel = false){
+  const p = document.createElement("div");
+  p.className = "truthahn " + klasse; p.setAttribute("aria-hidden", "true"); p.innerHTML = truthahn(augen, extra);
+  p.style.setProperty("--d", `-${warte}s`);
+  if (spiegel) p.firstElementChild.style.transform = "scaleX(-1)";
+  ziel.append(p);
+  return p;
 }
+// gras: Element, dessen Unterkante auf dem Gras liegt. hoehlen: dort steht je einer unten auf einem Brett.
+export function zeigeTruthaehne(gras, hoehlen){
+  setze(gras, "links", "offen", "muetze", 0);
+  setze(gras, "rechts", "froh", "nichts", 1.7, true);
+  setze(gras, "aussen", "zu", "schal", .8);
+  const bretter = hoehlen.map((h, i) => {
+    const brett = document.createElement("div");
+    brett.className = "brett"; h.append(brett); h.classList.add("mit-truthahn");
+    setze(brett, "", ...[["froh", "schal", .5], ["zu", "nichts", 1.2, true], ["offen", "muetze", .3]][i % 3]);
+    return brett;
+  });
+  // Die Bretter liegen genau im Raster der Blöcke (siehe vermessen() in welt.js) auf dem Boden der Höhle
+  function ausrichten(){
+    const S = innerWidth <= 760 ? 2 : 3, block = 16 * S;
+    const oben = Math.round((gras.getBoundingClientRect().bottom + scrollY) / S) * S - scrollY;
+    for (const brett of bretter){
+      const r = brett.parentElement.getBoundingClientRect(), wo = parseFloat(getComputedStyle(brett).getPropertyValue("--wo"));
+      if (!r.height) continue;                             // Höhle ist noch zu
+      brett.style.left = Math.round((r.left + r.width * wo) / block) * block - block - r.left + "px";
+      brett.style.top = oben + Math.ceil((r.bottom - oben) / block) * block - r.top + "px";
+    }
+  }
+  ausrichten(); new ResizeObserver(ausrichten).observe(document.querySelector("main"));
+  addEventListener("resize", ausrichten);
+}
+// Ein einzelner großer für Seiten, die es nicht gibt
+export const zeigeVerirrten = gras => setze(gras, "gross", "offen", "muetze");

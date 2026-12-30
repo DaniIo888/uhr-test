@@ -1,0 +1,178 @@
+/* Nur für die Seiten der Nutzer (/<name>), zusätzlich zu style.css und block.css */
+.laedt :is(header,main,footer){visibility:hidden}      /* erst zeigen, wenn klar ist, wie die Seite aussieht. So springt nichts */
+header .taste{white-space:nowrap}
+body{min-height:100svh;display:flex;flex-direction:column}
+main{flex:1}
+#himmel{padding-bottom:2px}                              /* die Blöcke fangen gerundet an, sonst bleibt manchmal ein Spalt */
+
+/* ---------- Himmel: links Name und Links, rechts die Uhr über der Figur ---------- */
+#oben{--uhr:clamp(110px,21svh,220px);--figur:clamp(230px,(100svh - 232px - 1.25*var(--uhr))/.9,min(540px,54vw));
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:end;max-width:1120px;min-height:calc(100svh - 82px - 110px);margin:0 auto;padding:0 20px}
+#worte{align-self:center;padding:20px 0 64px;container-type:inline-size}
+#titel{font-size:clamp(2rem,100cqi/(var(--zeichen)*.47),6rem);line-height:.88;margin:0 0 16px;overflow-wrap:anywhere}
+#kurztext{font-size:1.2rem;max-width:33em;margin:0 0 26px;white-space:pre-line;overflow-wrap:anywhere}
+@media (min-width:761px){
+  [data-hell] #worte{color:#0b1a2c}
+  [data-hell] #worte a:focus-visible{outline-color:#0b1a2c}
+  [data-himmel=farbe] #worte{color:var(--auf-himmelfarbe)}
+}
+[data-himmel=farbe] .auf-himmel{color:var(--auf-himmelfarbe)}
+
+#szene{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
+#szene #uhr{--gross:var(--uhr);box-sizing:border-box;width:100%;height:var(--uhr);min-height:0;padding:0;align-items:flex-end}
+/* Das Datum schwebt wie ein Namensschild über der Figur. Durch den dunklen Grund ist es auch vor Sonne und Wolken lesbar */
+#szene #datum{min-height:1.2em;margin:12px 0 4px;padding:3px 12px 5px;font:400 1.45rem/1.2 Pixel,system-ui,sans-serif;text-align:center;background:#0c0d12a6;color:#fff;text-shadow:none;opacity:1}
+#datum:empty{visibility:hidden}
+#uhr .dreid.standuhr{height:calc(var(--uhr)*1.25)}
+#uhr .dreid.kaminuhr{width:min(400px,100%);height:auto;max-height:100%;aspect-ratio:2}
+#uhr :is(.nixie,.klapptafel){width:min(430px,100%)}
+#uhr .segment{width:min(400px,94%)}
+#uhr #wortuhr{border-radius:0}
+#figur{width:100%;height:var(--figur);margin-bottom:calc(var(--figur)*-.1);clip-path:inset(0 0 8%)}
+.ohne-uhr #oben{--figur:clamp(230px,(100svh - 210px)/.9,min(560px,54vw))}
+.ohne-figur #oben{--uhr:clamp(150px,36svh,320px)}
+.ohne-figur #szene{align-self:stretch;justify-content:center;padding-bottom:90px}
+.verirrt #szene{align-self:end;padding:0}
+@media (min-width:761px){
+  .ohne-uhr.ohne-figur:not(.verirrt) #oben{position:relative;grid-template-columns:minmax(0,760px);justify-content:center}
+  .ohne-uhr.ohne-figur:not(.verirrt) #worte{padding-bottom:110px;text-align:center}
+  .ohne-uhr.ohne-figur:not(.verirrt) :is(#kurztext,#linkliste){margin-inline:auto}
+  .ohne-uhr.ohne-figur:not(.verirrt) #szene{position:absolute;inset:auto 20px 0;padding:0}      /* nur noch Truthähne */
+}
+
+/* ---------- Links als Blöcke ---------- */
+#linkliste{display:grid;gap:12px;max-width:540px}
+#linkliste.viele{--schmal:240px;grid-template-columns:repeat(auto-fit,minmax(max(min(100%,var(--schmal)),50% - 6px),1fr));max-width:none}
+#linkliste .taste{justify-content:flex-start;gap:14px;min-height:62px;padding:7px 16px 7px 7px;font-size:1.55rem;line-height:1;text-align:left;color:#fff;text-shadow:2px 2px 0 #000000a6;
+  background:linear-gradient(var(--schatten) 0 0),var(--block) 0 0/48px;image-rendering:pixelated}
+#linkliste span{min-width:0;overflow-wrap:anywhere}
+#linkliste i{flex:none;display:grid;place-items:center;width:42px;height:42px;background:#0c0d12c7;color:var(--akzent-hell);box-shadow:inset 3px 3px 0 #00000080,inset -3px -3px 0 #ffffff2b}
+#linkliste .icon{width:26px;height:26px}
+#linkliste:has(>:nth-child(13)){--schmal:180px;gap:10px}
+#linkliste:has(>:nth-child(13)) .taste{min-height:54px;padding-block:4px}
+#linkliste:has(>:nth-child(13)) i{width:38px;height:38px}
+/* --schatten macht die Textur gerade so dunkel, dass weiße Schrift überall mindestens 4,5:1 hat */
+[data-art=stein]{--schatten:#10121a6b;--block:url(/bloecke/stein.png),#747a88}
+[data-art=holz]{--schatten:#2a140633;--block:url(/bloecke/bretter.png),#a27c4d}
+#linkliste[data-art=farbe] .taste{background:var(--akzent);color:var(--auf-akzent);text-shadow:none}
+#linkliste[data-art=farbe] i{background:#0000001f;color:inherit}
+#linkliste .taste:hover{border-color:var(--akzent-hell);--schatten:#10121a4d}
+#linkliste[data-art=holz] .taste:hover{--schatten:#2a14060d}
+#linkliste[data-art=farbe] .taste:hover{border-color:#fff}
+
+/* ---------- Höhlen ---------- */
+.tipp{font-size:.95rem}
+.tipp .icon{margin-right:6px}
+#capeHoehle{margin-top:170px}
+#capeHoehle[hidden]+#modellHoehle{margin-top:170px}
+main{padding-bottom:190px}
+#capeFigur{width:100%;height:420px}
+#elytraKnopf .icon{color:var(--akzent-hell)}
+#modellHoehle{text-align:center}
+#modellHoehle>p{margin-inline:auto}
+#modellHoehle #modellReihe{display:block;text-wrap:balance}
+#modellReihe figure{display:inline-flex;flex-direction:column;box-sizing:border-box;width:222px;padding:8px 6px}    /* so stehen alle auf einer Linie, auch wenn ein Name zwei Zeilen braucht */
+#modellReihe .klein{width:152px}
+#modellReihe .gross{width:310px}
+#modellReihe figure:only-child{width:340px}
+#modellReihe .klein:only-child{width:230px}
+#modellReihe .gross:only-child{width:470px}
+#modellReihe canvas{aspect-ratio:1}
+#modellReihe figcaption{line-height:1.1;text-wrap:balance;overflow-wrap:anywhere}
+#modellReihe .klein figcaption{font-size:1.2rem}
+
+/* ---------- Fußzeile ---------- */
+.block footer{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding-inline:16px}
+footer p{flex-basis:100%;box-sizing:border-box;margin:0 auto;font-size:.8rem;line-height:1.4;color:#cfd5e2}
+footer p span{display:inline-block;background:#0c0d12;padding:8px 14px;max-width:34em}
+
+/* ---------- Truthähne ---------- */
+.truthahn{position:absolute;z-index:-1;bottom:-4px;width:104px;pointer-events:none;transform-origin:50% 100%;animation:huepfen 7s var(--d) infinite}
+.truthahn svg{display:block;width:100%;overflow:visible}
+.schwanz{transform-origin:100px 125px;animation:faecheln 4s ease-in-out var(--d) infinite}
+.auge{transform-box:fill-box;transform-origin:center;animation:blinzeln 5s var(--d) infinite}
+.truthahn.links{left:0}
+.truthahn.rechts{right:0;width:86px}
+.truthahn.aussen{right:calc(100% + 652px);width:112px}      /* links neben den Worten, wenn dort Platz ist */
+@media (max-width:1400px){.truthahn.aussen{display:none}}
+.truthahn.gross{position:static;width:min(330px,80%);margin:0 auto -9px}
+.brett{--wo:.94;position:absolute;z-index:-1;width:96px;height:48px;pointer-events:none;background:url(/bloecke/bretter.png) 0 0/48px,#a27c4d;image-rendering:pixelated;box-shadow:inset 0 3px 0 #ffffff30,inset 0 -3px 0 #00000059}
+.brett .truthahn{left:0;bottom:44px;width:100%}
+#worte>.brett{display:none}
+.hoehle.mit-truthahn{position:relative}
+#modellHoehle.mit-truthahn{padding-bottom:130px}
+#modellHoehle .brett{--wo:.1}
+@keyframes faecheln{50%{transform:rotate(3deg)}}
+@keyframes blinzeln{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes huepfen{0%,88%,96%,100%{transform:none}90%{transform:scaleY(.93)}93%{transform:translateY(-12px)}}
+
+/* ---------- Uhren aussuchen: liegt unten wie die Leiste im Spiel, damit die Uhr zu sehen bleibt ---------- */
+#uhrMenu{position:fixed;z-index:6;left:50%;bottom:0;translate:-50% 0;box-sizing:border-box;width:min(1040px,100%);max-height:calc(100svh - 190px);overflow:auto;padding:10px 14px 14px;
+  background:#262933;color:#f2f4f8;border:3px solid #0c0d12;border-bottom:0;box-shadow:inset 3px 3px 0 #ffffff30,inset -3px 0 0 #00000059}
+#uhrMenu .kopf{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#uhrTitel{font:400 1.6rem/1 Pixel,system-ui,sans-serif}
+#uhrZu{min-height:44px;width:44px;padding:0}
+#uhren{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+#uhren button{padding:8px 4px;font-size:1.25rem}
+
+/* Handy quer */
+@media (min-width:761px) and (max-height:500px){
+  #worte{padding:6px 0 40px}
+  #titel{font-size:clamp(2rem,100cqi/(var(--zeichen)*.47),3.6rem);margin-bottom:8px}
+  #kurztext{font-size:1.05rem;margin-bottom:16px}
+  #linkliste{grid-template-columns:repeat(auto-fit,minmax(max(180px,50% - 6px),1fr));gap:8px}
+  #linkliste .taste{min-height:52px;padding-block:3px}
+  #uhren{grid-template-columns:repeat(7,1fr)}
+  #uhren button{font-size:1.1rem}
+}
+@media (min-width:761px) and (max-width:1000px){
+  .truthahn{width:76px}
+  .truthahn.rechts{width:64px}
+  #linkliste.viele .taste{gap:10px;padding-right:8px;font-size:1.35rem}
+}
+@media (max-width:760px){
+  /* Oben Uhr und Figur, direkt darunter in der ersten Höhle Name und Links */
+  #oben{--uhr:clamp(100px,16svh,150px);--figur:clamp(190px,29svh,300px);display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:0;padding:0}
+  #szene{order:-1}
+  #szene #datum{margin:8px 0 2px;padding:1px 10px 3px;font-size:1.3rem}
+  #uhr .dreid.standuhr{height:var(--uhr)}
+  #uhr :is(.nixie,.klapptafel,.segment,.dreid.kaminuhr){width:min(400px,88%)}
+  #figur{margin-top:-10px}
+  #worte{box-sizing:border-box;position:relative;width:100%;margin-top:8px;padding:38px 18px 40px;text-align:center;color:#f2f4f8}
+  #titel{font-size:clamp(2.1rem,86cqi/(var(--zeichen)*.47),3.6rem);margin-bottom:8px;padding:0 20px}
+  #kurztext{font-size:1rem;margin:0 auto 18px}
+  #linkliste{gap:10px;margin:0 auto}
+  #auswege{justify-content:center}
+  .ohne-uhr #oben{--figur:clamp(230px,40svh,380px)}
+  .ohne-figur #oben{--uhr:clamp(110px,22svh,190px)}
+  .ohne-figur #szene{padding-bottom:84px}
+  .ohne-uhr.ohne-figur:not(.verirrt) #szene{display:block;height:96px;padding:0}
+  .verirrt #szene{height:auto;padding:20px 0 0}
+  .tipp{padding-top:40px}
+  #oben:has(.mit-truthahn)+.tipp{padding-top:74px}         /* unter dem Brett */
+  main{padding-bottom:120px}
+  #capeHoehle,#capeHoehle[hidden]+#modellHoehle{margin-top:130px}
+  #capeFigur{height:270px;order:-1}
+  #capeHoehle{text-align:center}
+  #modellHoehle #modellReihe{text-wrap:wrap}
+  #modellReihe figure{width:48%;padding:6px 2px}
+  #modellReihe .klein{width:32%}
+  #modellReihe .gross{width:88%}
+  #modellReihe figure:only-child{width:70%}
+  #modellReihe .klein:only-child{width:50%}
+  #modellReihe .gross:only-child{width:100%}
+  .truthahn{width:72px}
+  .truthahn.links{left:16px}
+  .truthahn.rechts{right:18px;width:62px}
+  .brett{width:64px;height:32px;background-size:32px}
+  .brett .truthahn{bottom:29px}
+  #worte>.brett{display:block;--wo:.86}
+  #worte.mit-truthahn,.hoehle.mit-truthahn,#modellHoehle.mit-truthahn{padding-bottom:96px}
+  #capeHoehle .brett{--wo:.16}
+  #modellHoehle .brett{--wo:.84}
+  #uhren{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}
+  #uhren button{font-size:1.1rem}
+}
+@media (max-width:400px){header #uhrKnopf{width:50px;padding:0}header #uhrKnopf .icon{display:block}header #uhrKnopf span{display:none}}
+@media (max-width:350px){header{padding-inline:12px}.marke{font-size:1.6rem}header nav{gap:8px}}
+@media (prefers-reduced-motion:reduce){.truthahn,.truthahn *{animation:none!important}}

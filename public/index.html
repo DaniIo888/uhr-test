@@ -13,9 +13,15 @@
         border:2px solid #333d52;border-radius:14px;padding:12px;box-shadow:0 10px 30px #0008}
   #menu[hidden]{display:none}
   #uhr{margin-top:40px}
-  .puter{position:fixed;z-index:-1;pointer-events:none;width:clamp(60px,11vw,130px);animation:wippen 3s ease-in-out infinite}
+  .puter{position:fixed;z-index:-1;pointer-events:none;width:clamp(72px,14vw,190px);animation:wippen 3s ease-in-out infinite}
   @keyframes wippen{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(4deg)}}
-  @media (prefers-reduced-motion:reduce){.puter{animation:none}}
+  .puter svg{display:block;width:100%;overflow:visible}
+  @media (max-width:700px){.puter{opacity:.55}}
+  .schwanz{transform-origin:100px 125px;animation:faecheln 4s ease-in-out var(--d) infinite}
+  .auge{transform-box:fill-box;transform-origin:center;animation:blinzeln 5s var(--d) infinite}
+  @keyframes faecheln{50%{transform:scale(1.04) rotate(2deg)}}
+  @keyframes blinzeln{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+  @media (prefers-reduced-motion:reduce){.puter,.puter *{animation:none!important}}
   button{background:#1c2331;color:inherit;border:2px solid #333d52;border-radius:10px;padding:8px 16px;font-size:1rem;cursor:pointer}
   button[aria-pressed=true]{border-color:#ffd66b}
   #datum{opacity:.7;margin:8px}
@@ -34,23 +40,77 @@
   <p>Leertaste, Pfeil hoch oder antippen zum Springen</p>
   <canvas id="spiel" width="700" height="200"></canvas>
 <script>
-const feder = (w, farbe) => `<ellipse cx="50" cy="28" rx="11" ry="26" fill="${farbe}" transform="rotate(${w} 50 58)"/>`;
-const PUTER = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-  ${[-80,-53,-27,0,27,53,80].map((w,i) => feder(w, ["#e4572e","#f3a712","#a8552f"][i%3])).join("")}
-  <path d="M40 84v10m-5 0h10M60 84v10m-5 0h10" stroke="#f08a24" stroke-width="4" stroke-linecap="round" fill="none"/>
-  <ellipse cx="50" cy="66" rx="24" ry="22" fill="#8b5a3c"/>
-  <circle cx="50" cy="45" r="18" fill="#a06a47"/>
-  <circle cx="43" cy="42" r="5" fill="#1d1209"/><circle cx="57" cy="42" r="5" fill="#1d1209"/>
-  <circle cx="45" cy="40" r="1.8" fill="#fff"/><circle cx="59" cy="40" r="1.8" fill="#fff"/>
-  <circle cx="36" cy="51" r="4" fill="#ff8fa3" opacity=".7"/><circle cx="64" cy="51" r="4" fill="#ff8fa3" opacity=".7"/>
-  <path d="M45 49h10l-5 8z" fill="#f6b93b"/>
-  <path d="M54 52q6 8 0 11q-5-2 0-11" fill="#e23e57"/>
-</svg>`;
-// [links %, oben %, Verzögerung s]
-for (const [l, t, d] of [[3,6,0],[80,24,1],[8,44,.5],[82,56,1.7],[4,78,1.2],[76,84,.3]]) {
+// Truthähne (selbst gezeichnet)
+const zahl = n => Math.round(n*10)/10;
+// Eine Feder, die vom Punkt (100,125) nach oben zeigt und um w Grad gedreht wird
+function feder(w, laenge, breite, farbe, spitze){
+  const o = 125 - laenge, b = breite/2;
+  const form = `M100 125C${100-b*.5} ${125-laenge*.35} ${100-b*1.5} ${o+laenge*.12} 100 ${o}C${100+b*1.5} ${o+laenge*.12} ${100+b*.5} ${125-laenge*.35} 100 125Z`;
+  let haerchen = "";
+  for (let i = 1; i <= 7; i++) {
+    const y = zahl(125 - laenge*(.3 + i*.075)), x = zahl(b*(.35 + i*.05));
+    haerchen += `M100 ${y+6}Q${100-x*.6} ${y+2} ${100-x} ${y-3}M100 ${y+6}Q${100+x*.6} ${y+2} ${100+x} ${y-3}`;
+  }
+  return `<g transform="rotate(${w} 100 125)">
+    <path d="${form}" fill="url(#${farbe})" stroke="#4a2312" stroke-width=".8"/>
+    <path d="${haerchen}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8" stroke-linecap="round"/>
+    <path d="M100 120V${o+8}" stroke="#ffe9c4" stroke-opacity=".6" stroke-width="1.1"/>
+    <ellipse cx="100" cy="${o+17}" rx="${zahl(b*.55)}" ry="8" fill="${spitze}"/>
+    <ellipse cx="100" cy="${o+18}" rx="${zahl(b*.27)}" ry="4" fill="#3a1d10"/>
+  </g>`;
+}
+const faecher = (winkel, ...rest) => winkel.map(w => feder(w, ...rest)).join("");
+
+const verlauf = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const kugel = (id, a, b) => `<radialGradient id="${id}" cx=".38" cy=".3" r=".8"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" style="position:absolute"><defs>
+  ${verlauf("rot","#ff7a4d","#8e2a1c")}${verlauf("gelb","#ffd45c","#c2650f")}${verlauf("braun","#c9784a","#5a2a17")}
+  ${kugel("bauch","#c98a5c","#6d3d24")}${kugel("kopf","#d9a076","#8a5236")}${kugel("brust","#fbe3bd","#d9a873")}${kugel("auge","#6b3d22","#120804")}
+</defs></svg>`);
+
+const EXTRA = {
+  muetze: `<path d="M70 62C70 30 98 22 122 40C132 45 140 44 147 52C136 50 133 56 130 62Z" fill="#d9364c"/>
+           <rect x="68" y="56" width="64" height="12" rx="6" fill="#fff6ec"/><circle cx="148" cy="54" r="8" fill="#fff6ec"/>`,
+  schal:  `<path d="M70 118Q100 135 130 118L132 130Q100 148 68 130Z" fill="#2fa58c"/>
+           <path d="M116 132l8 30 15-4-9-31z" fill="#238672"/><path d="M78 124l1 13M92 129v13M108 129l-1 13" stroke="#bff0e2" stroke-width="3"/>`,
+  schleife: `<g fill="#ff7fa8" stroke="#c94774" stroke-width="1.5"><path d="M122 62l-20-11q-6 11 0 22z"/><path d="M122 62l20-11q6 11 0 22z"/><circle cx="122" cy="62" r="6"/></g>`
+};
+
+function truthahn(extra){
+  const auge = x => `<g class="auge"><ellipse cx="${x}" cy="86" rx="10" ry="11.5" fill="#fff"/>
+    <circle cx="${x}" cy="87" r="8.5" fill="url(#auge)"/><circle cx="${x+3}" cy="83" r="3.2" fill="#fff"/><circle cx="${x-3}" cy="91" r="1.6" fill="#fff"/></g>
+    <path d="M${x-9} 73q9-6 18 0" fill="none" stroke="#5a2f1c" stroke-width="2" stroke-linecap="round"/>`;
+  const fluegel = `<path d="M62 122C34 124 28 156 44 172C47 166 51 167 53 174C58 168 62 169 65 175C76 162 80 138 62 122Z" fill="url(#braun)" stroke="#4a2312"/>
+    <path d="M42 146q12 8 28 0M44 158q10 7 23 0" fill="none" stroke="#f0b27a" stroke-width="2" stroke-linecap="round"/>`;
+  const fuss = x => `<path d="M${x} 178v15m-11 4l11-5 11 5M${x} 193v7" fill="none" stroke="#f29a2e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<svg viewBox="-10 -5 220 215" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="100" cy="201" rx="55" ry="6" fill="#000" opacity=".3"/>
+    <g class="schwanz">
+      ${faecher([-99,-77,-55,-33,-11,11,33,55,77,99], 122, 30, "rot", "#ffd45c")}
+      ${faecher([-88,-66,-44,-22,0,22,44,66,88], 102, 28, "gelb", "#fff0c2")}
+      ${faecher([-80,-57,-34,-11,11,34,57,80], 80, 26, "braun", "#f7b05b")}
+    </g>
+    ${fuss(82)}${fuss(118)}
+    <ellipse cx="100" cy="146" rx="46" ry="41" fill="url(#bauch)"/>
+    <ellipse cx="100" cy="154" rx="29" ry="28" fill="url(#brust)"/>
+    <path d="M82 144q6 7 12 0q6 7 12 0q6 7 12 0M88 157q6 7 12 0q6 7 12 0M94 170q6 7 12 0" fill="none" stroke="#b9844f" stroke-width="1.8" stroke-linecap="round"/>
+    ${fluegel}<g transform="matrix(-1 0 0 1 200 0)">${fluegel}</g>
+    <circle cx="100" cy="90" r="36" fill="url(#kopf)"/>
+    <path d="M94 56q-4-11 3-14q1 8 5 11q1-10 9-9q-7 5-7 13" fill="#a8603c"/>
+    ${auge(85)}${auge(115)}
+    <ellipse cx="72" cy="101" rx="8" ry="5" fill="#ff7d97" opacity=".65"/><ellipse cx="128" cy="101" rx="8" ry="5" fill="#ff7d97" opacity=".65"/>
+    <path d="M90 97q10-7 20 0q-4 10-10 14q-6-4-10-14z" fill="#ffc23d" stroke="#d98a14"/>
+    <path d="M94 104q6 3 12 0" fill="none" stroke="#c97a10" stroke-width="1.5"/>
+    <path d="M106 96c9 3 7 11 10 18c5 10-4 16-9 9c-4-7 2-12-1-27z" fill="#e83f5b"/>
+    <circle cx="111" cy="117" r="2" fill="#ff9aac"/>
+    ${EXTRA[extra] || ""}
+  </svg>`;
+}
+// [links %, oben %, Verzögerung s, Accessoire]
+for (const [l, t, d, extra] of [[2,4,0,"muetze"],[80,22,1,"schal"],[7,42,.5,"schleife"],[83,55,1.7,"muetze"],[3,77,1.2,"schal"],[75,81,.3,"schleife"]]) {
   const p = document.createElement("div");
-  p.className = "puter"; p.innerHTML = PUTER;
-  p.style.cssText = `left:${l}%;top:${t}%;animation-delay:-${d}s`;
+  p.className = "puter"; p.innerHTML = truthahn(extra);
+  p.style.cssText = `left:${l}%;top:${t}%;animation-delay:-${d}s;--d:-${d}s`;
   document.body.appendChild(p);
 }
 

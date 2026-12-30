@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uhr-Test</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;
+       background:#10141c;color:#e8edf5;font-family:system-ui,sans-serif}
+  #zeit{font-size:clamp(3rem,16vw,10rem);font-weight:700;font-variant-numeric:tabular-nums}
+  #datum{font-size:1.3rem;opacity:.7}
+</style>
+</head>
+<body>
+  <div id="zeit">--:--:--</div>
+  <div id="datum"></div>
+  <p>Testseite läuft ✅</p>
+  <script>
+    function tick(){
+      const jetzt = new Date();
+      document.getElementById("zeit").textContent = jetzt.toLocaleTimeString("de-DE");
+      document.getElementById("datum").textContent = jetzt.toLocaleDateString("de-DE",
+        {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+    }
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>

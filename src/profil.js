@@ -50,6 +50,7 @@ export function pruefeProfil(p, erlaubt){
     if (!["https:", "http:", "mailto:"].includes(url.protocol)) throw new Error(`Die Adresse von „${name || "Link"}“ muss mit https:// beginnen.`);
     if (url.protocol === "mailto:" ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(url.pathname) : !/[^.]\.[^.]/.test(url.hostname))
       throw new Error(`Die Adresse von „${name || "Link"}“ ist unvollständig. Kopiere den ganzen Link, zum Beispiel https://www.tiktok.com/@name.`);
+    url.username = url.password = "";        // https://youtube.com@boese.de sieht sonst aus wie YouTube
     if (url.href.length > 1000) throw new Error(`Die Adresse von „${name || "Link"}“ ist zu lang.`);
     if (!name) throw new Error("Jeder Link braucht einen Namen.");
     return { name, url: url.href, icon: ICONS.includes(l.icon) ? l.icon : "link" };

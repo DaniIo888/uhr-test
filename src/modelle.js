@@ -4,6 +4,7 @@
 export const MODELL_GROESSE = 400 * 1024;                  // Zeichen im gespeicherten Text
 const ELEMENTE = 1500, TEXTUREN = 8, PIXEL = 512, GRUPPEN = 32, ZAHL = 2000, UV = 4096;
 const SEITEN = ["north", "south", "east", "west", "up", "down"], PNG = "data:image/png;base64,";
+const TEILE = ["IHDR", "PLTE", "tRNS", "IDAT", "IEND"];
 const KAPUTT = "Das Modell ist kaputt oder hat ein falsches Format.";
 const stopp = (text = KAPUTT) => { throw new Error(text); };
 
@@ -30,7 +31,16 @@ function textur(t){
   if (Math.ceil(bild.length / 3) * 4 !== daten.length ||
       !bild.startsWith("\x89PNG\r\n\x1a\n\0\0\0\rIHDR") || !wert(16) || !wert(20)) stopp("Eine Textur im Modell ist kaputt.");
   if (wert(16) > PIXEL || wert(20) > PIXEL) stopp(`Eine Textur ist zu groß. Erlaubt sind höchstens ${PIXEL} × ${PIXEL} Pixel.`);
-  const neu = { source: quelle };
+  // Nur was das Bild ausmacht. Textfelder (Namen, Pfade, Orte) und angehängte Dateien fallen weg
+  let nur = bild.slice(0, 8);
+  for (let i = 8, art = ""; art !== "IEND";){
+    const ende = i + 12 + wert(i);
+    if (!(ende <= bild.length)) stopp("Eine Textur im Modell ist kaputt.");
+    art = bild.slice(i + 4, i + 8);
+    if (TEILE.includes(art)) nur += bild.slice(i, ende);
+    i = ende;
+  }
+  const neu = { source: PNG + btoa(nur) };
   if (t.uv_width) neu.uv_width = breite(t.uv_width);
   if (t.uv_height) neu.uv_height = breite(t.uv_height);
   return neu;

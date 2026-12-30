@@ -9,6 +9,8 @@ Alle Bilder in diesem Ordner sind aus „Pixel Perfection“, keine Dateien von 
 
 Nicht von Mojang oder Microsoft gemacht oder geprüft.
 
+Im Mineclonia-Ordner `mcl_core` steht noch der alte Satz, die Texturen seien aus „Faithful 1.11“. Er stand 2019 schon wortgleich im Vorgänger MineClone 2, dessen Hauptseite „Pixel Perfection“ nennt. Erde, Sand, Sandstein und Lava sind Pixel für Pixel gleich mit https://github.com/Athemis/PixelPerfectionCE.
+
 ## Was geändert wurde
 
 - `bloecke.png`: 46 Bilder mit 16x16 Pixeln in einem Bild, acht nebeneinander. Die Reihenfolge steht in `BLOECKE` in `welt.js`.

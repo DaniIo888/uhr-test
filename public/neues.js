@@ -1,8 +1,9 @@
 // Neuigkeiten auf der Startseite. Bei jeder neuen Funktion oben einen Eintrag ergänzen (siehe CLAUDE.md).
 // icon: ein Name aus icons.js, ort: wohin ein Klick führt (darf fehlen)
 export const NEUES = [
-  { datum: "2026-12-30", icon: "landschaft", titel: "Link-Seiten als Blockwelt", text: "Deine Seite sieht jetzt aus wie diese hier: oben Himmel, unten Blöcke zum Abbauen.", ort: "/danilo888" },
+  { datum: "2026-12-30", icon: "landschaft", titel: "Deine Seite als Blockwelt", text: "Sie sieht jetzt aus wie diese hier: oben Himmel, unten Blöcke zum Abbauen.", ort: "/danilo888" },
   { datum: "2026-12-30", icon: "web", titel: "Fünf Welten", text: "Wiese, Wüste, Schnee, Nether und das Ende. Such dir aus, wo deine Seite steht.", ort: "#worlds" },
+  { datum: "2026-12-30", icon: "link", titel: "Himmel und Knöpfe", text: "Morgen, Tag, Abend, Nacht oder deine eigene Farbe. Und deine Links aus Stein, aus Holz oder bunt.", ort: "#builder" },
   { datum: "2026-12-30", icon: "wuerfel", titel: "Eigene 3D-Modelle", text: "Lade deine Modelle aus Blockbench hoch und stell sie auf deine Seite.", ort: "#models" },
   { datum: "2026-12-30", icon: "hacke", titel: "Neue Startseite", text: "Eine Blockwelt zum Graben, in der du vieles gleich ausprobieren kannst." },
   { datum: "2026-12-30", icon: "uhr", titel: "Uhr über dem Skin", text: "Hast du eine Uhr eingestellt, steht sie jetzt ganz oben auf deiner Seite.", ort: "#clocks" },

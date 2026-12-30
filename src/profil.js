@@ -3,7 +3,7 @@ export const NAME_REGEL = /^[a-z0-9_-]{3,20}$/;
 export const VERBOTENE_NAMEN = new Set(["api", "konto", "datenschutz", "impressum", "index", "admin", "login", "uhren",
   "modelle", "skin", "links", "profil", "seite", "static", "assets", "www", "test", "hilfe", "support", "danilo",
   "account", "privacy", "profile", "me", "register", "logout", "settings", "home", "about", "news", "help", "imprint", "terms",
-  "models", "model"]);
+  "models", "model", "bloecke", "schrift", "skinview3d"]);
 export const UHREN = ["wecker", "standuhr", "kaminuhr", "navy", "gold", "blush", "ocean", "roman", "nixie", "klapptafel", "vfd", "led", "wort"];
 const WELTEN = ["wiese", "wueste", "schnee", "nether", "ende"], HIMMEL = ["auto", "morgen", "tag", "abend", "nacht", "farbe"];
 const KNOEPFE = ["stein", "holz", "farbe"], GROESSEN = ["klein", "mittel", "gross"];
@@ -37,6 +37,7 @@ export function leseProfil(gespeichert, erlaubt){
 }
 
 export function pruefeProfil(p, erlaubt){
+  if (!p.welt) throw new Error("Die Seite wurde erneuert. Kopier dir, was du geändert hast, und lade sie dann neu.");      // kommt aus einem alten Tab
   const titel = text(p.titel, 40), mc = text(p.mc, 16), cape = text(p.cape, 140), uhr = text(p.uhr, 20);
   if (!titel) throw new Error("Gib bitte einen Anzeigenamen ein.");
   if (mc && !/^[A-Za-z0-9_]{1,16}$/.test(mc)) throw new Error("Der Minecraft-Name ist ungültig.");

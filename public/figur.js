@@ -119,7 +119,7 @@ export function zeigeCapes(ziel, daten, gewaehlt, beiWahl){
     offen.push([canvas, c.id]);
     ziel.append(knopf(c.id, canvas, c.quelle, c.aktuell ? "gerade an" : "früher"));
   }
-  if (!capes.length && !daten.fehlt?.length) ziel.append(hinweis("Für diesen Account wurde kein Cape gefunden."));
+  if (!capes.length && !daten.fehlt?.length) ziel.append(hinweis("Zu diesem Minecraft-Namen wurde kein Cape gefunden."));
   if (daten.fehlt?.length) ziel.append(hinweis("Gerade nicht erreichbar: " + daten.fehlt.join(" und ") + "."));
   (async () => {                          // nacheinander, damit die Cape-Dienste nicht bremsen
     for (const [canvas, id] of offen) try { vorschau(canvas, await ladeBild(capeBild(id))); }

@@ -115,7 +115,7 @@ function ausweg(text, ziel, klasse = ""){
 async function keineSeite(unbekannt){
   const gueltig = /^[a-z0-9_-]{3,20}$/.test(name);
   const frei = unbekannt && gueltig && await fetch("/api/available/" + name).then(a => a.json()).then(d => d.frei !== false).catch(() => true);
-  titel(unbekannt ? "Diese Seite gibt es noch nicht" : "Die Seite lädt gerade nicht");
+  titel(frei ? "Diese Seite gibt es noch nicht" : unbekannt ? "Diese Seite gibt es nicht" : "Die Seite lädt gerade nicht");
   $("kurztext").textContent = !unbekannt ? "Versuch es in einer Minute noch einmal." : frei ? `${location.host}/${name} ist noch frei. Willst du sie haben?` : "Vielleicht ist die Adresse falsch geschrieben.";
   $("kurztext").hidden = $("auswege").hidden = false;
   $("auswege").append(!unbekannt ? ausweg("Noch einmal laden", location.href, "gold") : frei ? ausweg("Diese Adresse nehmen", "/account#name=" + name, "gold") : ausweg("Eigene Seite erstellen", "/account#new", "gold"),

@@ -241,10 +241,13 @@ async function seite(request, env, url){
   catch (e){ console.error(e); gestoert = true; }          // die Seite selbst geht auch ohne Datenbank
   const html = await env.ASSETS.fetch(new Request(url.origin + "/profile", { headers: request.headers }));
   if (html.status === 304) return html;
-  const titel = konto ? JSON.parse(konto.profil).titel : danilo ? "Danilo888" : gestoert ? "Seite lädt gerade nicht" : "Seite nicht gefunden";
+  const profil = konto && JSON.parse(konto.profil), bio = profil?.bio;
+  const titel = profil ? profil.titel : danilo ? "Danilo888" : gestoert ? "Seite lädt gerade nicht" : "Seite nicht gefunden";
   const kopf = new Headers(html.headers);
   kopf.set("cache-control", "no-cache"); kopf.delete("etag");
   return new HTMLRewriter().on("title", { element: e => { e.setInnerContent(titel); } })
+    .on("meta[property='og:title']", { element: e => { e.setAttribute("content", titel); } })          // Vorschau, wenn jemand den Link verschickt
+    .on("meta[name='description'],meta[property='og:description']", { element: e => { if (bio) e.setAttribute("content", bio); } })
     .transform(new Response(html.body, { status: konto || danilo ? 200 : gestoert ? 503 : 404, headers: kopf }));
 }
 

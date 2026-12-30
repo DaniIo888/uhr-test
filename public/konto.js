@@ -336,7 +336,10 @@ beimSenden("loeschForm", "loeschMeldung", async () => {
 });
 
 async function start(){
-  try { konto = await api("me"); }
+  try {
+    konto = await api("me");
+    if (!konto.eigeneModelle) throw new Error("Lade die Seite bitte neu.");      // Seite und Server passen gerade nicht zusammen
+  }
   catch (e){
     $("laden").hidden = e.status === 401; $("laden").textContent = e.message;
     $("zugang").hidden = e.status !== 401; return;

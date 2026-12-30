@@ -249,7 +249,7 @@ function pruefeWunsch(){
     const a = await fetch("/api/available/" + name, { signal: AbortSignal.timeout(10000) }).catch(() => null), d = a?.ok ? await a.json().catch(() => null) : null;
     if ($("wunsch").value.trim().toLowerCase() !== name) return;
     if (!d) return wunschAntwort("");
-    wunschAntwort(d.frei ? `${location.host}/${name} ist noch frei.` : "Dieser Name ist leider schon vergeben.", d.frei ? "gut" : "schlecht");
+    wunschAntwort(d.frei ? `${location.host}/${name} ist noch frei.` : "Dieser Name ist leider nicht frei.", d.frei ? "gut" : "schlecht");
   }, 350);
 }
 $("wunsch").oninput = pruefeWunsch;

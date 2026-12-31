@@ -1,11 +1,13 @@
 // Server der Seite: Konten, Profile und die Seiten unter test.danilo888.de/<name>.
 // Die Startseite selbst (public/index.html) kommt ohne diesen Server aus.
-import { pruefeProfil, NEUES_PROFIL, NAME_REGEL, VERBOTENE_NAMEN } from "./profil.js";
+import { pruefeProfil, leseProfil, erlaubteModelle, text, NEUES_PROFIL, NAME_REGEL, VERBOTENE_NAMEN, DANILOS_SEITEN } from "./profil.js";
+import { pruefeModell, MODELL_GROESSE } from "./modelle.js";
 import { spieler, capes, bild } from "./minecraft.js";
 
 const DANILO = "danilo888";                  // Danilos Seite gibt es auch ohne Konto, siehe seite.js
 const SITZUNG_TAGE = 30;
 const COOKIE = "__Host-sitzung";
+const MODELLE_JE_KONTO = 6, MODELLE_ALLE = 300e6;      // Bytes für alle Modelle zusammen, die Datenbank fasst 500 MB
 
 class Fehler extends Error { constructor(status, text){ super(text); this.status = status; } }
 const json = (daten, status = 200, kopf = {}) =>
@@ -14,7 +16,7 @@ const json = (daten, status = 200, kopf = {}) =>
 // ---------- Hilfen ----------
 const hex = puffer => [...new Uint8Array(puffer)].map(b => b.toString(16).padStart(2, "0")).join("");
 const sha256 = async text => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
-const zufall = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+const zufall = (bytes = 32) => hex(crypto.getRandomValues(new Uint8Array(bytes)));
 function gleich(a, b){
   const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
   return x.length === y.length && crypto.subtle.timingSafeEqual(x, y);
@@ -29,16 +31,20 @@ function netz(ip){
 async function bremse(limit, request, art){
   if (!(await limit.limit({ key: art + ":" + netz(request.headers.get("cf-connecting-ip") || "lokal") })).success) throw new Fehler(429, "Zu viele Versuche. Warte bitte eine Minute.");
 }
-async function koerper(request){
+async function koerper(request, grenze = 40000, zuViel = "Zu viele Daten."){
   if (!(request.headers.get("content-type") || "").startsWith("application/json")) throw new Fehler(415, "Falsches Format.");
   const lesen = new TextDecoder();
   let text = "", groesse = 0;
   for await (const teil of request.body ?? []){       // hört auf, sobald es zu viel wird
-    if ((groesse += teil.byteLength) > 40000) throw new Fehler(413, "Zu viele Daten.");
+    if ((groesse += teil.byteLength) > grenze) throw new Fehler(413, zuViel);
     text += lesen.decode(teil, { stream: true });
   }
   try { const d = JSON.parse(text); if (d && typeof d === "object") return d; } catch {}
   throw new Fehler(400, "Falsches Format.");
+}
+function pruefe(tun){
+  try { return tun(); }
+  catch (e){ throw new Fehler(400, e instanceof TypeError ? "Falsches Format." : e.message); }
 }
 function email(wert){
   const e = (typeof wert === "string" ? wert : "").trim().toLowerCase();
@@ -74,7 +80,9 @@ async function ich(env, request){
   if (!konto) throw new Fehler(401, "Bitte melde dich an.");
   return konto;
 }
-const eigenes = k => ({ name: k.name, email: k.email, profil: JSON.parse(k.profil) });
+const eigeneModelle = async (env, konto) =>
+  (await env.DB.prepare("SELECT id, name FROM modelle WHERE konto_id = ? ORDER BY erstellt, id").bind(konto.id).all()).results;
+const erlaubt = (konto, modelle) => erlaubteModelle(konto.name, modelle.map(m => m.id));
 const passt = async (konto, key) => gleich(await sha256(konto.salz + key), konto.pruefwert);
 
 // ---------- API ----------
@@ -86,8 +94,8 @@ const API = {
     if (!NAME_REGEL.test(name)) throw new Fehler(400, "Der Name braucht 3 bis 20 Zeichen: a-z, 0-9, _ oder -.");
     if (VERBOTENE_NAMEN.has(name)) throw new Fehler(409, "Dieser Name ist nicht verfügbar.");
     const reserviert = await env.DB.prepare("SELECT code_hash FROM reserviert WHERE name = ?").bind(name).first();
-    // Danilos Name ist immer geschützt, auch wenn die Reservierung einmal fehlen sollte
-    if ((reserviert || name === DANILO) &&
+    // Danilos Namen sind immer geschützt, auch wenn die Reservierung einmal fehlen sollte
+    if ((reserviert || DANILOS_SEITEN.includes(name)) &&
         !(reserviert && typeof d.code === "string" && gleich(await sha256(d.code), reserviert.code_hash))) throw new Fehler(409, "Dieser Name ist reserviert.");
     const id = crypto.randomUUID(), salz = zufall();
     try {
@@ -112,18 +120,38 @@ const API = {
     if (t) await env.DB.prepare("DELETE FROM sitzungen WHERE token_hash = ?").bind(await sha256(t)).run();
     return json({}, 200, { "set-cookie": cookie("", 0) });
   },
-  async "GET me"(env, request){ return json(eigenes(await ich(env, request))); },
+  async "GET me"(env, request){
+    const konto = await ich(env, request), modelle = await eigeneModelle(env, konto);
+    return json({ name: konto.name, email: konto.email, profil: leseProfil(konto.profil, erlaubt(konto, modelle)),
+      eigeneModelle: modelle, danilosModelle: DANILOS_SEITEN.includes(konto.name) });
+  },
   async "PUT me"(env, request){
     const konto = await ich(env, request);
     await bremse(env.BREMSE_ABFRAGE, request, "speichern");
     const d = await koerper(request);
     // In einem alten Tab kann noch die Seite eines anderen Kontos offen sein
     if (d.name !== konto.name) throw new Fehler(409, "Du bist inzwischen mit einem anderen Konto angemeldet. Lade die Seite neu.");
-    let profil;
-    try { profil = pruefeProfil(d); }
-    catch (e){ throw new Fehler(400, e instanceof TypeError ? "Falsches Format." : e.message); }
-    await env.DB.prepare("UPDATE konten SET profil = ? WHERE id = ?").bind(JSON.stringify(profil), konto.id).run();
+    const erlaubte = erlaubt(konto, await eigeneModelle(env, konto)), profil = pruefe(() => pruefeProfil(d, erlaubte));
+    await env.DB.batch([
+      env.DB.prepare("UPDATE konten SET profil = ? WHERE id = ?").bind(JSON.stringify(profil), konto.id),
+      // der Name bleibt so auch, wenn das Modell gerade nicht auf der Seite steht
+      ...profil.modelle.filter(m => m.name).map(m => env.DB.prepare("UPDATE modelle SET name = ? WHERE id = ? AND konto_id = ?").bind(m.name, m.id, konto.id))
+    ]);
     return json({ name: konto.name, profil });
+  },
+  async "POST models"(env, request){
+    await bremse(env.BREMSE_KONTO, request, "hochladen");
+    const konto = await ich(env, request);
+    const d = await koerper(request, MODELL_GROESSE + 2000, `Das Modell ist zu groß. Erlaubt sind höchstens ${MODELL_GROESSE / 1024} KB.`);
+    const daten = pruefe(() => pruefeModell(d.modell)), name = text(d.name, 40) || "Modell", id = zufall(16);
+    // Prüfen und speichern in einem Befehl, damit gleichzeitige Anfragen die Grenzen nicht umgehen
+    const { meta } = await env.DB.prepare(`INSERT INTO modelle (id, konto_id, name, groesse, erstellt, daten) SELECT ?1, ?2, ?3, ?4, ?5, ?6
+      WHERE (SELECT COUNT(*) FROM modelle WHERE konto_id = ?2) < ?7 AND (SELECT COALESCE(SUM(groesse), 0) FROM modelle) + ?4 <= ?8`)
+      .bind(id, konto.id, name, daten.length, Date.now(), daten, MODELLE_JE_KONTO, MODELLE_ALLE).run();
+    if (!meta.changes) throw (await eigeneModelle(env, konto)).length < MODELLE_JE_KONTO
+      ? new Fehler(507, "Gerade ist kein Platz für neue Modelle. Versuch es später noch einmal.")
+      : new Fehler(409, `Du hast schon ${MODELLE_JE_KONTO} eigene Modelle. Lösche zuerst eins davon.`);
+    return json({ id, name }, 201);
   },
   async "POST password"(env, request){
     await bremse(env.BREMSE_KONTO, request, "login");
@@ -140,20 +168,39 @@ const API = {
     await bremse(env.BREMSE_KONTO, request, "login");
     const konto = await ich(env, request), d = await koerper(request);
     if (!(await passt(konto, schluessel(d.schluessel)))) throw new Fehler(403, "Das Passwort stimmt nicht.");
-    await env.DB.batch([
+    const [modelle] = await env.DB.batch([
+      env.DB.prepare("DELETE FROM modelle WHERE konto_id = ? RETURNING id").bind(konto.id),
       env.DB.prepare("DELETE FROM sitzungen WHERE konto_id = ?").bind(konto.id),
       env.DB.prepare("DELETE FROM konten WHERE id = ?").bind(konto.id)
     ]);
+    await vergiss(request, modelle.results);
     return json({}, 200, { "set-cookie": cookie("", 0) });
   }
 };
 
+// ---------- Modelle ----------
+async function modell(env, id){
+  const m = /^[0-9a-f]{32}$/.test(id) && await env.DB.prepare("SELECT daten FROM modelle WHERE id = ?").bind(id).first();
+  return m && new Response(m.daten, { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff" } });
+}
+async function loescheModell(env, request, id){
+  await bremse(env.BREMSE_ABFRAGE, request, "loeschen");
+  const konto = await ich(env, request);
+  const { results } = await env.DB.prepare("DELETE FROM modelle WHERE id = ? AND konto_id = ? RETURNING id").bind(id, konto.id).all();
+  if (!results.length) throw new Fehler(404, "Dieses Modell gibt es nicht mehr.");
+  await vergiss(request, results);
+  return json({});
+}
+// Gelöschte Modelle auch aus dem Zwischenspeicher nehmen. Das wirkt nur im selben Rechenzentrum, sonst sind sie nach einem Tag weg.
+const vergiss = (request, modelle) => Promise.all(modelle.map(m => caches.default.delete(new URL("/api/model/" + m.id, request.url).href)));
+
 // Ist dieser Name noch zu haben? Für das Namensfeld auf der Startseite
 async function frei(env, name){
-  if (!NAME_REGEL.test(name) || VERBOTENE_NAMEN.has(name) || name === DANILO) return false;
+  if (!NAME_REGEL.test(name) || VERBOTENE_NAMEN.has(name) || DANILOS_SEITEN.includes(name)) return false;
   return !(await env.DB.prepare("SELECT 1 FROM konten WHERE name = ?1 UNION ALL SELECT 1 FROM reserviert WHERE name = ?1").bind(name).first());
 }
-const suche = (env, name) => env.DB.prepare("SELECT name, profil FROM konten WHERE name = ?").bind(name).first();
+const suche = (env, name) => env.DB.prepare(
+  "SELECT name, profil, (SELECT group_concat(id) FROM modelle WHERE konto_id = konten.id) AS modelle FROM konten WHERE name = ?").bind(name).first();
 
 async function api(request, env, ctx, url){
   const weg = url.pathname.slice(5), methode = request.method;
@@ -161,23 +208,24 @@ async function api(request, env, ctx, url){
   if (methode !== "GET" && request.headers.get("origin") !== url.origin) throw new Fehler(403, "Nicht erlaubt.");
   const fertig = API[methode + " " + weg];
   if (fertig) return fertig(env, request);
+  if (methode === "DELETE" && weg.startsWith("models/")) return loescheModell(env, request, weg.slice(7));
   if (methode !== "GET") throw new Fehler(404, "Gibt es nicht.");
-  const [, art, rest] = weg.match(/^(profile|available|player|capes|image)\/(.+)$/) || [];
+  const [, art, rest] = weg.match(/^(profile|available|player|capes|image|model)\/(.+)$/) || [];
   if (art === "profile"){
     const name = rest.toLowerCase(), konto = NAME_REGEL.test(name) && await suche(env, name);
     if (!konto) throw new Fehler(404, "Diese Seite gibt es nicht.");
-    return json({ name: konto.name, profil: JSON.parse(konto.profil) });
+    return json({ name: konto.name, profil: leseProfil(konto.profil, erlaubteModelle(konto.name, konto.modelle?.split(",") ?? [])) });
   }
   if (art === "available"){
     await bremse(env.BREMSE_ABFRAGE, request, art);
     return json({ frei: await frei(env, rest.toLowerCase()) });
   }
-  const quelle = { player: spieler, capes, image: bild }[art];
+  const quelle = { player: spieler, capes, image: bild, model: id => modell(env, id) }[art];
   if (quelle){
     const merker = url.origin + (art === "player" ? url.pathname.toLowerCase() : url.pathname);
     const fund = await caches.default.match(merker);
     if (fund) return fund;
-    await bremse(art === "image" ? env.BREMSE_BILD : env.BREMSE_ABFRAGE, request, art);
+    await bremse(art === "image" || art === "model" ? env.BREMSE_BILD : env.BREMSE_ABFRAGE, request, art);
     const antwort = await quelle(rest);
     if (!antwort) throw new Fehler(404, "Nicht gefunden.");
     if (antwort.ok) ctx.waitUntil(caches.default.put(merker, antwort.clone()));
@@ -197,10 +245,13 @@ async function seite(request, env, url){
   catch (e){ console.error(e); gestoert = true; }          // die Seite selbst geht auch ohne Datenbank
   const html = await env.ASSETS.fetch(new Request(url.origin + "/profile", { headers: request.headers }));
   if (html.status === 304) return html;
-  const titel = konto ? JSON.parse(konto.profil).titel : danilo ? "Danilo888" : gestoert ? "Seite lädt gerade nicht" : "Seite nicht gefunden";
+  const profil = konto && JSON.parse(konto.profil), bio = profil?.bio;
+  const titel = profil ? profil.titel : danilo ? "Danilo888" : gestoert ? "Seite lädt gerade nicht" : "Seite nicht gefunden";
   const kopf = new Headers(html.headers);
   kopf.set("cache-control", "no-cache"); kopf.delete("etag");
   return new HTMLRewriter().on("title", { element: e => { e.setInnerContent(titel); } })
+    .on("meta[property='og:title']", { element: e => { e.setAttribute("content", titel); } })          // Vorschau, wenn jemand den Link verschickt
+    .on("meta[name='description'],meta[property='og:description']", { element: e => { if (bio) e.setAttribute("content", bio); } })
     .transform(new Response(html.body, { status: konto || danilo ? 200 : gestoert ? 503 : 404, headers: kopf }));
 }
 

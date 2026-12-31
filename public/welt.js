@@ -1,22 +1,18 @@
-// Blockwelt hinter der Startseite: oben Himmel, darunter Gras, Erde, Stein und Tiefenstein.
-// Alles wird klein gezeichnet und dann vergrößert, deshalb sieht es nach Pixeln aus. Die Muster sind selbst erzeugt.
+// Blockwelt hinter den Seiten: oben Himmel, darunter Blöcke. Woher die Texturen kommen, steht in bloecke/QUELLE.md.
+// Alles wird klein gezeichnet und dann vergrößert, deshalb sieht man die einzelnen Pixel.
 const B = 16;                                        // ein Block ist 16 kleine Pixel breit
-const FARBEN = {                                     // hell, normal, normal, dunkel
-  gras:   ["#7fbf5a", "#6bab49", "#62a042", "#4f8736"],
-  erde:   ["#8a6244", "#7a5439", "#704c33", "#5c3d29"],
-  stein:  ["#858b99", "#747a88", "#6c717f", "#585d6a"],
-  tiefe:  ["#4d5268", "#424658", "#3b3f50", "#2e3140"],
-  grund:  ["#3a3e4d", "#262933", "#1c1e26", "#101116"]
+// Reihenfolge wie im Bild bloecke.png (acht nebeneinander). Die Farbe wird gemalt, solange das Bild fehlt.
+const BLOECKE = {
+  gras: "#747d4a", erde: "#6d5446", stein: "#837b76", tiefe: "#464444", grund: "#5c4e43", kies: "#706a64", sand: "#ddab7f", sandstein: "#c49576",
+  schneegras: "#a29a97", schnee: "#dde6eb", eis: "#92c6e4", netherrack: "#823327", seelensand: "#5b4633", schwarzstein: "#1e1d20", basalt: "#4b4440", glowstone: "#cb9a61",
+  endstein: "#ddd682", purpur: "#a170af", obsidian: "#0d0a1a", fackel: "#504238", kohle: "#6d6663", kupfer: "#826e67", eisen: "#867b75", gold: "#857768",
+  redstone: "#815c59", lapis: "#70727d", smaragd: "#747a68", diamant: "#7a7d7f", quarz: "#854036", nethergold: "#8e472a", "t-kohle": "#3f3c3b", "t-kupfer": "#534743",
+  "t-eisen": "#585350", "t-gold": "#574e41", "t-redstone": "#5a3d3c", "t-lapis": "#3f4b5b", "t-smaragd": "#405248", "t-diamant": "#4b5d65", lava: "#b32d11"      // danach sieben weitere Bilder für die Lava
 };
-// Name: [helle Farbe, dunkle Farbe, Schichten, Häufigkeit, Punkte]
-const ERZE = {
-  kohle:   ["#3a3d47", "#1d1f26", ["stein"], .05, 2],
-  eisen:   ["#f0cdb0", "#c4956f", ["stein"], .035, 3],
-  gold:    ["#ffe27a", "#d99e2b", ["stein", "tiefe"], .022, 4],
-  lapis:   ["#6f92ff", "#2c4fc4", ["tiefe"], .03, 4],
-  rubin:   ["#ff7d86", "#c2283d", ["tiefe"], .03, 4],
-  diamant: ["#b5fff4", "#3fcdc4", ["tiefe"], .028, 8]
-};
+const NR = Object.fromEntries(Object.keys(BLOECKE).map((name, i) => [name, i]));
+const KIPPBAR = new Set(["erde", "stein", "kies", "schnee", "netherrack", "seelensand", "schwarzstein", "endstein"]);      // dürfen auch auf dem Kopf stehen
+const FEST = new Set(["purpur", "sand", "sandstein"]);                 // werden gar nicht gespiegelt
+const PUNKTE = { kohle: 2, kupfer: 2, eisen: 3, quarz: 3, nethergold: 3, glowstone: 3, obsidian: 3, lapis: 4, redstone: 4, purpur: 4, gold: 5, diamant: 8, smaragd: 10 };      // alles andere 1
 const FEUERWERK = ["#ffd66b", "#ff7d86", "#7fe3ff", "#b79bff", "#8be0a4", "#ffffff"];
 
 // Immer dieselbe Zufallszahl (0 bis 1) für dieselbe Stelle, damit die Welt beim Neuzeichnen gleich bleibt
@@ -25,45 +21,120 @@ function streu(x, y, z = 0){
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
-
-const kacheln = new Map();
-function kachel(schicht, erz, art){
-  const name = schicht + erz + art;
-  if (kacheln.has(name)) return kacheln.get(name);
-  const bild = document.createElement("canvas"), c = bild.getContext("2d");
-  bild.width = bild.height = B;
-  const punkt = (x, y, farbe) => { c.fillStyle = farbe; c.fillRect(x, y, 1, 1); };
-  const muster = schicht.length * 7 + art;
-  for (let y = 0; y < B; y++) for (let x = 0; x < B; x++){
-    const oben = schicht === "gras" && y < 4 + streu(x >> 1, art, 9) * 4;
-    const f = FARBEN[schicht === "gras" && !oben ? "erde" : schicht];
-    const w = streu(x >> 1, y >> 1, muster) * .65 + streu(x, y, muster + 50) * .35;
-    let ton = w > .68 ? 0 : w > .46 ? 1 : w > .3 ? 2 : 3;
-    if (y === 0 || x === 0) ton = Math.max(0, ton - 1);              // Kanten, damit man einzelne Blöcke erkennt
-    if (y === B - 1 || x === B - 1) ton = Math.min(3, ton + 1);
-    punkt(x, y, f[ton]);
-  }
-  if (erz) for (let i = 0; i < 5; i++){
-    const x = 2 + Math.floor(streu(i, art, 70) * 10), y = 2 + Math.floor(streu(i, art, 80) * 10), [hell, dunkel] = ERZE[erz];
-    for (const [a, b, d] of [[0,0,0],[1,0,0],[0,1,0],[1,1,1],[2,1,1],[1,2,1]]) punkt(x + a, y + b, d ? dunkel : hell);
-  }
-  kacheln.set(name, bild);
-  return bild;
+// Dasselbe mit weichen Übergängen, für Hügel und Flecken
+function sanft(x, y, z){
+  const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b;
+  return (streu(a, b, z) * (1 - u) + streu(a + 1, b, z) * u) * (1 - v) + (streu(a, b + 1, z) * (1 - u) + streu(a + 1, b + 1, z) * u) * v;
 }
 
+// ---------- Was wo liegt. x, y: Block, t: Tiefe von 0 (oben) bis 1 (unten) ----------
+// Erze: [Name, von Tiefe, bis Tiefe, Häufigkeit]
+const OBERWELT = [["kohle", 0, .6, .2], ["kupfer", 0, .5, .12], ["eisen", .08, .8, .12], ["lapis", .4, 1, .08], ["gold", .45, 1, .08], ["redstone", .5, 1, .11], ["diamant", .6, 1, .1], ["smaragd", .15, 1, .03]];
+const NETHER = [["quarz", 0, 1, .24], ["nethergold", 0, 1, .14], ["glowstone", 0, 1, .11]];
+const ENDE = [["obsidian", 0, 1, .3], ["purpur", 0, 1, .2]];
+// Erze liegen in kleinen Adern: in jedem Feld aus 5x4 Blöcken höchstens eine
+function ader(x, y, t, erze){
+  const b = Math.floor(y / 4), a = Math.floor((x + b * 2) / 5);
+  const weit = Math.abs(x + b * 2 - a * 5 - 1 - Math.floor(streu(a, b, 11) * 3)) + Math.abs(y - b * 4 - 1 - Math.floor(streu(a, b, 12) * 2));
+  if (weit > 1 + (streu(a, b, 13) > .6) || (weit && streu(x, y, 14) < .35)) return "";
+  let w = streu(a, b, 15);
+  for (const [name, von, bis, anteil] of erze) if (t >= von && t <= bis){ if (w < anteil) return name; w -= anteil; }
+  return "";
+}
+// Kleine Hohlräume, unten steht Lava
+function lavasee(x, y, dichte){
+  const b = Math.floor(y / 7), a = Math.floor((x + b * 4) / 9);
+  if (streu(a, b, 40) > dichte) return "";
+  const dx = Math.abs(x + b * 4 - a * 9 - 4), dy = y - b * 7 - 1 - Math.floor(streu(a, b, 41) * 3), breit = 1 + Math.floor(streu(a, b, 42) * 3);
+  return (dy === 0 && dx <= breit) || (dy === -1 && dx < breit) ? "luft" : (dy === 1 && dx <= breit) || (dy === 2 && dx < breit) ? "lava" : "";
+}
+function gestein(x, y, t){
+  if (t + (streu(x, y, 1) - .5) * .12 > .55){ const erz = ader(x, y, t, OBERWELT); return ["tiefe", erz && "t-" + erz]; }
+  const fleck = sanft(x / 4, y / 3, 16);
+  return fleck > .8 ? ["kies"] : fleck < .18 ? ["erde"] : ["stein", ader(x, y, t, OBERWELT)];
+}
+// Jede Welt gibt für einen Block [Gestein, was darin steckt] zurück. Das Gestein ist auch die Rückwand, wenn dort gegraben ist.
+const BAUPLAN = {
+  wiese: (x, y, t) => y < 1 ? ["gras"] : y < 2.5 + 3 * sanft(x / 4, 0, 7) ? ["erde"] : gestein(x, y, t),
+  wueste: (x, y, t) => y < 2 + 3 * sanft(x / 4, 0, 7) ? ["sand"] : y < 5 + 4 * sanft(x / 5, 0, 8) || t + sanft(x / 4, 0, 8) * .06 < .33 ? ["sandstein"] : gestein(x, y, t),
+  schnee(x, y, t){
+    const teich = sanft(x / 3, 0, 9);
+    if (y < 2 && teich > .77) return ["eis"];
+    if (y < 2 && teich < .24) return ["schnee"];
+    if (y < 1) return ["schneegras"];
+    if (y < 2.5 + 3 * sanft(x / 4, 0, 7)) return ["erde"];
+    return sanft(x / 5, y / 2.5, 17) > .78 ? ["eis"] : gestein(x, y, t);
+  },
+  nether(x, y, t){
+    const see = y > 1 && lavasee(x, y, .25 + t * .4), fleck = sanft(x / 5, y / 4, 18);
+    const stoff = fleck > .77 ? "seelensand" : fleck < .22 ? "schwarzstein" : sanft(x / 6, y / 7, 19) + t * .2 > .82 ? "basalt" : "netherrack";
+    return [stoff, see || (stoff === "netherrack" ? ader(x, y, t, NETHER) : "")];
+  },
+  ende: (x, y, t) => ["endstein", y > 1 ? ader(x, y, t, ENDE) : ""]
+};
+const SCHATTEN = { wiese: [10, 10, 18], wueste: [14, 10, 14], schnee: [8, 12, 26], nether: [22, 4, 4], ende: [10, 5, 20] };      // Farbe der Dunkelheit
+const HINTEN = { gras: "erde", schneegras: "erde" };                    // Rückwand gleich unter der Oberfläche
+// So stark wird ein Block als Rückwand abgedunkelt: helle mehr, damit weiße Schrift überall gut lesbar ist
+const WAND = Object.fromEntries(Object.entries(BLOECKE).map(([name, f]) => [name, Math.max(.5, 1 - 30 / Math.max(...[1, 3, 5].map(i => parseInt(f.slice(i, i + 2), 16)))).toFixed(2)]));
+
+// Texturen laden. Klappt das nicht, bleiben die einfachen Farben.
+let texturen = null, pixel = null;
+const geladen = (async () => {
+  const bild = new Image(); bild.src = "/bloecke/bloecke.png"; await bild.decode();
+  const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  c.canvas.width = bild.width; c.canvas.height = bild.height; c.drawImage(bild, 0, 0);
+  pixel = c.getImageData(0, 0, bild.width, bild.height); texturen = bild;
+})().catch(e => console.warn(e));
+// Zufällige Farbe aus der Textur, für die Krümel beim Abbauen
+function kruemel(name){
+  if (!pixel) return BLOECKE[name];
+  const x = NR[name] % 8 * B + Math.floor(Math.random() * B), y = (NR[name] >> 3) * B + Math.floor(Math.random() * B);
+  return "rgb(" + pixel.data.slice((y * pixel.width + x) * 4, (y * pixel.width + x) * 4 + 3) + ")";
+}
+// Weicher Lichtschein (innen, Mitte, außen), einmal gemalt und dann nur noch kopiert
+function schein(...stufen){
+  const c = document.createElement("canvas").getContext("2d"); c.canvas.width = c.canvas.height = 128;
+  const v = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  stufen.forEach((s, i) => v.addColorStop([0, .4, 1][i], s));
+  c.fillStyle = v; c.fillRect(0, 0, 128, 128);
+  return c.canvas;
+}
+// Kanten, damit man auch in einer Fläche die einzelnen Blöcke erkennt
+const kanten = (() => {
+  const c = document.createElement("canvas").getContext("2d"); c.canvas.width = c.canvas.height = B;
+  c.fillStyle = "rgba(255,255,255,.07)"; c.fillRect(0, 0, B, 1); c.fillRect(0, 1, 1, B - 1);
+  c.fillStyle = "rgba(0,0,0,.13)"; c.fillRect(1, B - 1, B - 1, 1); c.fillRect(B - 1, 1, 1, B - 2);
+  return c.canvas;
+})();
+
+// Wo Sonne oder Mond stehen, wenn der Himmel fest gewählt ist: von links, von oben (0 bis 1)
+const SONNE = { morgen: [.58, .46], tag: [.6, .12], abend: [.91, .44], nacht: [.6, .12] };
 // Farben des Himmels nach der Uhrzeit des Besuchers
-export function himmelJetzt(){
+function himmelJetzt(){
   const t = new Date(), h = t.getHours() + t.getMinutes() / 60;
   return h < 6 || h >= 21 ? "nacht" : h < 8.5 ? "morgen" : h < 17 ? "tag" : "abend";
 }
 
-// boden: Element, an dessen Unterkante die Erde anfängt. hoehlen: Elemente, um die herum frei gegraben ist.
+// Welten zur Auswahl
+export const WELTEN = { wiese: "Wiese", wueste: "Wüste", schnee: "Schnee", nether: "Nether", ende: "Das Ende" };
+// Welcher Himmel gerade zu sehen ist. Nether und Ende haben ihren eigenen.
+export function himmelArt(welt, himmel){
+  if (himmel === "farbe") return "farbe";
+  if (welt === "nether" || welt === "ende") return welt;
+  return himmel === "auto" ? himmelJetzt() : himmel;
+}
+
+// boden: Element, an dessen Unterkante die Erde anfängt. hoehlen: Elemente, um die herum frei gegraben ist (beides Funktionen).
 // ziel(): Stelle auf dem Bildschirm, zu der die Punkte fliegen. beiPunkt() wird für jeden Punkt aufgerufen.
-export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
+export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wiese", himmel: himmelWahl = "auto" }){
   const fels = document.createElement("canvas"), f = fels.getContext("2d");      // nur die Blöcke, wird seltener neu gemalt
   const c = canvas.getContext("2d"), ruhig = matchMedia("(prefers-reduced-motion:reduce)");
+  const fertig = document.createElement("canvas"), g = fertig.getContext("2d");      // Blöcke mit Dunkelheit darüber
+  const licht = document.createElement("canvas"), l = licht.getContext("2d");     // nur die Dunkelheit, ein Pixel je Block, wird weich vergrößert
+  const feuer = schein("rgba(255,170,70,.42)", "rgba(255,130,40,.15)", "rgba(255,110,30,0)"), glut = schein("rgba(255,150,50,.13)", "rgba(255,110,30,.06)", "rgba(255,90,20,0)");
   const weg = new Set(), teilchen = [];
-  let S, BC, breite, hoehe, oben, spalten, reihen, luft = new Set(), fackeln = [], lage = 0, neu = true;
+  let S, BC, breite, hoehe, oben, spalten, reihen, luft = new Set(), texte = [], fackeln = [], feld = [], lava = [], lage = 0, von = 0, bis = 0;
+  let messen = false, neu = true, neuesLicht = true, schatten = null, dunkel = null, himmelVorher = "";       // neu: Blöcke neu malen, neuesLicht: nur die Helligkeit
   let maus = null, graebt = false, begann = false, letzterAbbau = 0, letztesBild = 0, vorher = 0;
   const schluessel = (x, y) => x + "," + y;
 
@@ -71,23 +142,27 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
     S = innerWidth <= 760 ? 2 : 3; BC = B * S;
     const seite = canvas.parentElement, hier = scrollY;
     breite = document.documentElement.clientWidth; hoehe = seite.offsetHeight;
-    oben = Math.round((boden.getBoundingClientRect().bottom + hier) / S) * S;
+    oben = Math.round((boden().getBoundingClientRect().bottom + hier) / S) * S;
     spalten = Math.ceil(breite / BC); reihen = Math.ceil((hoehe - oben) / BC);
     const w = Math.ceil(breite / S), h = Math.ceil(Math.min(innerHeight * 2, hoehe) / S);
     if (canvas.width !== w) canvas.width = w;                       // auch gleiche Werte würden das Bild kurz löschen
     if (canvas.height !== h) canvas.height = h;
     canvas.style.width = canvas.width * S + "px"; canvas.style.height = canvas.height * S + "px";
     luft = new Set(); fackeln = [];
+    // Texte, die direkt auf dem Himmel stehen: Sonne und Mond machen ihnen Platz
+    texte = [...document.querySelectorAll("#titel,#kurztext,.worte>:is(h1,p),.kopf h1,.auf-himmel>.marke,.auf-himmel nav a:not(.taste)")].map(e => e.getBoundingClientRect()).filter(r => r.height)
+      .map(r => [r.left / S, (r.top + hier) / S, r.right / S, (r.bottom + hier) / S]);
     let davor = null;
-    for (const e of hoehlen){
+    for (const e of hoehlen()){
       const r = e.getBoundingClientRect();
+      if (!r.height) continue;                                      // gerade ausgeblendet
       const x1 = Math.floor(r.left / BC), x2 = Math.ceil(r.right / BC) - 1;
       const y1 = Math.floor((r.top + hier - oben) / BC), y2 = Math.ceil((r.bottom + hier - oben) / BC) - 1;
       for (let y = y1 - 1; y <= y2 + 1; y++) for (let x = x1 - 1; x <= x2 + 1; x++){
         const rand = x < x1 || x > x2 || y < y1 || y > y2;
         if (y > 0 && (!rand || streu(x, y, 3) < .34)) luft.add(schluessel(x, y));
       }
-      for (const x of [Math.max(0, x1), Math.min(Math.floor(breite / BC) - 1, x2)]) fackeln.push([x * B + 8, (y1 + 1) * B + oben / S + 6]);
+      for (const x of [Math.max(0, x1), Math.min(Math.floor(breite / BC) - 1, x2)]) fackeln.push([x * B + 8, Math.max(1, S === 2 ? y1 : y1 + 1) * B + oben / S + 6]);      // am Handy über dem Text
       // Schacht von der Höhle darüber (oder von der Oberfläche) herunter
       const mitte = Math.floor(breite / 2 / BC);
       for (let y = davor ?? 0; y < y1; y++){
@@ -96,68 +171,98 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
       }
       davor = y2 + 1;
     }
+    feld = [];
+    for (let y = 0; y < reihen; y++) for (let x = 0; x < spalten; x++){
+      const grund = y >= reihen - 1 || (y === reihen - 2 && streu(x, y, 5) < .5), b = grund ? ["grund"] : BAUPLAN[welt](x, y, y / reihen);
+      feld.push(b);
+      if (b[1] === "luft") luft.add(schluessel(x, y));
+    }
+    // Lava, die neben oder über einer Höhle in der Luft hängen würde, ist dort fest geworden
+    feld.forEach(([gestein, b], i) => {
+      const x = i % spalten, y = (i - x) / spalten;
+      if (b === "lava" && [[x - 1, y], [x + 1, y], [x, y + 1]].some(p => luft.has(schluessel(...p)))) feld[i] = [gestein];
+    });
     lage = -1; neu = true;
   }
 
-  function block(x, y){
-    let schicht = "gras", erz = "";
-    if (y >= reihen - 1 || (y === reihen - 2 && streu(x, y, 5) < .5)) schicht = "grund";
-    else if (y > 0){
-      const tiefe = (y + (streu(x, y, 1) - .5) * 3) / reihen;
-      schicht = tiefe < .2 ? "erde" : tiefe < .6 ? "stein" : "tiefe";
-      let w = streu(x, y, 2);
-      for (const [name, [, , wo, anteil]] of Object.entries(ERZE)) if (wo.includes(schicht)){
-        if (w < anteil){ erz = name; break; }
-        w -= anteil;
-      }
-    }
-    return { schicht, erz, art: Math.floor(streu(x, y, 6) * 4) };
-  }
+  const stoff = (x, y) => feld[y * spalten + x][0], block = (x, y) => feld[y * spalten + x][1] || stoff(x, y);
   const fest = (x, y) => y >= 0 && y < reihen && x >= 0 && x < spalten && !weg.has(schluessel(x, y)) && !luft.has(schluessel(x, y));
   const zelle = m => [Math.floor(m.x / BC), Math.floor((m.y + scrollY - oben) / BC)];
 
   // ---------- Zeichnen ----------
-  function himmel(jetzt){
-    const art = himmelJetzt(), b = canvas.width, boden = oben / S, t = new Date();
-    if (art !== "tag") for (let i = 0; i < Math.min(90, b * boden / 1500); i++){
-      const x = Math.floor(streu(i, 1, 20) * b), y = Math.floor(streu(i, 2, 20) * boden * (art === "nacht" ? .9 : .45));
-      c.globalAlpha = .35 + .5 * Math.abs(Math.sin(jetzt / 1400 + i)); c.fillStyle = "#fff"; c.fillRect(x, y, 1 + (i % 7 === 0), 1 + (i % 7 === 0));
+  function kachel(name, px, py, x, y){
+    if (!texturen){ f.fillStyle = BLOECKE[name]; f.fillRect(px, py, B, B); return; }
+    const art = streu(x, y, 6), quer = !FEST.has(name) && art < .5, kopf = KIPPBAR.has(name) && art * 4 % 2 < 1;      // gespiegelt fällt die Wiederholung nicht auf
+    f.setTransform(quer ? -1 : 1, 0, 0, kopf ? -1 : 1, px + (quer ? B : 0), py + (kopf ? B : 0));
+    f.drawImage(texturen, NR[name] % 8 * B, (NR[name] >> 3) * B, B, B, 0, 0, B, B);
+    f.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  function himmel(art, jetzt){
+    const b = canvas.width, boden = oben / S, t = new Date(), zeit = ruhig.matches ? 0 : jetzt;
+    const hell = document.documentElement.hasAttribute("data-hell"), nacht = art === "nacht";
+    if (!hell && welt !== "nether") for (let i = 0; i < Math.min(90, b * boden / 1500); i++){
+      const x = Math.floor(streu(i, 1, 20) * b), y = Math.floor(streu(i, 2, 20) * boden * (art === "morgen" || art === "abend" ? .45 : .9));
+      c.globalAlpha = (.35 + .5 * Math.abs(Math.sin(zeit / 1400 + i))) * (art === "farbe" ? .5 : 1);
+      c.fillStyle = art === "ende" && i % 3 ? "#cdb4ff" : "#fff"; c.fillRect(x, y, 1 + (i % 7 === 0), 1 + (i % 7 === 0));
     }
     c.globalAlpha = 1;
-    const h = t.getHours() + t.getMinutes() / 60, nacht = art === "nacht";
-    const weg = nacht ? ((h + 3) % 24) / 9 : (h - 6) / 15;           // 0 = geht links auf, 1 = geht rechts unter
-    const x = Math.round((.54 + .42 * weg) * b), bogen = Math.sin(Math.PI * weg);
-    const y = Math.round(boden * (S === 2 ? .8 - .06 * bogen : .62 - .5 * bogen));      // am Handy neben der Figur statt hinter dem Text
-    c.fillStyle = nacht ? "#dfe6f5" : "#ffe9a3"; c.fillRect(x - 11, y - 11, 22, 22);
-    c.fillStyle = nacht ? "#c3cde3" : "#fff7d6";
-    if (nacht) for (const [a, d, g] of [[-7,-6,5],[2,1,6],[-5,5,3],[5,-8,3]]) c.fillRect(x + a, y + d, g, g);
-    else c.fillRect(x - 7, y - 7, 14, 14);
-    c.fillStyle = "#fff"; c.globalAlpha = { tag: .8, nacht: .07, morgen: .15, abend: .12 }[art];
-    for (let i = 0; i < 6; i++){
-      const w = 34 + streu(i, 0, 30) * 40, lauf = (streu(i, 1, 30) * (b + 160) + (ruhig.matches ? 0 : jetzt / 260) * (.6 + streu(i, 3, 30))) % (b + 160) - 100;
-      const cy = Math.round(boden * (.06 + .5 * streu(i, 2, 30)));
-      c.fillRect(Math.round(lauf), cy, w, 8); c.fillRect(Math.round(lauf) + 8, cy - 6, w * .5, 6); c.fillRect(Math.round(lauf) + 14, cy + 8, w * .55, 4);
+    if (art in SONNE){
+      const h = t.getHours() + t.getMinutes() / 60, weg = nacht ? ((h + 3) % 24) / 9 : (h - 6) / 15, bogen = Math.sin(Math.PI * weg);      // weg: 0 = geht links auf, 1 = geht rechts unter
+      const [vonLinks, vonOben] = S === 2 ? [.87, .76]              // am Handy rechts neben der Figur, sonst wäre sie dahinter oder hinter dem Text
+        : himmelWahl === "auto" ? [.54 + .42 * weg, .62 - .5 * bogen] : SONNE[art];
+      const y = Math.round(vonOben * boden), stoert = x => texte.some(([l, o, r, u]) => x + 13 > l && x - 13 < r && y + 13 > o && y - 13 < u);
+      const x = [vonLinks, .94, .06].map(v => Math.round(v * b)).find(x => !stoert(x));      // steht überall Text, bleibt sie weg
+      if (x !== undefined){
+        c.fillStyle = nacht ? "#dfe6f5" : "#ffe9a3"; c.fillRect(x - 11, y - 11, 22, 22);
+        c.fillStyle = nacht ? "#c3cde3" : "#fff7d6";
+        if (nacht) for (const [a, d, g] of [[-7,-6,5],[2,1,6],[-5,5,3],[5,-8,3]]) c.fillRect(x + a, y + d, g, g);
+        else c.fillRect(x - 7, y - 7, 14, 14);
+      }
+    }
+    c.fillStyle = art === "farbe" && !hell ? "#000" : "#fff";        // dunkle Wolken, sonst wird helle Schrift darauf blass
+    if (welt !== "nether" && welt !== "ende"){                      // Wolken
+      c.globalAlpha = { tag: .8, nacht: .07, morgen: .15, abend: .12, farbe: hell ? .45 : .06 }[art];
+      for (let i = 0; i < 6; i++){
+        const w = 34 + streu(i, 0, 30) * 40, lauf = (streu(i, 1, 30) * (b + 160) + zeit / 260 * (.6 + streu(i, 3, 30))) % (b + 160) - 100;
+        const cy = Math.round(boden * (.06 + .5 * streu(i, 2, 30)));
+        c.fillRect(Math.round(lauf), cy, w, 8); c.fillRect(Math.round(lauf) + 8, cy - 6, w * .5, 6); c.fillRect(Math.round(lauf) + 14, cy + 8, w * .55, 4);
+      }
+    }
+    c.fillStyle = "#fff";
+    const zahl = welt === "schnee" ? 110 : welt === "nether" ? 60 : 0;      // Schneeflocken fallen, Funken steigen auf
+    for (let i = 0; i < Math.min(zahl, b * boden / 1000); i++){
+      const p = (streu(i, 2, 50) + zeit / 1000 * (.04 + .05 * streu(i, 3, 50))) % 1, gross = 1 + (i % 4 === 0);
+      const x = Math.round(streu(i, 1, 50) * b + Math.sin(zeit / 1300 + i) * 6);
+      if (welt === "schnee"){ c.globalAlpha = .85; c.fillRect(x, Math.round(p * boden), gross, gross); }
+      else { c.globalAlpha = (1 - p) * (.6 + .4 * Math.sin(zeit / 160 + i)); c.fillStyle = ["#ffb347", "#ff7a2e", "#ffd98a"][i % 3]; c.fillRect(x, Math.round((1 - p) * boden), gross, gross); }
     }
     c.globalAlpha = 1;
   }
 
   function male(jetzt){
+    const art = himmelArt(welt, himmelWahl), o = oben / S;
+    if (art !== himmelVorher){ himmelVorher = art; neu = true; }     // nachts ist es auch am Boden dunkler
+    if (neu) maleFels(art);                                         // sonst bewegen sich nur Himmel, Licht und Teilchen
+    if (neu || neuesLicht) maleLicht();
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
-    c.translate(0, -lage / S);
-    if (lage < oben) himmel(jetzt);
-    if (neu) maleFels();                                            // sonst bewegen sich nur Himmel, Licht und Teilchen
-    c.drawImage(fels, 0, lage / S);
-    const o = oben / S;
+    c.translate(0, -lage / S); c.imageSmoothingEnabled = false;
+    if (lage < oben) himmel(art, jetzt);
+    c.drawImage(fertig, 0, lage / S);
+    if (texturen){
+      const bild = NR.lava + (ruhig.matches ? 0 : Math.floor(jetzt / 220) % 8);
+      for (const [x, y] of lava) c.drawImage(texturen, bild % 8 * B, (bild >> 3) * B, B, B, x, y, B, B);
+    }
+    c.save(); c.beginPath(); c.rect(0, o, canvas.width, reihen * B); c.clip();      // der Schein bleibt unter der Erde
     for (const [x, y] of fackeln){
       if (y < lage / S - 90 || y > lage / S + canvas.height + 90) continue;
       const flackern = ruhig.matches ? 1 : .88 + .12 * Math.sin(jetzt / 90 + x) * Math.sin(jetzt / 230 + y), r = 95 * flackern;
-      const schein = c.createRadialGradient(x, y, 0, x, y, r);
-      schein.addColorStop(0, `rgba(255,170,70,${.42 * flackern})`); schein.addColorStop(.4, `rgba(255,130,40,${.15 * flackern})`); schein.addColorStop(1, "rgba(255,110,30,0)");
-      c.globalCompositeOperation = "lighter"; c.fillStyle = schein; c.fillRect(x - r, y - r, 2 * r, 2 * r);
-      c.globalCompositeOperation = "source-over";
-      c.fillStyle = "#8a5f38"; c.fillRect(x - 1, y + 2, 3, 10); c.fillStyle = "#ff9a2e"; c.fillRect(x - 2, y - 3, 5, 5);
-      c.fillStyle = "#fff0a8"; c.fillRect(x - 1, y - 2 - (flackern > .9), 3, 3);
+      if (texturen) c.drawImage(texturen, NR.fackel % 8 * B, (NR.fackel >> 3) * B, B, B, x - 8, y - 5, B, B);
+      c.globalCompositeOperation = "lighter"; c.globalAlpha = flackern; c.drawImage(feuer, x - r, y - r, 2 * r, 2 * r);
+      c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+      c.fillStyle = "#ff9a2e"; c.fillRect(x - 1, y - 1, 3, 3); c.fillStyle = "#fff0a8"; c.fillRect(x - 1, y - 1 - (flackern > .9), 2, 3);
     }
+    c.restore();
     if (maus && !maus.finger && maus.frei){
       const [x, y] = zelle(maus);
       if (fest(x, y)){ c.strokeStyle = "rgba(255,255,255,.8)"; c.strokeRect(x * B + .5, y * B + o + .5, B - 1, B - 1); }
@@ -169,27 +274,66 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
     c.globalAlpha = 1;
   }
 
-  function maleFels(){
-    fels.width = canvas.width; fels.height = canvas.height; f.translate(0, -lage / S);
-    // Licht: Fackel am Mauszeiger, ohne Maus in der Mitte des Bildschirms
-    const m = maus || { x: breite / 2, y: innerHeight * .55 }, fx = m.x / BC - .5, fy = (m.y + scrollY - oben) / BC - .5;
-    const von = Math.max(0, Math.floor((lage - oben) / BC)), bis = Math.min(reihen, Math.ceil((lage + canvas.height * S - oben) / BC));
-    const o = oben / S;
-    for (let y = von; y < bis; y++) for (let x = 0; x < spalten; x++){
-      const { schicht, erz, art } = block(x, y), massiv = fest(x, y), px = x * B, py = y * B + o;
-      if (!massiv && y === 0) continue;                             // Loch im Gras: Himmel
-      f.drawImage(kachel(schicht, massiv ? erz : "", art), px, py);
-      let dunkel = Math.min(.64, y * .11);
-      if (massiv){
-        const licht = Math.max(0, 1 - Math.hypot(x - fx, y - fy) / (maus ? 6.5 : 9));
-        const offen = !fest(x, y - 1) || !fest(x, y + 1) || (x > 0 && !fest(x - 1, y)) || (x < spalten - 1 && !fest(x + 1, y));
-        dunkel *= 1 - licht;
-        if (offen) dunkel = Math.min(dunkel, .42);
-        if (erz) dunkel = Math.min(dunkel, .5);
-      } else dunkel = .8;                                           // Rückwand der Höhle
-      f.fillStyle = `rgba(10,10,18,${dunkel.toFixed(2)})`; f.fillRect(px, py, B, B);
-      if (!massiv && fest(x, y - 1)){ f.fillStyle = "rgba(0,0,0,.4)"; f.fillRect(px, py, B, 3); }
+  function maleFels(art){
+    fels.width = canvas.width; fels.height = canvas.height; f.imageSmoothingEnabled = false;
+    von = Math.max(0, Math.floor((lage - oben) / BC)); bis = Math.max(von, Math.min(reihen, Math.ceil((lage + canvas.height * S - oben) / BC)));
+    const o = (oben - lage) / S, zu = (x, y) => x < 0 || x >= spalten || y >= reihen || fest(x, y);
+    const lampen = fackeln.map(([x, y]) => [x / B - .5, (y - oben / S) / B - .5, 7]), leuchten = [];
+    lava = [];
+    for (let y = Math.max(0, von - 5); y < Math.min(reihen, bis + 5); y++) for (let x = 0; x < spalten; x++){
+      const da = fest(x, y), name = da ? block(x, y) : HINTEN[stoff(x, y)] || stoff(x, y), px = x * B, py = y * B + o;
+      if (name === "lava" || name === "glowstone"){
+        lampen.push([x, y, 4.5]); leuchten.push([px + 8, py + 8]);
+        if (name === "lava") lava.push([px, y * B + oben / S]);
+      }
+      if (y < von || y >= bis) continue;
+      kachel(name, px, py, x, y);
+      if (da){
+        if (name !== "lava") f.drawImage(kanten, px, py);
+        if (!zu(x, y - 1)){ f.fillStyle = "rgba(255,255,255,.16)"; f.fillRect(px, py, B, 1); }
+      } else {                                                      // Rückwand: dunkel, damit helle Schrift darauf gut lesbar ist
+        f.fillStyle = `rgba(${SCHATTEN[welt]},${WAND[name]})`; f.fillRect(px, py, B, B);
+        f.fillStyle = "rgba(0,0,0,.4)";
+        if (zu(x, y - 1) && y) f.fillRect(px, py, B, 3);
+        if (zu(x - 1, y)) f.fillRect(px, py, 2, B);
+        if (zu(x + 1, y)) f.fillRect(px + B - 2, py, 2, B);
+      }
     }
+    f.globalCompositeOperation = "lighter";
+    for (const [x, y] of leuchten) f.drawImage(glut, x - 56, y - 56, 112, 112);
+    f.globalCompositeOperation = "source-over";
+    // Dunkelheit: nach unten mehr, an Höhlen und neben Licht weniger. Ein Rand von einem Block, damit es bis außen weich ist.
+    const w = spalten + 2, h = bis - von + 2, anfang = { nacht: .22, morgen: .06, abend: .08, nether: .05, ende: .2 }[art] || 0;
+    licht.width = w; licht.height = h; schatten = l.createImageData(w, h);
+    dunkel = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++){
+      const x = Math.max(0, Math.min(spalten - 1, i % w - 1)), y = Math.max(0, Math.min(reihen - 1, von - 1 + Math.floor(i / w)));
+      schatten.data.set(SCHATTEN[welt], i * 4);
+      if (!fest(x, y)) continue;
+      const offen = !zu(x, y - 1) || !zu(x, y + 1) || !zu(x - 1, y) || !zu(x + 1, y);
+      dunkel[i] = Math.min(offen ? .28 : .45, anfang + y * .05);
+    }
+    for (const [x, y, weit] of lampen) hellerUm(dunkel, x, y, weit);
+  }
+  // Nimmt um eine Stelle herum die Dunkelheit weg
+  function hellerUm(feld, x, y, weit){
+    const w = licht.width, h = licht.height;
+    for (let b = Math.max(0, Math.floor(y - von + 1 - weit)); b < Math.min(h, y - von + 1 + weit); b++)
+      for (let a = Math.max(0, Math.floor(x + 1 - weit)); a < Math.min(w, x + 1 + weit); a++)
+        feld[b * w + a] *= Math.min(1, Math.hypot(a - 1 - x, b - 1 + von - y) / weit);
+  }
+  // Licht am Mauszeiger, ohne Maus in der Mitte des Bildschirms
+  function maleLicht(){
+    const m = maus || { x: breite / 2, y: innerHeight * .55 }, jetzt = dunkel.slice();
+    hellerUm(jetzt, m.x / BC - .5, (m.y + scrollY - oben) / BC - .5, maus ? 6.5 : 9);
+    for (let i = 0; i < jetzt.length; i++) schatten.data[i * 4 + 3] = jetzt[i] * 255;
+    l.putImageData(schatten, 0, 0);
+    // Blöcke und Dunkelheit zusammen, in Ruhe wird dann nur noch dieses eine Bild kopiert
+    const o = (oben - lage) / S;
+    if (fertig.width !== fels.width || fertig.height !== fels.height){ fertig.width = fels.width; fertig.height = fels.height; }
+    g.clearRect(0, 0, fertig.width, fertig.height); g.drawImage(fels, 0, 0);
+    g.save(); g.beginPath(); g.rect(0, o, fertig.width, fertig.height * 2); g.clip();      // nicht über den Himmel
+    g.drawImage(licht, -B, (von - 1) * B + o, licht.width * B, licht.height * B); g.restore();
   }
 
   // ---------- Bewegung ----------
@@ -226,15 +370,14 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
 
   function abbauen(x, y){
     if (!fest(x, y)) return false;
-    const { schicht, erz } = block(x, y), mx = x * B + 8, my = y * B + oben / S + 8;
-    if (schicht === "grund") return false;                          // Grundgestein hält alles aus
+    const name = block(x, y), mx = x * B + 8, my = y * B + oben / S + 8;
+    if (name === "grund" || name === "lava") return false;          // Grundgestein hält alles aus, Lava läuft nicht weg
     weg.add(schluessel(x, y)); neu = true;
-    const punkte = erz ? ERZE[erz][4] : 1;
+    const punkte = PUNKTE[name.replace("t-", "")] || 1;
     if (ruhig.matches){ for (let i = 0; i < punkte; i++) beiPunkt(); return true; }
-    const farben = erz ? [...ERZE[erz].slice(0, 2), ...FARBEN[schicht]] : FARBEN[schicht];
     for (let i = 0; i < 16; i++)
       dazu({ x: mx + Math.random() * 12 - 6, y: my + Math.random() * 12 - 6, vx: Math.random() * 90 - 45, vy: -Math.random() * 80,
-             schwer: 260, leben: .5 + Math.random() * .3, farbe: farben[i % farben.length], gross: 2 + (i % 2) });
+             schwer: 260, leben: .5 + Math.random() * .3, farbe: kruemel(name), gross: 2 + (i % 2) });
     for (let i = 0; i < punkte; i++)
       dazu({ x: mx, y: my, vx: Math.random() * 70 - 35, vy: -20 - Math.random() * 50, schwer: 60, punkt: true, farbe: i % 2 ? "#d8ff6b" : "#8fe03c", gross: 3 });
     return true;
@@ -245,13 +388,14 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
   const istFrei = e => e.target instanceof Element && !e.target.closest("a,button,input,select,label,h1,h2,h3,p,li,figure,canvas,form,[data-fest]");
   addEventListener("pointermove", e => {
     if (e.pointerType === "touch") return;
-    maus = { x: e.clientX, y: e.clientY, frei: istFrei(e) }; neu = true;
+    if (!(e.buttons & 1)) graebt = false;                           // Loslassen kommt nicht immer an
+    maus = { x: e.clientX, y: e.clientY, frei: istFrei(e) }; neuesLicht = true;
   }, { passive: true });
-  document.documentElement.addEventListener("pointerleave", () => { maus = null; graebt = false; neu = true; });
+  document.documentElement.addEventListener("pointerleave", () => { maus = null; graebt = false; neuesLicht = true; });
   addEventListener("mousedown", e => {
     begann = !e.button && istFrei(e);
     if (!begann) return;
-    e.preventDefault(); getSelection().removeAllRanges();           // sonst wird beim Ziehen Text markiert
+    e.preventDefault(); getSelection().removeAllRanges(); document.activeElement?.blur();           // sonst wird beim Ziehen Text markiert
     graebt = maus && zelle(maus)[1] >= 0;
   });
   addEventListener("pointerup", () => { graebt = false; });
@@ -260,14 +404,15 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
   addEventListener("click", e => {
     if (!begann || !istFrei(e)) return;                             // zum Beispiel nach dem Markieren von Text
     const m = { x: e.clientX, y: e.clientY }, [x, y] = zelle(m);
-    if (e.pointerType === "touch"){ maus = { ...m, finger: true }; neu = true; }
+    if (e.pointerType === "touch"){ maus = { ...m, finger: true }; neuesLicht = true; }
     if (y < 0) feuerwerk(m.x, m.y); else abbauen(x, y);
   });
-  addEventListener("scroll", () => { neu = true; }, { passive: true });
+  addEventListener("scroll", () => { neuesLicht = true; }, { passive: true });
 
   function schleife(jetzt){
     requestAnimationFrame(schleife);
     const dt = Math.min(.05, (jetzt - vorher) / 1000); vorher = jetzt;
+    if (messen){ messen = false; vermessen(); }                     // nicht gleich im ResizeObserver, sonst ist die Welt ein Bild lang leer
     // Die Zeichenfläche ist zwei Bildschirme hoch und rückt beim Scrollen nach. So bleibt alles fest am Text.
     const spiel = canvas.height * S - innerHeight, ende = Math.floor((hoehe - canvas.height * S) / S) * S;
     if (lage < 0 || (scrollY < lage + spiel * .15 && lage > 0) || (scrollY > lage + spiel * .85 && lage < ende)){
@@ -277,12 +422,16 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt }){
     if (graebt && maus?.frei && jetzt - letzterAbbau > 130 && abbauen(...zelle(maus))) letzterAbbau = jetzt;
     const bewegt = teilchen.length > 0;
     if (bewegt) schritt(dt);
-    const lebt = !ruhig.matches && jetzt - letztesBild > 70;          // Wolken und Fackeln
-    if (neu || bewegt || lebt){ male(jetzt); neu = false; letztesBild = jetzt; }
+    const lebt = !ruhig.matches && jetzt - letztesBild > 70;          // Wolken, Fackeln und Lava
+    if (neu || neuesLicht || bewegt || lebt){ male(jetzt); neu = neuesLicht = false; letztesBild = jetzt; }
   }
-  vermessen();
-  new ResizeObserver(vermessen).observe(canvas.parentElement);
+  vermessen(); geladen.then(() => { neu = true; });
+  new ResizeObserver(() => { messen = true; }).observe(canvas.parentElement);
   addEventListener("resize", vermessen);
   requestAnimationFrame(schleife);
-  return { feuerwerk };
+  return {
+    feuerwerk,
+    male(){ neuesLicht = true; },
+    aendere(d){ welt = d.welt ?? welt; himmelWahl = d.himmel ?? himmelWahl; messen = true; }
+  };
 }

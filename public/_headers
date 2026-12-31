@@ -1,5 +1,10 @@
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+
+# Ohne Dateityp werden die Modelle nicht komprimiert
+/modelle/*
+  Content-Type: application/json

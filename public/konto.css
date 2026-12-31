@@ -1,0 +1,150 @@
+/* Nur für die Konto-Seite, zusätzlich zu style.css und block.css */
+html{scroll-padding-bottom:110px}                       /* sonst verdeckt die Speichern-Leiste das Feld, in das man gerade schreibt */
+main{min-height:calc(100svh - 150px)}
+.kopf{width:min(900px,100%);box-sizing:border-box;margin:0 auto;padding:18px 36px 42px}
+.block .kopf h1{font-size:clamp(3rem,5vw,4.2rem);margin:0 0 16px}
+#ansehen{max-width:100%;overflow-wrap:anywhere}            /* lange Namen am Handy */
+.block .hoehle{width:min(900px,100% - 24px);margin-top:170px;padding:34px 36px 44px}
+.block .kopf+.hoehle,.block .kopf+form>.hoehle:first-child{margin-top:104px}
+.block .hoehle.schmal{width:min(560px,100% - 24px)}
+.block .hoehle>h2{text-align:center;font-size:clamp(2.2rem,4vw,3rem)}
+#bearbeiten{display:flex;flex-direction:column}
+#profilForm{display:contents}                           /* so klebt die Leiste bis ganz unten, nicht nur bis zum Ende des Formulars */
+
+/* Ruhige Tafel in der Höhle, darauf liegen die Felder */
+.tafel{box-sizing:border-box;padding:26px;background:#23262f;border:3px solid #0c0d12;box-shadow:inset 3px 3px 0 #ffffff21,inset -3px -3px 0 #00000059}
+.tafel label{display:block;margin:0 0 18px;font-weight:600}
+.tafel :is(small,.klein){display:block;margin:6px 0 0;font-size:.9rem;font-weight:400;color:#bcc4d3}
+.tafel p{max-width:none}.tafel p.klein{margin:0 0 18px}.tafel p.klein:empty{display:none}
+.tafel a{display:inline-block;padding:4px 0}
+.block .tafel h3{margin:0 0 14px}
+.tafel fieldset{min-width:0;margin:0 0 24px;padding:0;border:0}
+.tafel legend{padding:0;margin:0 0 8px;font-weight:600}
+.tafel>:last-child,.tafel>:last-child>:last-child{margin-bottom:0}
+.block .tafel :where(input:not([type=checkbox],[type=radio],[type=file],[type=color]),select,textarea){box-sizing:border-box;width:100%;min-height:50px;margin:6px 0 0;padding:10px 14px;
+  font:inherit;font-weight:400;color:#f2f4f8;background:#0f1118;border:3px solid #0c0d12;border-radius:0;box-shadow:inset 3px 3px 0 #00000080,0 0 0 1px #6a7288}
+.block .tafel ::placeholder{color:#9aa3b5;opacity:1}
+.block .tafel select{appearance:none;padding-right:46px;cursor:pointer;text-overflow:ellipsis;
+  background:#0f1118 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f2f4f8'%3E%3Cpath d='M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z'/%3E%3C/svg%3E") right 8px center/28px no-repeat}  /* chevron-down */
+.block .tafel textarea{resize:vertical;field-sizing:content;min-height:7em}      /* wächst mit, sonst hält das Feld am Handy das Wischen fest */
+.block .tafel input.nur-vorlesen{width:1px;margin:0;padding:0;border:0}
+.block .tafel input[type=color]{display:block;box-sizing:border-box;width:96px;height:50px;margin:6px 0 0;padding:0;border:3px solid #0c0d12;border-radius:0;background:none;box-shadow:0 0 0 1px #6a7288;cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:0}
+input[type=color]::-moz-color-swatch{border:0;border-radius:0}
+.tafel label:has(+.feld){margin:0}
+.tafel .feld{margin-top:6px;max-width:none}.block .tafel .feld input{width:auto;box-shadow:inset 3px 3px 0 #00000080,0 0 0 1px #6a7288}
+.tafel .halb{max-width:380px}
+.tafel label.haken{display:flex;align-items:center;gap:12px;width:fit-content;min-height:44px;margin:0;font-weight:400;cursor:pointer}
+.tafel input[type=checkbox]{appearance:none;flex:none;width:30px;height:30px;margin:0;border:3px solid #0c0d12;border-radius:0;background:#0f1118;box-shadow:inset 3px 3px 0 #00000080,0 0 0 1px #6a7288;cursor:pointer}
+.tafel input[type=checkbox]:checked{box-shadow:inset 3px 3px 0 #ffffff45,inset -3px -3px 0 #00000059,0 0 0 1px #6a7288;
+  background:#4a7a2f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z'/%3E%3C/svg%3E") center/24px no-repeat}  /* check */
+.tafel input[type=checkbox]:disabled,.tafel label:has(:disabled){cursor:not-allowed;color:#9aa3b5}
+.block :is(select,textarea,summary,canvas):focus-visible{outline:3px solid #ffd66b;outline-offset:3px}
+.block .taste:disabled,.block input:disabled+.taste{background:#2c2f3a;color:#a2a9b9;cursor:not-allowed}
+.block .taste.rot{background:#96302a;color:#fff}.block .taste.rot:hover{background:#ad3a33}
+.tafel .antwort:empty{display:none}
+.tafel summary{display:flex;align-items:center;min-height:44px;font-weight:600;cursor:pointer}
+.tafel summary::after{content:"";flex:none;width:28px;height:28px;margin-left:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f2f4f8'%3E%3Cpath d='M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z'/%3E%3C/svg%3E")}
+.tafel summary::-webkit-details-marker{display:none}
+.tafel [open]>summary::after,.tafel[open]>summary::after{rotate:180deg}
+.tafel .zwei{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));margin-top:18px;align-items:start}
+
+#zugangForm>.tasten{display:grid;grid-template-columns:1fr 1fr;margin-bottom:22px}
+#zugangForm>small{margin-top:16px}
+#zugangLos{width:100%}
+
+/* Kacheln zum Anklicken */
+.kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+#weltWahl{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.kacheln.breit{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.block .kacheln label{position:relative;margin:0;font-weight:400}
+.kacheln .taste{flex-direction:column;width:100%;height:100%;padding:9px 6px;font-size:1.25rem;gap:7px;text-align:center}
+.bild{box-sizing:border-box;width:96px;max-width:100%;border:2px solid #0c0d12;image-rendering:pixelated}
+#weltWahl .bild{aspect-ratio:3/2;background-size:100% 100%}
+/* Die Verläufe sieht man nur, bis das Bild geladen ist */
+.wiese{background-image:url(/bloecke/welt-wiese.png),linear-gradient(#6fb4ee 45%,#62a042 45% 60%,#7a5439 60%)}
+.wueste{background-image:url(/bloecke/welt-wueste.png),linear-gradient(#8ccbf0 45%,#dccb93 45% 70%,#c9a764 70%)}
+.schnee{background-image:url(/bloecke/welt-schnee.png),linear-gradient(#b9d3e8 45%,#f4fafc 45% 62%,#7a5439 62%)}
+.nether{background-image:url(/bloecke/welt-nether.png),linear-gradient(#3a0a0a 45%,#8a2f2f 45% 75%,#d9641e 75%)}
+.ende{background-image:url(/bloecke/welt-ende.png),linear-gradient(#0c0812 45%,#e0e2a3 45% 75%,#b9ba7e 75%)}
+#himmelWahl .bild{height:34px}
+.auto{background:linear-gradient(110deg,#5aa3e4 50%,#101738 50%)}
+.morgen{background:linear-gradient(#27335f,#8a5a7a 60%,#e79a72)}
+.tag{background:var(--tag)}
+.abend{background:linear-gradient(#1c2147,#5b3a6b 60%,#d9704f)}
+.nacht{background:var(--nacht)}
+#himmelWahl .farbe{background:var(--eigene)}
+#himmelWahl+.klein{margin:10px 0 0}
+#farbFeld{margin:16px 0 0}
+/* wie die Links in seite.css, nur kleiner */
+#knopfWahl .bild{display:flex;align-items:center;gap:9px;width:100%;min-height:46px;padding:4px 8px 4px 4px;font:1.25rem/1 Pixel,system-ui,sans-serif;color:#fff;text-shadow:2px 2px 0 #000000a6;box-shadow:inset 3px 3px 0 #ffffff30,inset -3px -3px 0 #00000059}
+#knopfWahl .bild span{display:grid;place-items:center;flex:none;width:32px;height:32px;background:#0c0d12c7;color:color-mix(in srgb,var(--akzent) 65%,#fff)}
+#knopfWahl .stein{background:linear-gradient(#10121a6b 0 0),url(/bloecke/stein.png) 0 0/32px,#747a88}
+#knopfWahl .holz{background:linear-gradient(#2a140633 0 0),url(/bloecke/bretter.png) 0 0/32px,#a27c4d}
+#knopfWahl .farbe{background:var(--akzent);color:var(--auf-akzent);text-shadow:none}
+#knopfWahl .farbe span{background:#0000001f;color:inherit}
+
+/* Minecraft: rechts die Figur, am Handy zwischen Name und Capes */
+.mc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0 24px;grid-template-rows:auto 1fr}
+.mc .figur{grid-column:2;grid-row:1/3;height:400px}
+.mc:has(#figur[hidden]){grid-template-columns:minmax(0,1fr)}
+.block .mc .capes{margin:10px -7px 0}.mc .capes:empty{display:none}.mc .capes .hinweis{margin:4px 0;opacity:1;color:#bcc4d3}
+
+.link{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 0 18px;margin:0 0 18px;border-bottom:3px solid #14161d}
+@media (max-width:400px){.link{grid-template-columns:minmax(0,1fr)}}
+.block .link label{margin:0}
+.link .adresse,.link .tasten{grid-column:1/-1}
+.link .tasten{justify-content:flex-end}
+.link .taste,#modelle .taste{width:50px;padding:0}
+#linkNeu{margin-bottom:26px}
+
+/* 3D-Modelle */
+#ablage{margin:0 0 14px;padding:20px;text-align:center;border:3px dashed #6a7288;background:#1a1c24}
+#ablage.drueber{border-color:#ffd66b;background:#2b2a22}
+#ablage p{margin:0 0 14px}#ablage .antwort{margin:14px 0 0;overflow-wrap:anywhere}#ablage .antwort span{display:block}#ablage .schlecht{color:#ffb0a6}
+.block #ablage .taste{display:inline-flex;margin:0;font-weight:400}
+.ziehen{display:block;margin-top:10px;font-size:.9rem;color:#bcc4d3}
+@media (hover:none){.ziehen{display:none}}
+.tafel details p{margin:0 0 12px}
+#modellPlatz{display:inline-block}
+#modelle{margin:12px 0 18px}
+#modelle:empty{display:none}
+#modelle>div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px;padding:18px 0;border-top:3px solid #14161d}
+.vorschau{display:grid;place-items:center;align-self:start;aspect-ratio:1;background:#15171e;border:3px solid #0c0d12;box-shadow:inset 3px 3px 0 #00000080}
+.vorschau figure{width:78%;margin:0}
+.vorschau .klein{width:55%}.vorschau .gross{width:100%}
+.vorschau canvas{cursor:grab}
+.vorschau figcaption{display:none}                      /* der Name steht daneben im Feld */
+#modelle>.aus{grid-template-columns:96px minmax(0,1fr)}
+#modelle b{display:block;overflow-wrap:anywhere}
+#modelle .felder{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;margin:8px 0 14px}
+#modelle .felder label{margin:0}
+
+#speicherLeiste{order:1;position:sticky;bottom:12px;z-index:4;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 18px;width:min(620px,100% - 24px);margin:70px auto 24px;padding:12px 16px;
+  background:#23262f;border:3px solid #0c0d12;box-shadow:inset 3px 3px 0 #ffffff21,inset -3px -3px 0 #00000059,0 6px 24px #000a}
+#speicherLeiste .antwort{margin:0;font-weight:600}#speicherLeiste .antwort:empty{display:none}
+.block #xp{bottom:120px}
+
+@media (max-width:760px){
+  html{scroll-padding-bottom:100px}
+  .kopf{padding:10px 16px 34px}
+  .block .hoehle,.block .hoehle.schmal{width:100%;margin-top:130px;padding:26px 10px 34px}
+  .block .kopf+.hoehle,.block .kopf+form>.hoehle:first-child{margin-top:74px}
+  .tafel{padding:18px 14px}
+  .kacheln,#weltWahl{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+  .kacheln .taste{font-size:1.15rem}
+  .kacheln.breit .taste{flex-direction:row}
+  #knopfWahl .bild{width:60%;flex:none}.kacheln.breit .taste{justify-content:space-between;padding:8px 12px 8px 8px}
+  .mc,.mc:has(#figur[hidden]){display:block}
+  .mc .figur{height:320px}
+  .block .mc .capes{margin:10px 0 0}
+  #ablage{padding:16px 10px}
+  #modelle>div{grid-template-columns:96px minmax(0,1fr);gap:14px}
+  #modelle .felder{grid-template-columns:minmax(0,1fr)}
+  #speicherLeiste{bottom:0;width:100%;margin-bottom:12px;border-width:3px 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));flex-wrap:nowrap}
+  #speicherLeiste .taste{flex:none}#speicherLeiste .antwort{font-size:.95rem;line-height:1.25}
+}
+@media (max-width:380px){.kacheln:not(.breit) .taste{padding-inline:2px;font-size:1.05rem}}
+@media (max-width:340px){#modelle>div{grid-template-columns:minmax(0,1fr)}.vorschau{width:120px}}
+@media (forced-colors:active){.tafel input[type=checkbox]{appearance:auto}.kacheln input:checked+.taste{border-color:Highlight}}

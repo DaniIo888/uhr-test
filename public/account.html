@@ -3,98 +3,163 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deine Seite</title>
+<title>Deine Seite – Danilo888</title>
+<meta name="description" content="Erstelle deine eigene Minecraft-Seite oder bearbeite sie.">
+<link rel="preload" href="/schrift/jersey-15.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/bloecke/bloecke.png" as="image">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/block.css">
+<link rel="stylesheet" href="/konto.css">
 </head>
-<body>
-<main class="konto">
-  <p id="laden">Lädt …</p>
+<body class="block">
+<noscript><p class="ohne-js">Diese Seite braucht JavaScript. Schalte es bitte in deinem Browser ein.</p></noscript>
+<div id="himmel" aria-hidden="true"></div>
+<div id="welt" aria-hidden="true"><canvas></canvas></div>
+
+<header class="auf-himmel">
+  <a class="marke" href="/">Danilo888</a>
+  <nav aria-label="Seite">
+    <a href="/#news">Neu</a>
+    <a class="taste" href="/" data-icon="haus">Startseite</a>
+  </nav>
+</header>
+
+<main>
+  <p id="laden" class="kopf auf-himmel" role="status">Lädt …</p>
 
   <section id="zugang" hidden>
-    <h1 id="zugangTitel">Anmelden</h1>
-    <div class="knoepfe">
-      <button id="zuAnmelden" type="button" aria-pressed="true">Anmelden</button>
-      <button id="zuNeu" type="button" aria-pressed="false">Neues Konto</button>
+    <div class="kopf auf-himmel"><h1 id="zugangTitel">Anmelden</h1></div>
+    <div class="hoehle schmal">
+      <form id="zugangForm" class="tafel">
+        <div class="tasten" role="group" aria-label="Anmelden oder neues Konto">
+          <button id="zuAnmelden" class="taste" type="button" aria-pressed="true">Anmelden</button>
+          <button id="zuNeu" class="taste" type="button" aria-pressed="false">Neues Konto</button>
+        </div>
+        <label id="namensFeld" hidden>Name deiner Seite
+          <input id="neuName" autocorrect="off" disabled autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" title="3 bis 20 Zeichen: a–z, Zahlen, _ und -. Keine Umlaute oder Leerzeichen.">
+          <small>3 bis 20 Zeichen: a–z, Zahlen, _ und -. Keine Umlaute oder Leerzeichen.<br>Deine Seite steht dann unter <b id="adresse"></b>. Den Namen kannst du später nicht ändern.</small></label>
+        <label>E-Mail <input id="email" type="email" autocomplete="username" maxlength="200" required></label>
+        <label>Passwort <input id="passwort" type="password" autocomplete="current-password" minlength="10" maxlength="200" required>
+          <small id="passwortHinweis" hidden>Mindestens 10 Zeichen. Merk es dir gut: Es kann nicht zurückgesetzt werden.</small></label>
+        <button id="zugangLos" class="taste gold">Anmelden</button>
+        <p id="zugangMeldung" class="antwort" role="status"></p>
+        <small>Deine E-Mail wird nirgends angezeigt. <a href="/privacy">Datenschutz</a></small>
+      </form>
     </div>
-    <form id="zugangForm" class="karte">
-      <label id="namensFeld" hidden>Name deiner Seite
-        <input id="neuName" disabled autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" title="3 bis 20 Zeichen: a–z, Zahlen, _ und -. Keine Umlaute oder Leerzeichen.">
-        <small>3 bis 20 Zeichen: a–z, Zahlen, _ und -. Keine Umlaute oder Leerzeichen.<br>Deine Seite steht dann unter <b id="adresse"></b>. Den Namen kannst du später nicht ändern.</small></label>
-      <label>E-Mail <input id="email" type="email" autocomplete="username" maxlength="200" required></label>
-      <label>Passwort <input id="passwort" type="password" autocomplete="current-password" minlength="10" maxlength="200" required>
-        <small id="passwortHinweis" hidden>Mindestens 10 Zeichen. Merk es dir gut: Es kann nicht zurückgesetzt werden.</small></label>
-      <button id="zugangLos" class="haupt">Anmelden</button>
-      <p id="zugangMeldung" class="meldung" role="status"></p>
-      <small>Deine E-Mail wird nirgends angezeigt. <a href="/privacy">Datenschutz</a></small>
-    </form>
   </section>
 
   <section id="bearbeiten" hidden>
-    <h1>Deine Seite</h1>
-    <div class="knoepfe">
-      <a id="ansehen" class="knopf" target="_blank"></a>
-      <button id="abmelden" type="button">Abmelden</button>
+    <div class="kopf auf-himmel">
+      <h1>Deine Seite</h1>
+      <div class="tasten">
+        <a id="ansehen" class="taste gold" target="_blank"></a>
+        <button id="abmelden" class="taste" type="button"></button>
+      </div>
     </div>
     <form id="profilForm">
-      <div class="karte">
-        <h2>Über dich</h2>
-        <label>Anzeigename <input id="titel" maxlength="40" required></label>
-        <label>Kurzer Text <textarea id="kurztext" rows="5" maxlength="200"></textarea></label>
-      </div>
-      <div class="karte">
-        <h2>Minecraft</h2>
-        <div class="zeile">
-          <label>Minecraft-Name <input id="mc" maxlength="16" pattern="[A-Za-z0-9_]{1,16}" autocapitalize="none" spellcheck="false" autocomplete="off"></label>
-          <button id="mcLaden" type="button" style="margin-bottom:12px">Skin laden</button>
-        </div>
-        <p id="mcMeldung" class="meldung" role="status"></p>
-        <div id="figur" class="figur" hidden></div>
-        <div id="capes" class="capes"></div>
-        <label id="elytraFeld" class="haken" hidden><input id="elytra" type="checkbox"> Als Elytra zeigen</label>
-      </div>
-      <div class="karte">
-        <h2>Links</h2>
-        <div id="linkListe"></div>
-        <button id="linkNeu" type="button"></button>
-        <p id="linkVoll" class="hinweis" hidden>Mehr als 20 Links gehen nicht.</p>
-      </div>
-      <div class="karte">
+      <div class="hoehle">
         <h2>Aussehen</h2>
-        <div class="zeile">
-          <label>Hintergrund <input id="hintergrund" type="color"></label>
+        <div class="tafel">
+          <fieldset><legend>Welt</legend><div id="weltWahl" class="kacheln"></div></fieldset>
+          <fieldset>
+            <legend>Himmel</legend>
+            <div id="himmelWahl" class="kacheln"></div>
+            <p id="himmelHinweis" class="klein" role="status"></p>
+            <label id="farbFeld" hidden>Farbe des Himmels <input id="hintergrund" type="color"></label>
+          </fieldset>
+          <label class="halb">Uhr <select id="uhrWahl"></select></label>
+          <label class="haken"><input id="truthaehne" type="checkbox"> Truthähne auf deiner Seite</label>
+        </div>
+      </div>
+      <div class="hoehle">
+        <h2>Über dich</h2>
+        <div class="tafel">
+          <label>Anzeigename <input id="titel" maxlength="40" required></label>
+          <label>Kurzer Text <textarea id="kurztext" rows="4" maxlength="200"></textarea></label>
+        </div>
+      </div>
+      <div class="hoehle">
+        <h2>Minecraft</h2>
+        <div class="tafel mc">
+          <div>
+            <label for="mc">Minecraft-Name</label>
+            <div class="feld">
+              <input id="mc" autocorrect="off" maxlength="16" pattern="[A-Za-z0-9_]{1,16}" title="Buchstaben, Zahlen und _" autocapitalize="none" spellcheck="false" autocomplete="off">
+              <button id="mcLaden" class="taste" type="button">Skin laden</button>
+            </div>
+            <p id="mcMeldung" class="antwort" role="status"></p>
+          </div>
+          <div id="figur" class="figur" hidden></div>
+          <div>
+            <div id="capes" class="capes"></div>
+            <label id="elytraFeld" class="haken" hidden><input id="elytra" type="checkbox"> Als Elytra zeigen</label>
+          </div>
+        </div>
+      </div>
+      <div class="hoehle">
+        <h2>Links</h2>
+        <div class="tafel">
+          <div id="linkListe"></div>
+          <button id="linkNeu" class="taste" type="button"></button>
+          <p id="linkVoll" class="klein" hidden>Mehr als 20 Links gehen nicht.</p>
+          <fieldset><legend>So sehen die Knöpfe aus</legend><div id="knopfWahl" class="kacheln breit"></div></fieldset>
           <label>Akzentfarbe <input id="akzent" type="color"></label>
         </div>
-        <label>Uhr <select id="uhrWahl"></select></label>
-        <label class="haken"><input id="truthaehne" type="checkbox"> Truthähne im Hintergrund</label>
-        <h2>3D-Modelle im Hintergrund</h2>
-        <div id="modelle"></div>
+      </div>
+      <div class="hoehle">
+        <h2>3D-Modelle</h2>
+        <div class="tafel">
+          <div id="ablage">
+            <p>Zeig deine Modelle aus Blockbench auf deiner Seite.</p>
+            <input id="modellDatei" class="nur-vorlesen" type="file" accept=".bbmodel" multiple aria-describedby="modellRegeln">
+            <label for="modellDatei" class="taste" data-icon="hochladen">Modell hochladen</label>
+            <span class="ziehen">oder zieh die Dateien hier hinein (.bbmodel)</span>
+            <p id="modellMeldung" class="antwort" role="status"></p>
+          </div>
+          <p id="modellRegeln" class="klein">Höchstens 6 eigene Modelle, je 400 KB. <b id="modellPlatz"></b><br>Lade nur hoch, was du selbst gemacht hast oder zeigen darfst. Jeder kann es sehen.</p>
+          <details>
+            <summary>Was ist Blockbench?</summary>
+            <p>Ein kostenloses Programm, mit dem du 3D-Modelle wie in Minecraft baust. Du bekommst es auf <a href="https://www.blockbench.net" target="_blank" rel="noopener">blockbench.net</a>, dort läuft es auch direkt im Browser.</p>
+            <p>So kommt dein Modell hierher: Geh in Blockbench auf „Datei“ und dann auf „Projekt speichern“ (englisch „File“ und „Save Project“). Du bekommst eine Datei, die auf .bbmodel endet. Die lädst du hier hoch.</p>
+          </details>
+          <div id="modelle" role="group" aria-label="Deine Modelle"></div>
+          <p id="modellVoll" class="klein" hidden>Mehr als 8 Modelle auf der Seite gehen nicht.</p>
+          <p id="modellSpeichern" class="klein" hidden>Besucher sehen deine Änderungen erst, wenn du auf „Speichern“ klickst. Nur Löschen wirkt sofort.</p>
+        </div>
       </div>
       <div id="speicherLeiste">
-        <button class="haupt" id="speichern"></button>
-        <p id="meldung" class="meldung" role="status"></p>
+        <button class="taste gold" id="speichern"></button>
+        <p id="meldung" class="antwort" role="status"></p>
       </div>
     </form>
-    <details class="karte">
-      <summary>Passwort ändern oder Konto löschen</summary>
-      <form id="passwortForm">
-        <h2 style="margin-top:16px">Passwort ändern</h2>
-        <label>Altes Passwort <input id="pwAlt" type="password" autocomplete="current-password" maxlength="200" required></label>
-        <label>Neues Passwort <input id="pwNeu" type="password" autocomplete="new-password" minlength="10" maxlength="200" required>
-          <small>Mindestens 10 Zeichen.</small></label>
-        <button>Passwort ändern</button>
-        <p id="pwMeldung" class="meldung" role="status"></p>
-      </form>
-      <form id="loeschForm">
-        <h2>Konto löschen</h2>
-        <label>Passwort <input id="pwLoeschen" type="password" autocomplete="current-password" maxlength="200" required>
-          <small>Löscht deine Seite und alle Daten sofort und endgültig.</small></label>
-        <button>Konto endgültig löschen</button>
-        <p id="loeschMeldung" class="meldung" role="status"></p>
-      </form>
-    </details>
+    <div class="hoehle">
+      <h2>Konto</h2>
+      <details class="tafel">
+        <summary>Passwort ändern oder Konto löschen</summary>
+        <div class="zwei">
+          <form id="passwortForm">
+            <h3>Passwort ändern</h3>
+            <label>Altes Passwort <input id="pwAlt" type="password" autocomplete="current-password" maxlength="200" required></label>
+            <label>Neues Passwort <input id="pwNeu" type="password" autocomplete="new-password" minlength="10" maxlength="200" required>
+              <small>Mindestens 10 Zeichen.</small></label>
+            <button class="taste">Passwort ändern</button>
+            <p id="pwMeldung" class="antwort" role="status"></p>
+          </form>
+          <form id="loeschForm">
+            <h3>Konto löschen</h3>
+            <label>Passwort <input id="pwLoeschen" type="password" autocomplete="current-password" maxlength="200" required>
+              <small>Löscht deine Seite, deine Modelle und alle Daten sofort und endgültig.</small></label>
+            <button class="taste rot">Konto endgültig löschen</button>
+            <p id="loeschMeldung" class="antwort" role="status"></p>
+          </form>
+        </div>
+      </details>
+    </div>
   </section>
 </main>
-<footer><a href="/">Startseite</a> <a href="/privacy">Datenschutz</a></footer>
+<footer><a href="/privacy">Datenschutz</a> <a href="/privacy#textures">Texturen</a></footer>
+
+<div id="xp" aria-hidden="true"><b></b><div><i></i></div></div>
 <script type="module" src="/konto.js"></script>
 </body>
 </html>

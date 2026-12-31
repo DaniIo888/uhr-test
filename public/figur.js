@@ -1,7 +1,7 @@
 // Minecraft-Figur in 3D (skinview3d) und die Cape-Auswahl. Wird von der Profilseite und der Konto-Seite benutzt.
 import { icon } from "/icons.js";
 
-export const capeBild = id => "/api/image/" + id.replace(":", "/");
+const capeBild = id => "/api/image/" + id.replace(":", "/");
 const frist = () => ({ signal: AbortSignal.timeout(30000) });      // nicht ewig warten
 export async function holeSpieler(name){
   const a = await fetch("/api/player/" + encodeURIComponent(name), frist()).catch(() => null), d = await a?.json().catch(() => null);
@@ -17,7 +17,7 @@ export async function holeCapes(id){
 let bibliothek;
 const ladeBibliothek = () => bibliothek ??= new Promise((fertig, fehler) => {
   const s = document.createElement("script");
-  s.src = "/skinview3d/skinview3d.js"; s.onload = () => fertig(window.skinview3d); s.onerror = fehler;
+  s.src = "/skinview3d/skinview3d.js"; s.onload = () => fertig(window.skinview3d); s.onerror = e => { bibliothek = null; s.remove(); fehler(e); };
   document.head.append(s);
 });
 
@@ -119,7 +119,7 @@ export function zeigeCapes(ziel, daten, gewaehlt, beiWahl){
     offen.push([canvas, c.id]);
     ziel.append(knopf(c.id, canvas, c.quelle, c.aktuell ? "gerade an" : "früher"));
   }
-  if (!capes.length && !daten.fehlt?.length) ziel.append(hinweis("Für diesen Account wurde kein Cape gefunden."));
+  if (!capes.length && !daten.fehlt?.length) ziel.append(hinweis("Zu diesem Minecraft-Namen wurde kein Cape gefunden."));
   if (daten.fehlt?.length) ziel.append(hinweis("Gerade nicht erreichbar: " + daten.fehlt.join(" und ") + "."));
   (async () => {                          // nacheinander, damit die Cape-Dienste nicht bremsen
     for (const [canvas, id] of offen) try { vorschau(canvas, await ladeBild(capeBild(id))); }

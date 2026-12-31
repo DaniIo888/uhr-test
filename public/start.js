@@ -76,14 +76,26 @@ sobaldNah($("cape-demo"), () => {
 });
 
 // ---------- Was auf der Blockwelt herumläuft ----------
-sobaldNah($("walker"), () => {
+function rufeLaeufer(){
+  if (laeufer) return laeufer;
   import("/uhren.js").then(m => m.kleineUhr($("laufuhr"))).catch(e => { console.warn(e); $("laufuhr").remove(); });
   laeufer = Promise.all([import("/leben.js"), import("/laeufer.js")]).then(([leben, m]) => {
     leben.starteLeben(welt.bild, "#laufuhr,#walker .taste");
     return m.zeigeVorfuehrung($("lauf"), box => kleineFigur(box, auftrag && !nurUnten && spieler || { datei: "/skin.png", schmal: true }));
   });
   laeufer.then(w => { for (const b of document.querySelectorAll("[data-tu]")){ b.disabled = false; b.onclick = () => w.befiehl(b.dataset.tu); } }).catch(e => console.warn(e));
-});
+  return laeufer;
+}
+sobaldNah($("walker"), rufeLaeufer);
+// Die Hotbar: Für den Orbital-Schlag geht es erst zur Vorführung, dort läuft der Skin
+import("/leiste.js").then(async l => {
+  (await import("/leben.js")).starteLeben(welt.bild, "#laufuhr,#walker .taste");
+  l.baueLeiste(async () => {
+    const r = $("lauf").getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight){ $("lauf").scrollIntoView({ block: "center", behavior: bewegt ? "smooth" : "instant" }); await new Promise(f => setTimeout(f, bewegt ? 900 : 50)); }
+    await rufeLaeufer().catch(() => {});
+  });
+}).catch(e => console.warn(e));
 
 // ---------- Baukasten: Links und Knöpfe ----------
 const LINKS = [["YouTube", "youtube"], ["Twitch", "twitch"], ["Discord", "chat"], ["TikTok", "video"], ["Spotify", "spotify"], ["Shop", "shop"]];

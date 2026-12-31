@@ -1,7 +1,7 @@
 // Anmelden, Konto erstellen und die eigene Seite bearbeiten
 import { icon } from "/icons.js";
 import { MODELLE, zeigeModelle } from "/modelle.js";
-import { baueFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
+import { baueFigur, holeSpieler, holeCapes, zeigeCapes, zeigeVanilla, gleichesCape } from "/figur.js";
 import { baueBlockwelt, schriftAuf, bau, ohneLeerzeichen } from "/blockwelt.js";
 import { WELTEN } from "/welt.js";
 import { UHREN } from "/uhren.js";
@@ -127,28 +127,38 @@ function linkZeile(l = { name: "", url: "", icon: "link" }){
 $("linkNeu").append(icon("plus"), " Link hinzufügen");
 $("linkNeu").onclick = () => { linkZeile().focus(); geaendert(); };
 
+const CAPE_FEHLT = "Dieses Cape kann gerade nicht angezeigt werden.";
 async function zeigeCape(zeigen){
   const id = cape;
   try {
     const geht = await figur?.cape(id, $("elytra").checked, zeigen);
-    if (id === cape) $("elytraFeld").hidden = !geht;
-  } catch { if (id === cape){ $("elytraFeld").hidden = true; melde("mcMeldung", "Dieses Cape kann gerade nicht angezeigt werden."); } }
+    if (id !== cape) return;
+    $("elytraFeld").hidden = !geht;
+    if ($("mcMeldung").textContent === CAPE_FEHLT) melde("mcMeldung", "");
+  } catch { if (id === cape){ $("elytraFeld").hidden = true; melde("mcMeldung", CAPE_FEHLT); } }
 }
 $("elytra").onchange = () => zeigeCape(true);
+// Ein Cape kann oben und in der Liste aller Vanilla-Capes stehen, dann ist es an beiden Stellen markiert
+function markiereCape(){ for (const b of document.querySelectorAll(".mc .capes button")) b.setAttribute("aria-pressed", gleichesCape(b.dataset.id, cape)); }
+function waehleCape(id){ if (id !== cape) geaendert(); cape = id; markiereCape(); zeigeCape(true); }
+zeigeVanilla($("vanilla"), waehleCape);
 async function ladeMinecraft(neuerName){
   const name = $("mc").value.trim(), nr = ++mcAuftrag;
   if (neuerName) cape = "";
   mcSuche = null;
-  $("capes").replaceChildren(); $("elytraFeld").hidden = true;
+  $("capes").replaceChildren(); $("elytraFeld").hidden = $("vanillaFeld").hidden = true;
+  markiereCape();
   if (!name){ $("figur").hidden = true; melde("mcMeldung", ""); return; }
   melde("mcMeldung", "Sucht Skin und Capes …", true);
   try {
     const daten = await (mcSuche = holeSpieler(name));
     if (nr !== mcAuftrag) return;
     melde("mcMeldung", "Sucht Capes …", true);
+    $("vanillaFeld").hidden = false;
     holeCapes(daten.id).then(gefunden => {
       if (nr !== mcAuftrag) return;
-      zeigeCapes($("capes"), gefunden, cape, id => { if (id !== cape) geaendert(); cape = id; zeigeCape(true); });
+      zeigeCapes($("capes"), gefunden, cape, waehleCape);
+      markiereCape();
       if ($("mcMeldung").textContent === "Sucht Capes …")
         melde("mcMeldung", gefunden.capes.length && !cape ? "Such dir ein Cape aus und speichere dann." : "", true);
     });

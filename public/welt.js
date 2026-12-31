@@ -1,5 +1,7 @@
 // Blockwelt hinter den Seiten: oben Himmel, darunter Blöcke. Woher die Texturen kommen, steht in bloecke/QUELLE.md.
 // Alles wird klein gezeichnet und dann vergrößert, deshalb sieht man die einzelnen Pixel.
+import { ton } from "/sounds.js";
+
 const B = 16;                                        // ein Block ist 16 kleine Pixel breit
 // Reihenfolge wie im Bild bloecke.png (acht nebeneinander). Die Farbe wird gemalt, solange das Bild fehlt.
 const BLOECKE = {
@@ -13,6 +15,10 @@ const NR = Object.fromEntries(Object.keys(BLOECKE).map((name, i) => [name, i]));
 const KIPPBAR = new Set(["erde", "stein", "kies", "schnee", "netherrack", "seelensand", "schwarzstein", "endstein"]);      // dürfen auch auf dem Kopf stehen
 const FEST = new Set(["purpur", "sand", "sandstein"]);                 // werden gar nicht gespiegelt
 const PUNKTE = { kohle: 2, kupfer: 2, eisen: 3, quarz: 3, nethergold: 3, glowstone: 3, obsidian: 3, lapis: 4, redstone: 4, purpur: 4, gold: 5, diamant: 8, smaragd: 10 };      // alles andere 1
+// Wie sich ein Block anhört, alles andere ist Stein. BRUCH: beim Kaputtgehen, HACKE: beim Draufhauen
+const KLANG = { gras: "gras", schneegras: "gras", erde: "erde", seelensand: "erde", sand: "sand", schnee: "sand", kies: "kies", eis: "eis", glowstone: "glas" };
+const BRUCH = { gras: "hacke-erde", erde: "hacke-erde", sand: "bruch-kies", kies: "bruch-kies", eis: "bruch-eis", glas: "bruch-glas", holz: "hacke-holz", stein: "bruch-block" };
+const HACKE = { gras: "hacke-erde", erde: "hacke-erde", sand: "schritt-sand", kies: "schritt-kies", holz: "hacke-holz" };
 const FEUERWERK = ["#ffd66b", "#ff7d86", "#7fe3ff", "#b79bff", "#8be0a4", "#ffffff"];
 
 // Immer dieselbe Zufallszahl (0 bis 1) für dieselbe Stelle, damit die Welt beim Neuzeichnen gleich bleibt
@@ -190,6 +196,12 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
 
   const stoff = (x, y) => feld[y * spalten + x][0], block = (x, y) => feld[y * spalten + x][1] || stoff(x, y);
   const fest = (x, y) => y >= 0 && y < reihen && x >= 0 && x < spalten && !weg.has(schluessel(x, y)) && !luft.has(schluessel(x, y));
+  const material = (x, y) => bretter.has(schluessel(x, y)) ? "holz" : y >= reihen || x < 0 || x >= spalten || y < 0 ? "stein" : KLANG[block(x, y)] ?? "stein";
+  // Geräusch an einer Stelle (Bildpunkte ab der Oberfläche): außerhalb vom Fenster wird es leiser
+  function klang(name, x, y, { laut = 1, ...mehr } = {}){
+    const hier = y + oben - scrollY, weit = Math.max(0, -hier, hier - innerHeight) / (innerHeight * .7);
+    ton(name, { laut: laut * Math.max(0, 1 - weit), seite: (x / breite - .5) * 1.3, ...mehr });
+  }
   const zelle = m => [Math.floor(m.x / BC), Math.floor((m.y + scrollY - oben) / BC)];
 
   // ---------- Zeichnen ----------
@@ -359,6 +371,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
   }
   const dazu = t => { if (teilchen.length < 500) teilchen.push({ alter: 0, gross: 2, schwer: 0, bremse: 0, leben: 1, vx: 0, vy: 0, ...t }); };
   function platzen(x, y){
+    klang("explosion", x * S, y * S - oben, { laut: .3, hoch: 1.7 }); klang("knister", x * S, y * S - oben, { laut: .4 });
     const farben = [0, 1].map(() => FEUERWERK[Math.floor(Math.random() * FEUERWERK.length)]);
     for (let i = 0; i < 60; i++){
       const w = Math.random() * Math.PI * 2, v = 30 + Math.random() * 85;
@@ -369,6 +382,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     if (ruhig.matches) return;
     const zy = (y + scrollY) / S, start = Math.max(zy + 40, Math.min(oben, scrollY + innerHeight) / S);
     dazu({ x: x / S, y: start, vy: (zy - start) / .4, leben: .4, farbe: "#fff2c4", rakete: true });
+    klang("rakete", x, start * S - oben, { laut: .4, hoch: 1.3 });
   }
 
   // Ohne Punkte, nur fürs Auge
@@ -380,7 +394,8 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
   // still: ohne Punkte, wenn der Skin selbst gräbt. Antwortet damit, was der Block wert war
   function abbauen(x, y, still){
     if (!abbaubar(x, y)) return false;
-    const brett = bretter.get(schluessel(x, y));
+    const brett = bretter.get(schluessel(x, y)), art = material(x, y);
+    klang(BRUCH[art], (x + .5) * BC, (y + .5) * BC); if (art === "stein") klang("hacke-stein", (x + .5) * BC, (y + .5) * BC, { laut: .5 });
     if (brett){ brett(); splitter(x * B + 8, y * B + oben / S + 8, () => "#a27c4d", 24); return "brett"; }
     const name = block(x, y), mx = x * B + 8, my = y * B + oben / S + 8;
     weg.add(schluessel(x, y)); neu = true;
@@ -446,9 +461,12 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     nimmBrett(x, y){ bretter.delete(schluessel(x, y)); },
     abbaubar, grabe: (x, y) => abbauen(x, y, true),
     // Vom TNT: nur Blöcke, keine Bretter, und nur ein paar Krümel, weil es viele auf einmal sind
-    sprenge(x, y){ if (bretter.has(schluessel(x, y)) || !abbaubar(x, y)) return false; const name = block(x, y); weg.add(schluessel(x, y)); neu = true; splitter(x * B + 8, y * B + oben / S + 8, () => kruemel(name), 3); return true; },
+    // alles: auch Lava, sonst bleibt sie im Krater hängen
+    sprenge(x, y, alles){ if (bretter.has(schluessel(x, y)) || !(abbaubar(x, y) || (alles && fest(x, y) && block(x, y) === "lava"))) return false; const name = block(x, y); weg.add(schluessel(x, y)); neu = true; splitter(x * B + 8, y * B + oben / S + 8, () => kruemel(name), 3); return true; },
     fuelle(x, y){ if (weg.delete(schluessel(x, y))) neu = true; },
-    broesel(x, y){ const brett = bretter.has(schluessel(x, y)); splitter(x * B + 8, y * B + oben / S + 6, () => brett ? "#a27c4d" : kruemel(block(x, y)), 5); },
+    heile(){ weg.clear(); neu = true; },                             // alle Blöcke wieder da
+    istBrett: (x, y) => bretter.has(schluessel(x, y)), material, klang,
+    broesel(x, y){ const brett = bretter.has(schluessel(x, y)); klang(HACKE[material(x, y)] ?? "hacke-stein", (x + .5) * BC, (y + .5) * BC, { laut: .6 }); splitter(x * B + 8, y * B + oben / S + 6, () => brett ? "#a27c4d" : kruemel(block(x, y)), 5); },
     staub(x, y){ splitter(x / S, (oben + y) / S - 4, () => "#b8a999", 10); },
     funken(x, y, farben, zahl = 26){ if (!ruhig.matches) for (let i = 0; i < zahl; i++) dazu({ x: x / S + Math.random() * 14 - 7, y: (oben + y) / S + Math.random() * 24 - 12, vx: Math.random() * 40 - 20, vy: Math.random() * 40 - 20, leben: .5 + Math.random() * .6, farbe: farben[i % farben.length] }); },
     male(){ neuesLicht = true; },

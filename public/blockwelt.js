@@ -1,6 +1,7 @@
 // Himmel, Blockwelt und Punkteleiste. Gleich für die Startseite, die Nutzerseiten und die Konto-Seite.
 // Die Seite braucht dafür <body class="block"> mit #himmel, #welt (mit <canvas>) und #xp, siehe index.html.
 import { starteWelt, himmelArt } from "/welt.js";
+import { ton } from "/sounds.js";
 
 const $ = id => document.getElementById(id);
 // Neues Element mit Klasse und Inhalt
@@ -29,10 +30,11 @@ export function baueBlockwelt({ boden, hoehlen, welt = "wiese", himmel = "auto",
   const brauche = () => 6 + stufe * 6;
   function punkt(){
     punkte++;
+    ton("punkt", { laut: .3, hoch: .9 + punkte / brauche() * .5 });
     $("xp").classList.add("an"); clearTimeout(ausblenden);          // verschwindet wieder, wenn man aufhört zu graben
     ausblenden = setTimeout(() => $("xp").classList.remove("an"), 3500);
     if (punkte >= brauche()){
-      punkte = 0; stufe++;
+      punkte = 0; stufe++; ton("stufe", { laut: .7 });
       $("xp").classList.remove("hoch"); void $("xp").offsetWidth; $("xp").classList.add("hoch");
       for (let i = 0; i < 3; i++) setTimeout(() => bild.feuerwerk(innerWidth * (.3 + .2 * i), innerHeight * (.35 + .1 * (i % 2))), i * 180);
     }

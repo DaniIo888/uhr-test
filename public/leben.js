@@ -41,6 +41,17 @@ function streifen(bild){                              // [von, bis, oben, unten]
   }
   return liste;
 }
+// Einzelne Bretter: Türme und die Plattform, die der Skin baut (laeufer.js). s, r: Spalte und Reihe. Antwortet mit { weg(), da }
+const einzeln = new Set();
+let raster = "";
+const richte = t => Object.assign(t.element.style, { left: t.s * welt.block + "px", top: welt.oben + t.r * welt.block + "px", width: welt.block + "px", height: welt.block + "px" });
+export function setzeBrett(s, r){
+  const t = { s, r, da: true, element: bau("div", "brett frisch"), weg(){ if (!t.da) return; t.da = false; einzeln.delete(t); t.element.remove(); welt.nimmBrett(s, r); } };
+  richte(t); ebene.append(t.element); einzeln.add(t); welt.legeBrett(s, r, t.weg);
+  welt.klang("setze-holz", (s + .5) * welt.block, r * welt.block, { laut: .8 });
+  return t;
+}
+export const raeumeBretter = () => [...einzeln].forEach(t => t.weg());
 // Alle festen Dinge, die gerade heil sind. dazu: noch mehr CSS-Auswahl
 export const feste = dazu => { const wahl = [auswahl, dazu].filter(Boolean).join(); return wahl ? [...document.querySelectorAll(wahl)].filter(e => !e.classList.contains("kaputt")) : []; };
 export function messe(){
@@ -56,6 +67,7 @@ export function messe(){
     neu.push({ element, l: r.left, r: r.right, o: r.top + hier, u: r.bottom + hier });
   }
   kisten = neu;
+  const r = [welt.block, welt.oben].join(); if (r !== raster){ raster = r; einzeln.forEach(richte); }      // das Fenster hat sich geändert
 }
 const halb = w => Math.min(.3, w.breit * .3) * welt.block;       // halbe Breite beim Anstoßen
 const ueber = (w, x) => k => x + halb(w) > k.l && x - halb(w) < k.r;
@@ -107,12 +119,26 @@ function lande(w, y, auf){
   w.y = y; w.vy = 0; w.auf = auf;                               // auf: die Kiste unter den Füßen, sonst ist es ein Block
   if (w.steht) return;
   w.steht = true; w.vx = 0; w.stoesst = false;
+  welt.klang("schritt-" + untergrund(w), w.x, w.y, { laut: (w.art ? .2 : .5) * Math.min(1, hart / 6) });
   if (w.tut === "springt"){ w.tut = "geht"; return; }
+  if (hart > 13){ welt.klang("sturz", w.x, w.y); welt.klang(w.art ? "huhn-weh" : "weh", w.x, w.y, { laut: .7, ...(w.art && { hoch: .8 }) }); }
   if (hart > 9) welt.staub(w.x, w.y);
   w.dreh = ((w.dreh + 180) % 360 + 360) % 360 - 180; w.vdreh = 0;
   w.liegt = hart > 13 || Math.abs(w.dreh) > 60 ? 1.3 : 0;       // hart gelandet: kurz liegen bleiben
   if (w.liegt) w.dreh = w.dreh < 0 ? -90 : 90;
   w.geworfen = false; w.tut = "steht"; w.rest = zufall(.4, 1.2);
+}
+
+// Worauf es steht, für die Schritte
+function untergrund(w){
+  if (w.auf) return w.auf.element instanceof HTMLCanvasElement || w.auf.element.closest("[data-art=holz]") ? "holz" : "stein";
+  const stoff = welt.material(spalte(w.x), Math.round(w.y / welt.block));
+  return stoff === "glas" ? "stein" : stoff;
+}
+function klinge(w, dt){
+  const n = Math.floor(w.phase / Math.PI);
+  if (n !== w.schritt){ w.schritt = n; if (w.steht && w.vx) welt.klang("schritt-" + untergrund(w), w.x, w.y, { laut: w.art ? .12 : .4 }); }
+  w.klinge?.(dt);
 }
 
 // ---------- Was es gerade tut ----------
@@ -145,7 +171,7 @@ function denke(w, dt){
   if (w.partner && w.partner.ziel !== w) w.partner = null;       // der Skin ist wieder weg
   if (ruhig.matches && !w.ziel && !w.wunsch && !w.schaden && (w.tut === "steht" || w.tut === "geht")){ w.vx = 0; w.tut = "steht"; return; }
   w.unten = (w.fort ? w.fort() : w.y > welt.block * .5 && !w.brett) ? w.unten + dt : 0;
-  if (w.unten > (w.heim ? 6 : 25)) return hinauf(w);
+  if (w.hinauf ? !w.schaden && w.unten > (w.y > (w.boden ?? 0) + 3.5 * welt.block ? .6 : 8) : w.unten > (w.heim ? 6 : 25)) return (w.hinauf ?? hinauf)(w);      // der Skin fliegt mit der Elytra
   w.rest -= dt;
   if (w.partner){ w.vx = 0; w.tut = "steht"; return; }          // wird gerade gefüttert
   if (w.tut === "geht"){ gehe(w, w.tempo); if (w.rest <= 0 && w.tut === "geht" && !w.ziel) w.tut = "steht", w.vx = 0, w.rest = zufall(1, 4); }
@@ -155,9 +181,9 @@ function denke(w, dt){
 }
 // Wer lange unten sitzt, kommt wie mit einer Enderperle wieder nach oben
 function hinauf(w){
-  welt.funken(w.x, w.y - welt.block * .7, ["#b06bff", "#6d2fc4", "#e0b8ff"]);
+  welt.funken(w.x, w.y - welt.block * .7, ["#b06bff", "#6d2fc4", "#e0b8ff"]); welt.klang("perle-weg", w.x, w.y, { laut: .5 });
   if (w.heim) w.heim(); else stelle(w, Math.random());
-  welt.funken(w.x, w.y - welt.block * .7, ["#b06bff", "#6d2fc4", "#e0b8ff"]);
+  welt.funken(w.x, w.y - welt.block * .7, ["#b06bff", "#6d2fc4", "#e0b8ff"]); welt.klang("perle-da", w.x, w.y, { laut: .5 });
 }
 export function stelle(w, wo){                               // auf die Oberfläche, wo: 0 (links) bis 1 (rechts)
   const zahl = Math.floor(welt.breite / welt.block), start = Math.floor(wo * (zahl - 1));
@@ -198,7 +224,7 @@ function schleife(jetzt){
       for (let i = 0; i < mal; i++) bewege(w, dt / mal);
       if (w.schwebt || (w.ablauf && w.steht)); else if (w.steht) denke(w, dt); else w.dreh += w.vdreh * dt;
     }
-    zeichne(w);
+    klinge(w, dt); zeichne(w);
   }
 }
 
@@ -206,7 +232,7 @@ function schleife(jetzt){
 function treffer(e){
   if (!istFrei(e)) return null;
   const x = e.clientX + scrollX, y = e.clientY + scrollY - welt.oben, B = welt.block, mehr = e.pointerType === "touch" ? .25 : 0;
-  return wesen.findLast(w => Math.abs(x - w.x) < (w.breit / 2 + mehr) * B && y < w.y + mehr * B && y > w.y - (w.hoch + mehr) * B);
+  return wesen.findLast(w => !w.tot && !w.element.hidden && Math.abs(x - w.x) < (w.breit / 2 + mehr) * B && y < w.y + mehr * B && y > w.y - (w.hoch + mehr) * B);
 }
 function greifen(){
   const wurzel = document.documentElement;
@@ -219,15 +245,17 @@ function greifen(){
   addEventListener("pointerdown", e => {
     sperre = false;
     const w = !gehalten && !e.button && e.isPrimary && treffer(e);
+    if (schwert.an && !e.button && e.isPrimary){ schwert.hieb?.(e); sperre = istFrei(e); }      // mit dem Schwert gräbt man nicht
     if (!w) return;
-    unterbrich(w);
+    if (schwert.an){ e.stopImmediatePropagation(); return schlage(w, e.clientX + scrollX); }
+    unterbrich(w); welt.klang(w.art ? "huhn" : "wurf", w.x, w.y, { laut: .5, ...(w.art && { hoch: .85 }) });
     e.stopImmediatePropagation(); sperre = true; gehalten = w; letzte = e; spur = [[e.timeStamp, e.clientX, e.clientY + scrollY]];
     versatz = [w.x - e.clientX - scrollX, w.y - e.clientY - scrollY + welt.oben];
     Object.assign(w, { steht: false, auf: null, tut: "gehalten", liegt: 0, vx: 0, vy: 0, vdreh: 0, dreh: 0, zug: 0, ziel: null, partner: null, brett: null, von: undefined, bis: undefined, unten: 0 });
     wurzel.classList.add("haelt");
   }, true);
   addEventListener("pointermove", e => {
-    if (!gehalten){ if (e.pointerType !== "touch") wurzel.classList.toggle("greifbar", !e.buttons && !!treffer(e)); return; }
+    if (!gehalten){ if (e.pointerType !== "touch") wurzel.classList.toggle("greifbar", !schwert.an && !e.buttons && !!treffer(e)); return; }
     if (!e.isPrimary) return;
     if (e.pointerType === "mouse" && !(e.buttons & 1)) return los(e);      // Loslassen außerhalb vom Fenster kommt nicht an
     gehalten.zug += e.clientX - letzte.clientX > 0 ? 60 : e.clientX < letzte.clientX ? -60 : 0;
@@ -236,6 +264,7 @@ function greifen(){
   }, true);
   addEventListener("scroll", folge, { passive: true });
   const los = e => {
+    if (!gehalten && e.isPrimary && sperre) setTimeout(() => { sperre = false; }, 60);
     if (!gehalten || !e.isPrimary) return;
     setTimeout(() => { sperre = false; }, 60);
     const w = gehalten, B = welt.block, frisch = spur.filter(s => e.timeStamp - s[0] < 110), a = frisch[0], b = frisch.at(-1), t = a && (b[0] - a[0]) / 1000;
@@ -243,12 +272,57 @@ function greifen(){
     gehalten = null; wurzel.classList.remove("haelt", "greifbar");
     w.vx = tempo(1); w.vy = tempo(2);
     w.geworfen = Math.hypot(w.vx, w.vy) > 2 * B; w.tut = "faellt"; w.vdreh = ruhig.matches || !w.geworfen ? 0 : Math.max(-720, Math.min(720, w.vx / B * 45));
-    if (w.geworfen) w.beiWurf?.();
+    if (w.geworfen){ welt.klang("wurf", w.x, w.y, { hoch: .8 }); w.beiWurf?.(); }
   };
   addEventListener("pointerup", los, true); addEventListener("pointercancel", los, true);
   addEventListener("touchstart", e => { if (gehalten) e.preventDefault(); }, { passive: false });       // sonst scrollt die Seite mit
   // Wer etwas hochhebt, baut dabei nichts ab und startet kein Feuerwerk
   for (const art of ["mousedown", "click"]) addEventListener(art, e => { if (sperre){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+}
+
+// ---------- Mit dem Schwert schlagen ----------
+// an: das Schwert ist gezogen (leiste.js), hieb: malt den Schlag, beiTod: ein Truthahn ist gestorben
+export const schwert = { an: false, hieb: null, beiTod: null };
+export const HERZEN = 3;                                    // so viele Schläge hält ein Truthahn aus
+const tote = [];
+function schlage(w, x){
+  const jetzt = performance.now(), B = welt.block, d = Math.sign(w.x - x) || eins([-1, 1]);
+  if (w.verschont > jetzt) return;
+  w.verschont = jetzt + 350;
+  unterbrich(w);
+  for (const s of wesen) if (s.ziel === w) s.ziel = null;
+  Object.assign(w, { steht: false, auf: null, tut: "faellt", geworfen: true, liegt: 0, dreh: 0, vdreh: 0, partner: null, ziel: null, brett: null, von: undefined, bis: undefined, unten: 0, vx: d * 4 * B, vy: -7 * B });
+  welt.funken(w.x, w.y - w.hoch * B * .6, ["#ffffff", "#ffe08a", "#ff5a4d"], 18);
+  welt.klang("treffer", w.x, w.y); welt.klang(w.art ? "huhn-weh" : "weh", w.x, w.y, { laut: .9, ...(w.art && { hoch: .8 }) });
+  w.element.classList.add("getroffen"); setTimeout(() => { if (!w.tot) w.element.classList.remove("getroffen"); }, 320);
+  if (!w.art) return w.beiSchlag?.();
+  w.leben = (w.leben ?? HERZEN) - 1;
+  w.element.querySelector(".herzen")?.remove();
+  const herzen = bau("div", "herzen", ...Array.from({ length: HERZEN }, (_, i) => { const h = icon("herz"); if (i >= w.leben) h.classList.add("leer"); return h; }));
+  w.element.append(herzen); setTimeout(() => herzen.remove(), 2500);
+  if (w.leben <= 0){ w.tot = true; w.vdreh = ruhig.matches ? 0 : d * 160; const g = stirb(w); g.next(); nebenbei.add(g); }
+}
+function* stirb(w){
+  for (let zeit = 0; zeit < 1;) zeit += yield;
+  if (!w.tot) return;                                 // inzwischen ist alles wieder heil
+  welt.funken(w.x, w.y - welt.block * .6, ["#ffffff", "#e4e4e4", "#bdbdbd"], 40); welt.klang("puff", w.x, w.y);
+  w.element.hidden = true; wesen.splice(wesen.indexOf(w), 1); tote.push(w);
+  schwert.beiTod?.();
+}
+
+// ---------- Alles wieder heil ----------
+const lager = [];                                           // legt die Bretter in den Höhlen wieder hin
+export function allesHeil(){
+  raeumeBretter(); welt.heile(); lager.forEach(neu => neu());
+  const zurueck = tote.splice(0); wesen.push(...zurueck);
+  for (const w of wesen){
+    if (w === gehalten) continue;
+    const weg = zurueck.includes(w) || w.y > 1 || !w.steht;
+    unterbrich(w);
+    Object.assign(w, { tot: false, leben: undefined, liegt: 0, vdreh: 0, dreh: 0, geworfen: false, partner: null, ziel: null, ...(w.steht && { tut: "steht", vx: 0, rest: zufall(.5, 1.5) }) });
+    w.element.classList.remove("getroffen"); if (zurueck.includes(w)) w.element.hidden = false;
+    if (w.daheim) w.daheim(); else if (w.heim) w.heim(); else if (weg) stelle(w, w.x / welt.breite);
+  }
 }
 
 // Kleine Zeichen, die über dem Kopf aufsteigen, zum Beispiel Herzen
@@ -274,6 +348,11 @@ export function neuerTruthahn(augen, extra, klein = 1){
   w.male = () => {
     tier.classList.toggle("flattert", !w.steht); tier.classList.toggle("verzaubert", w.glanz > performance.now());
     tier.style.rotate = w.steht && w.vx ? Math.sin(w.phase) * 6 + "deg" : ""; tier.style.scale = `${w.richtung} 1`;
+  };
+  let ruf = zufall(3, 14), schlag = 0;
+  w.klinge = dt => {                                  // kollert ab und zu, und flattert in der Luft
+    if ((ruf -= dt) < 0){ ruf = zufall(7, 22); if (w.steht && !w.element.hidden) welt.klang("huhn", w.x, w.y, { laut: .3, hoch: zufall(.65, .8) }); }
+    if (!w.steht && (schlag -= dt) < 0){ schlag = .2; welt.klang("fluegel", w.x, w.y, { laut: .15 }); }
   };
   return w;
 }
@@ -301,6 +380,7 @@ export function legeBretter(eltern, wo, beiLage, beiAbbau = () => {}){
   ausrichten();
   new ResizeObserver(() => requestAnimationFrame(() => requestAnimationFrame(() => ausrichten()))).observe(document.querySelector("main"));      // erst nach vermessen() in welt.js
   addEventListener("resize", () => ausrichten());
+  lager.push(() => ausrichten(true));
   return () => ausrichten(true);
 }
 // hoehlen: dort steht je einer unten auf einem Brett
@@ -312,9 +392,10 @@ export function zeigeTruthaehne(hoehlen){
     if (h.id === "worte" && !handy.matches) return;                            // nur am Handy unter der Erde
     const w = neuerTruthahn(...[["froh", "schal"], ["zu", "nichts"], ["offen", "muetze"]][i % 3], .9);
     w.brett = true; w.element.hidden = true; h.classList.add("mit-truthahn");
-    legeBretter(h, (r, B) => [Math.round((r.left + r.width * WO[h.id]) / B) - 1, 2], (x, zahl, y) => {
+    const neu = legeBretter(h, (r, B) => [Math.round((r.left + r.width * WO[h.id]) / B) - 1, 2], (x, zahl, y) => {
       if (!w.brett) return;                           // schon weggelaufen
       Object.assign(w, { x: (x + 1) * welt.block, y: y * welt.block, vx: 0, vy: 0, steht: true, tut: "steht", von: x * welt.block, bis: (x + 2) * welt.block }); w.element.hidden = false;
     }, () => { w.brett = null; w.von = w.bis = undefined; });
+    w.daheim = () => { w.brett = true; neu(); };
   });
 }

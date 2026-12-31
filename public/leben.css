@@ -18,7 +18,12 @@ html.haelt,html.haelt *{cursor:grabbing!important;user-select:none;-webkit-user-
 .truthahn.flattert{animation:none}
 .truthahn.flattert .schwanz{animation:flattern .16s linear infinite}
 .brett{position:absolute;z-index:-1;pointer-events:none;background:url(/bloecke/bretter.png) 0 0/100% 100%,#a27c4d;image-rendering:pixelated;box-shadow:inset 0 3px 0 #ffffff30,inset 0 -3px 0 #00000059}
+.brett.frisch{animation:hinlegen .16s steps(3) both}                            /* gerade von Hand gesetzt */
+@keyframes hinlegen{from{transform:scale(.55);filter:brightness(1.7)}}
 .mit-brett{position:relative}
+.getroffen>:not(.herzen){filter:brightness(.75) sepia(1) hue-rotate(-50deg) saturate(7)}
+.herzen{position:absolute;left:50%;top:-20px;translate:-50%;display:flex;color:#ff3b3b;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000)}
+.herzen .icon{width:18px;height:18px}.herzen .leer{color:#2b2b33}
 .wasser{position:absolute;overflow:hidden;opacity:.82;filter:saturate(1.7) brightness(1.1)}
 .wasser::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--b)*8);background:url(/figuren/wasser.png) 0 0/100% 100%;image-rendering:pixelated;animation:fliessen .9s steps(8) infinite}
 .perle{position:absolute;left:-12px;top:-12px;width:24px;height:24px;background:url(/figuren/gegenstaende.png) 40% 0/1100% 100%;image-rendering:pixelated}
@@ -39,4 +44,4 @@ html.bebt :is(#welt,#leben){animation:beben .16s linear infinite}
 @keyframes blinzeln{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 @keyframes huepfen{0%,88%,96%,100%{transform:none}90%{transform:scaleY(.93)}93%{transform:translateY(-12px)}}
 @keyframes aufsteigen{to{transform:translateY(-46px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.truthahn,.truthahn *,.herzchen,.wasser::before,.heil{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.truthahn,.truthahn *,.herzchen,.wasser::before,.heil,.brett.frisch{animation:none!important}}

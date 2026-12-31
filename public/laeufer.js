@@ -1,13 +1,14 @@
 // Der Skin, der auf der Blockwelt herumläuft, und alles, was er dort macht. Laufen, Fallen und Werfen stehen in leben.js.
 import { bau } from "/blockwelt.js";
-import { wesen, welt, ebene, gehalten, kisten, ruhig, handy, zufall, eins, FALL, spalte, neues, neuerTruthahn, stelle, gehe, landung, messe, steige, unterbrich, legeBretter } from "/leben.js";
-import { zielpunkt, feuere, setzeSchnur, heile, lagen } from "/kanone.js";
+import { wesen, welt, ebene, gehalten, kisten, ruhig, handy, zufall, eins, FALL, spalte, neues, neuerTruthahn, stelle, gehe, landung, messe, steige, unterbrich, legeBretter, setzeBrett } from "/leben.js";
+import { zielpunkt, feuere, setzeSchnur, heile, lagen, uebernimm } from "/kanone.js";
+import { setzeWind } from "/sounds.js";
 
-const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], NASS = ["#5fa8e8", "#2f6fc0", "#bfe4ff"], GOLD = ["#ffd66b", "#f0a92e", "#c98bff"], FEUER = ["#ffb13d", "#ff7a2e", "#fff2c4", "#8d93a3"], WIND = ["#ffffff", "#cfe3ff"], BRUCH = ["#6b4a2f", "#8f6a44", "#e9ecf5"], KRIT = ["#ffffff", "#ffe08a", "#ffb13d", "#c98bff"];
+const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], NASS = ["#5fa8e8", "#2f6fc0", "#bfe4ff"], GOLD = ["#ffd66b", "#f0a92e", "#c98bff"], FEUER = ["#ffb13d", "#ff7a2e", "#fff2c4", "#8d93a3"], WIND = ["#ffffff", "#cfe3ff"], BRUCH = ["#6b4a2f", "#8f6a44", "#e9ecf5"], KRIT = ["#ffffff", "#ffe08a", "#ffb13d", "#c98bff"], SPAENE = ["#a27c4d", "#7d5c36", "#b98f5b"];
 // Kurze Emotes an Ort und Stelle, mit ihrer Dauer in Sekunden. Die Haltung dazu steht in male()
 const EMOTES = { laptop: 5.8, winken: 2.8, ducken: 1.8, huepfen: 1.6, umsehen: 2.4, tanzen: 4.4, sitzen: 5, verbeugen: 2, klatschen: 2.2, schwert: 2.4, jubeln: 1.3 };
 // Lange Auftritte, bei denen er sich bewegt: Generatoren, siehe fuehreAuf() in leben.js. yield antwortet mit der vergangenen Zeit
-const AUFTRITTE = { klettern, wasser, salto, schlafen, feuerwerk, perle, elytra, mace, graben, kanone, reparieren };
+const AUFTRITTE = { klettern, wasser, salto, schlafen, feuerwerk, perle, elytra, mace, graben, kanone, reparieren, aufstieg };
 const HIER = ["laptop", "winken", "winken", "ducken", "huepfen", "umsehen", "tanzen", "sitzen", "verbeugen", "klatschen", "schwert", "salto", "schlafen", "feuerwerk"];
 
 function* warte(sekunden){ while (sekunden > 0) sekunden -= yield; }
@@ -70,9 +71,9 @@ function kletterziel(w){
 function raeume(turm){                                 // von oben nach unten wieder abbauen
   turm.reverse().forEach((t, i) => setTimeout(() => t.weg(), 500 + i * 70));
 }
-// Baut sich mit Blöcken unter den Füßen hoch, bis er auf der Reihe steht. Man kann sie ihm unter den Füßen abbauen
-function* baueTurm(w, turm, s, von, reihe, beiStufe){
-  const B = welt.block, oben = welt.oben, zahl = von - reihe, dauer = Math.max(.17, Math.min(.36, 4.2 / zahl));
+// Baut sich mit Blöcken unter den Füßen hoch, bis er auf der Reihe steht. Man kann sie ihm unter den Füßen abbauen. pause: so viele Sekunden nach jedem Block
+function* baueTurm(w, turm, s, von, reihe, beiStufe, pause = 0){
+  const B = welt.block, oben = welt.oben, zahl = von - reihe, dauer = pause ? .36 : Math.max(.17, Math.min(.36, 4.2 / zahl));
   for (let r = von - 1; r >= reihe; r--){
     if (B !== welt.block || oben !== welt.oben) return false;       // das Fenster hat sich geändert
     let liegt = false;
@@ -80,12 +81,10 @@ function* baueTurm(w, turm, s, von, reihe, beiStufe){
     yield* springe(w, (s + .5) * B, r * B, .3 * B, dauer, t => {
       if (liegt || t < .55) return;
       liegt = true;
-      const element = bau("div", "brett"); Object.assign(element.style, { left: s * B + "px", top: oben + r * B + "px", width: B + "px", height: B + "px" });
-      ebene.append(element);
-      const teil = { weg(){ if (!teil.da) return; teil.da = false; element.remove(); welt.nimmBrett(s, r); }, da: true };
-      welt.legeBrett(s, r, teil.weg); turm.push(teil);
+      turm.push(setzeBrett(s, r));
     });
     beiStufe?.(r);
+    if (pause){ w.tut = "steht"; yield* warte(pause * zufall(.7, 1.3)); }
     if (!turm.at(-1).da) return false;                 // gerade abgebaut, jetzt fällt er
   }
   return true;
@@ -145,7 +144,7 @@ function* stuerze(w, stelle, { hoch, dauer, klappt = true, salto: dreht, vor = e
   const giesse = x => {
     see = bau("div", "wasser"); w.eimer = "leer";
     Object.assign(see.style, { left: x - B / 2 + "px", top: welt.oben + stelle.y - B * .9 + "px", width: B + "px", height: B * .9 + "px" }); see.style.setProperty("--b", B + "px");
-    vor.append(see);
+    vor.append(see); welt.klang("wasser-hin", x, stelle.y);
   };
   try {
     w.eimer = "voll"; w.schwebt = true; w.tut = "wasser";
@@ -161,9 +160,9 @@ function* stuerze(w, stelle, { hoch, dauer, klappt = true, salto: dreht, vor = e
       }
     }
     Object.assign(w, { vx: 0, vy: 0, dreh: 0, schwebt: false, geist: false, auf: null });
-    if (klappt) welt.funken(w.x, w.y - B * .4, NASS);
+    if (klappt){ welt.funken(w.x, w.y - B * .4, NASS); welt.klang("platsch", w.x, w.y, { laut: .8 }); }
     else {                                             // Platsch, daneben: kurz liegen bleiben
-      welt.staub(w.x - B * .4, w.y); welt.staub(w.x + B * .4, w.y);
+      welt.staub(w.x - B * .4, w.y); welt.staub(w.x + B * .4, w.y); welt.klang("sturz", w.x, w.y); welt.klang("weh", w.x, w.y, { laut: .7 });
       w.dreh = 90 * w.richtung; w.tut = "platt"; yield* warte(1.5); w.dreh = 0;
       if (see) w.richtung = Math.sign(parseFloat(see.style.left) + B / 2 - w.x) || 1;
     }
@@ -227,9 +226,9 @@ function* wirf(w, ort){
       kugel.style.translate = `${x0 + (ort.x - x0) * t}px ${welt.oben + y0 + (ort.y - y0) * t - 4 * 1.6 * B * t * (1 - t)}px`;
     }
   } finally { kugel.remove(); }
-  welt.funken(w.x, w.y - B * .7, LILA);
-  Object.assign(w, { x: ort.x, y: ort.y - 1, vx: 0, vy: 0 });
-  welt.funken(w.x, w.y - B * .7, LILA);
+  perlenstaub(w, "perle-weg");
+  Object.assign(w, { x: ort.x, y: ort.y - 1, vx: 0, vy: 0, auf: null });
+  perlenstaub(w, "perle-da");
 }
 
 // ---------- Flug mit der Elytra ----------
@@ -373,6 +372,7 @@ function* sturzflug(w, t, { x, y, tempo }){
   const weg = Math.sign(t.x - x) || w.richtung, wild = ruhig.matches ? 0 : 1;
   w.ziel = null; w.fluegel = false; w.schlag = 1;
   Object.assign(t, { partner: null, steht: false, auf: null, tut: "faellt", geworfen: true, vx: weg * zufall(4, 8) * B, vy: -zufall(10, 13) * B, vdreh: weg * wild * zufall(380, 620) });
+  welt.klang("mace", t.x, t.y); welt.klang("huhn-weh", t.x, t.y, { laut: .8, hoch: .8 });
   welt.funken(t.x, t.y - B * .7, KRIT, 40); welt.staub(t.x - B * .5, t.y); welt.staub(t.x + B * .5, t.y);
   if (wild){
     const ring = bau("div", "druckwelle"); Object.assign(ring.style, { left: t.x + "px", top: welt.oben + t.y - B * .4 + "px" }); ring.style.setProperty("--b", B + "px");
@@ -380,20 +380,29 @@ function* sturzflug(w, t, { x, y, tempo }){
   }
   return true;
 }
+// Zieht die Elytra an, startet mit einer Rakete und führt dann tun() vor. Danach ist alles wieder wie vorher
+function* mitFluegeln(w, tun){
+  const vorne = bau("div"), zurueck = w.element.parentNode;
+  vorne.className = "vorne"; vorne.setAttribute("aria-hidden", "true");
+  try {
+    w.fluegel = true; welt.funken(w.x, w.y - welt.block, LILA, 14);
+    yield* mache(w, "breitet", .8);
+    yield* mache(w, "zuendet", .35);
+    w.tut = "fliegt"; w.schwebt = w.geist = true;
+    zurueck.after(vorne); vorne.append(w.element);
+    yield* tun(vorne);
+  } finally {
+    w.fluegel = w.schub = false; w.schraube = w.schlag = 0; w.ziel = null;
+    if (vorne.isConnected){ zurueck.append(w.element); vorne.remove(); }
+  }
+}
 function* elytra(w, angriff = Math.random() < .6){      // in 6 von 10 Flügen greift er einen Truthahn an, wenn einer da ist
   const B = welt.block;
   let plan = null;
   for (let i = 0; i < 8 && !plan; i++) plan = flugplan(w, angriff);
   if (!plan) return yield* mache(w, "umsehen");
   w.richtung = plan.start;
-  const vorne = bau("div"), zurueck = w.element.parentNode;
-  vorne.className = "vorne"; vorne.setAttribute("aria-hidden", "true");
-  try {
-    w.fluegel = true; welt.funken(w.x, w.y - B, LILA, 14);
-    yield* mache(w, "breitet", .8);
-    yield* mache(w, "zuendet", .35);
-    w.tut = "fliegt"; w.schwebt = w.geist = true;
-    zurueck.after(vorne); vorne.append(w.element);
+  yield* mitFluegeln(w, function* (vorne){
     const da = yield* fliege(w, plan.punkte, !plan.opfer);
     if (!da) return;
     if (plan.opfer){
@@ -411,10 +420,7 @@ function* elytra(w, angriff = Math.random() < .6){      // in 6 von 10 Flügen g
     welt.staub(w.x, w.y);
     yield* mache(w, "jubeln");
     welt.funken(w.x, w.y - B, LILA, 14);
-  } finally {
-    w.fluegel = w.schub = false; w.schraube = w.schlag = 0; w.ziel = null;
-    if (vorne.isConnected){ zurueck.append(w.element); vorne.remove(); }
-  }
+  });
 }
 function mace(w){ return elytra(w, true); }
 
@@ -440,7 +446,9 @@ function wachse(x, y, nach = zufall(45, 75)){
       for (let r = y + 1; r < t.y / B - .1; r++) if (welt.fest(x, r)) return false;       // sitzt in einer Höhle weiter unten
       return true;
     });
-    if (stoert) wachse(x, y, 4); else welt.fuelle(x, y);
+    if (stoert) return wachse(x, y, 4);
+    if (wesen.some(t => t.zerstoert) && ![[0, 1], [-1, 0], [1, 0]].some(([a, b]) => welt.fest(x + a, y + b))) return;      // mitten im Krater hängt es sonst in der Luft
+    welt.fuelle(x, y);
   }, nach * 1000);
 }
 function* graben(w){
@@ -452,9 +460,9 @@ function* graben(w){
       const B = welt.block, s = spalte(w.x), r = Math.round(w.y / B), wahl = [];
       for (let x = s - 2; x <= s + 2; x++) for (let y = r - 2; y <= r + 1; y++){
         const seite = Math.sign(s - x);
-        if (welt.abbaubar(x, y) && x !== s && (!welt.fest(x, y - 1) || !welt.fest(x + seite, y)) && (Math.abs(x - s) < 2 || !welt.fest(x + seite, Math.min(y, r - 1)))) wahl.push([x, y]);
+        if (welt.abbaubar(x, y) && (w.flicke || !welt.istBrett(x, y)) && x !== s && (!welt.fest(x, y - 1) || !welt.fest(x + seite, y)) && (Math.abs(x - s) < 2 || !welt.fest(x + seite, Math.min(y, r - 1)))) wahl.push([x, y]);
       }
-      if (i === 1 && Math.random() < .3 && welt.abbaubar(s, r) && welt.fest(s, r + 1)) wahl.splice(0, wahl.length, [s, r]);      // manchmal unter sich selbst
+      if (i === 1 && Math.random() < .3 && welt.abbaubar(s, r) && (w.flicke || !welt.istBrett(s, r)) && welt.fest(s, r + 1)) wahl.splice(0, wahl.length, [s, r]);      // manchmal unter sich selbst
       if (!wahl.length) break;
       const [x, y] = eins(wahl), dauer = zufall(.8, 1.5), saat = Math.random() * 9;
       Object.assign(riss.style, { left: x * B + "px", top: welt.oben + y * B + "px", width: B + "px", height: B + "px" });
@@ -480,7 +488,7 @@ function* graben(w){
 // ---------- Orbital Strike Cannon ----------
 // Zu oft geworfen: Er wirft die Angel aus, holt sie ein, dabei zerbricht sie, und dann kommt TNT vom Himmel
 function* kanone(w){
-  if (w.schaden) return yield* mache(w, "umsehen");    // erst aufräumen
+  if (w.schaden && !w.schaden.bereit) return yield* mache(w, "umsehen");      // es kracht noch
   const B = welt.block, ziel = zielpunkt(w), ab = [w.x, w.y];
   w.richtung = Math.sign(ziel.x - w.x) || w.richtung;
   const spitze = () => { const zieht = w.tut === "holtein"; return { x0: w.x + w.richtung * (zieht ? .9 : 1.25) * B, y0: w.y - (zieht ? 2.45 : 2.15) * B }; };
@@ -495,7 +503,7 @@ function* kanone(w){
     w.tut = "holtein";
     for (let t = 1; t > 0;){ t = Math.max(0, t - (yield) / .45); wurf(t, .8, 0); }
     setzeSchnur(null);
-    welt.funken(w.x + w.richtung * .9 * B, w.y - 1.6 * B, BRUCH, 30);
+    welt.funken(w.x + w.richtung * .9 * B, w.y - 1.6 * B, BRUCH, 30); welt.klang("knack", w.x, w.y);
     schuss = true; w.wuetend = false; w.wuerfe = [];
     yield* mache(w, "schaut", .35);
     const schaden = w.schaden = feuere(w, ziel);
@@ -505,52 +513,155 @@ function* kanone(w){
     setzeSchnur(null);
     if (!schuss && w.wuetend) w.wunsch = "kanone";     // festgehalten: dann eben gleich noch einmal
   }
-  function setzeRuhe(t){ if (t > .3 && t < .36) welt.staub(ziel.x, ziel.y); }
+  function setzeRuhe(t){ if (t > .3 && t < .36){ welt.staub(ziel.x, ziel.y); welt.klang("blubb", ziel.x, ziel.y, { abstand: .5 }); } }
 }
-// Setzt erst die Blöcke wieder ein, dann baut er sich zur Uhr und zu den Links hoch und macht sie heil. Wird er gestört, macht er danach weiter
+// ---------- Die Plattform nach dem Einschlag ----------
+// Der Boden bleibt kaputt. Er baut nur in der Mitte eine Plattform aus Holz, Brett für Brett, darauf stehen er, die Truthähne und die Uhr.
+// Wird er gestört, macht er danach dort weiter, wo er aufgehört hat
 function* reparieren(w){
-  const s = w.schaden, B = welt.block;
+  const s = w.schaden, B = welt.block, R = Math.round((w.boden ?? 0) / B);
   yield* mache(w, "umsehen", 1.1);
-  const hier = spalte(w.x), tempo = Math.max(16, s.bloecke.length / 4.5);
-  s.bloecke.sort((a, b) => b[1] - a[1] || Math.abs(a[0] - hier) - Math.abs(b[0] - hier));       // von unten nach oben, so wird keiner eingemauert
-  w.tut = "baut";
-  for (let zahl = 0; s.bloecke.length;) for (zahl += tempo * (yield); zahl >= 1 && s.bloecke.length; zahl--){ const [x, y] = s.bloecke.shift(); welt.fuelle(x, y); if (Math.random() < .3) welt.broesel(x, y); }
-  if (s.bretter){ s.bretter = false; w.flicke(); }
-  yield* warte(.3);
-  const uhr = e => e instanceof HTMLCanvasElement || e.id === "datum";
-  for (const gruppe of [s.dinge.filter(uhr), s.dinge.filter(e => !uhr(e))]) if (gruppe.length) yield* baueAuf(w, gruppe, s);
-  if (B === welt.block && !s.dinge.length) w.schaden = null;
+  if (w.y > R * B + 2 || w.fort?.()) yield* aufstieg(w);
+  if (B !== welt.block || w.y > R * B + 2) return;
+  const [von, bis] = bereich(w), mitte = Math.floor((von + bis) / 2), uhr = e => e instanceof HTMLCanvasElement || e.id === "datum", kaputt = lagen(s.dinge.filter(e => uhr(e) && e.classList.contains("kaputt"))), bild = kaputt.find(k => k.e instanceof HTMLCanvasElement);
+  const unterUhr = bild && spalte((bild.l + bild.r) / 2);
+  let a = Math.max(von, Math.min(mitte - 4, unterUhr ?? mitte)), b = Math.min(bis, Math.max(mitte + 4, unterUhr ?? mitte));
+  const frei = (l, r) => Array.from({ length: Math.max(0, r - l + 1) }, (_, i) => l + i).filter(i => !welt.fest(i, R)), haelt = i => i >= von && i <= bis && welt.fest(i, R);
+  if (frei(a, b).length && !frei(a, b).some(i => haelt(i - 1) || haelt(i + 1))){                      // hängt nirgends dran: erst eine Brücke vom Rand her
+    const links = a - von, rechts = bis - b, l = Array.from({ length: links }, (_, i) => a - 1 - i).find(haelt), r = Array.from({ length: rechts }, (_, i) => b + 1 + i).find(haelt);
+    if (l !== undefined && a - l < 8 && (r === undefined || a - l <= r - b)) a = l + 1; else if (r !== undefined && r - b < 8) b = r - 1;
+    else if (!(yield* stuetze(w, mitte, R))) return;
+  }
+  for (let runde = 0, pech = 0; runde < 60; runde++){
+    const naechste = frei(a, b).flatMap(i => [i - 1, i + 1].filter(haelt).map(n => [i, n])).sort((p, q) => Math.abs((p[1] + .5) * B - w.x) - Math.abs((q[1] + .5) * B - w.x))[0];
+    if (!naechste) break;
+    const [i, n] = naechste, x = (n + .5) * B;
+    if (Math.abs(w.y - R * B) > 2 || Math.abs(w.x - x) > 6 * B || !(yield* laufe(w, x))) yield* wirf(w, { x, y: R * B });       // zu weit oder ein Loch dazwischen
+    if (B !== welt.block) return;
+    if (!welt.fest(n, R) || !(yield* setze(w, i, R))) if (++pech > 4) return;
+  }
+  if (kaputt.length) yield* baueUhr(w, kaputt, s, R);
+  if (B !== welt.block || (kaputt.some(k => s.dinge.includes(k.e)) && (s.pech = (s.pech ?? 0) + 1) < 5)) return;      // gestört: gleich noch mal
+  yield* ruf(w, a, b, R);
+  if (w.schaden === s) w.schaden = null;               // die Links und der Rest bleiben kaputt
   yield* mache(w, "winken");
 }
-function* baueAuf(w, gruppe, s){
-  const B = welt.block, turm = [], liste = lagen(gruppe), fertig = k => { if (s.dinge.includes(k.e)){ s.dinge.splice(s.dinge.indexOf(k.e), 1); heile(k.e); } };
-  if (!liste.length){ s.dinge = s.dinge.filter(e => !gruppe.includes(e) || (heile(e), false)); return; }       // gerade ausgeblendet
-  const l = Math.min(...liste.map(k => k.l)), r = Math.max(...liste.map(k => k.r)), o = Math.min(...liste.map(k => k.o)), u = Math.max(...liste.map(k => k.u)), reihe = Math.floor(o / B);
-  // Am liebsten daneben, sonst dahinter
-  const daneben = [Math.floor(l / B) - 1, Math.floor(l / B) - 2, Math.ceil(r / B), Math.ceil(r / B) + 1], dahinter = [];
-  for (let i = Math.floor(l / B); i * B < r; i++) dahinter.push(i);
-  const nah = (a, b) => Math.abs((a + .5) * B - w.x) - Math.abs((b + .5) * B - w.x);
-  const stellen = [...daneben.sort(nah), ...dahinter.sort(nah)].map(i => ({ i, von: Math.round(landung(w, (i + .5) * B, u - 2, true) / B) })).filter(({ i, von }) => von - reihe < 26 && schacht(w, i, von, reihe, true));
-  const stelle = stellen[0];
+// Von welcher bis zu welcher Spalte er etwas bauen darf
+const bereich = w => { const [l, r] = w.rahmen?.() ?? [0, welt.breite]; return [Math.ceil(l / welt.block - .01), Math.floor(r / welt.block + .01) - 1]; };
+// Setzt ein Brett neben sich, wie beim Brückenbauen im Spiel: ducken, bis an die Kante, Brett hin
+function* setze(w, s, r){
+  const B = welt.block, d = Math.sign((s + .5) * B - w.x) || 1, kante = (spalte(w.x) + .5 + .32 * d) * B;
+  w.richtung = d; w.tut = "setzt"; w.vx = 0; w.rest = w.dauer = zufall(1.05, 1.55);
+  while (w.rest > .4){ const dt = yield, weg = kante - w.x; w.rest -= dt; w.x += Math.sign(weg) * Math.min(Math.abs(weg), 1.1 * B * dt); }
+  if (B !== welt.block) return false;
+  if (!welt.fest(s, r)) setzeBrett(s, r);
+  while (w.rest > 0) w.rest -= yield;
+  return yield* laufe(w, (s + .5) * B);
+}
+// Weit und breit kein Rand: Er baut sich vom Grund aus hoch, und wenn es zu tief ist, setzt er sich im Flug ein Brett unter die Füße
+function* stuetze(w, s, R){
+  const B = welt.block, x = (s + .5) * B, y = landung(w, x, R * B, true), von = Math.round(y / B);
+  if (von === R) return true;
+  if (von - R <= 8){
+    yield* wirf(w, { x, y });
+    w.y = y; w.geist = true;
+    const da = yield* baueTurm(w, [], s, von, R, null, .45);
+    w.geist = false;
+    return da;
+  }
+  setzeBrett(s, R); yield* wirf(w, { x, y: R * B });
+  return true;
+}
+// Baut sich unter der Uhr hoch und klopft sie wieder zusammen. Der Pfosten darunter bleibt stehen
+function* baueUhr(w, kaputt, s, R){
+  const B = welt.block, turm = [], fertig = k => { if (s.dinge.includes(k.e)){ s.dinge.splice(s.dinge.indexOf(k.e), 1); heile(k.e); welt.klang("setze-stein", (k.l + k.r) / 2, k.o); } };
+  const l = Math.min(...kaputt.map(k => k.l)), r = Math.max(...kaputt.map(k => k.r)), o = Math.min(...kaputt.map(k => k.o)), reihe = Math.floor(o / B), bild = kaputt.find(k => k.e instanceof HTMLCanvasElement) ?? kaputt[0], m = spalte((bild.l + bild.r) / 2);
+  const stellen = [];
+  for (let i = Math.floor(l / B) - 2; i <= Math.ceil(r / B) + 1; i++) if (welt.fest(i, R) && schacht(w, i, R, reihe, true)) stellen.push(i);
+  const i = stellen.sort((p, q) => Math.abs(p - m) - Math.abs(q - m))[0];
   try {
-    if (stelle){
-      const x = (stelle.i + .5) * B, y = stelle.von * B;
-      if (Math.abs(w.y - y) > 2 || Math.abs(w.x - x) > 5 * B || !(yield* laufe(w, x))) yield* wirf(w, { x, y });
-      w.y = y; w.geist = true;
-      if (!(yield* baueTurm(w, turm, stelle.i, stelle.von, reihe, stufe => liste.filter(k => stufe * B < k.u - .4 * B).forEach(fertig)))) return;
-      liste.forEach(fertig); messe();
-      // Oben drauf und jubeln
-      const oben = liste.filter(k => k.o < o + .5 * B && k.e.id !== "datum"), ziel = oben.sort((a, b) => Math.abs(a.l + a.r - 2 * w.x) - Math.abs(b.l + b.r - 2 * w.x))[0];
-      if (ziel){
-        const rein = Math.min(.8 * B, (ziel.r - ziel.l) / 2), zx = Math.max(ziel.l + rein, Math.min(ziel.r - rein, w.x)), auf = kisten.find(k => k.element === ziel.e && k.l <= zx && k.r > zx)?.o ?? ziel.o;
-        w.richtung = Math.sign(zx - w.x) || 1; w.tut = "springt";
-        yield* springe(w, zx, auf, .5 * B, .35, t => { if (t > .4) turm.at(-1)?.weg(); });
-      }
-      w.geist = false;
-    } else { yield* mache(w, "baut", 1); liste.forEach(fertig); messe(); }
-    s.dinge = s.dinge.filter(e => e.isConnected && !gruppe.includes(e) || (heile(e), false));       // was gerade ausgeblendet war
-  } finally { raeume(turm); }
+    if (i === undefined){ yield* mache(w, "setzt", 1.5); kaputt.forEach(fertig); messe(); return yield* mache(w, "jubeln"); }
+    const x = (i + .5) * B;
+    if (Math.abs(w.y - R * B) > 2 || !(yield* laufe(w, x))) yield* wirf(w, { x, y: R * B });
+    w.y = R * B; w.geist = true;
+    if (!(yield* baueTurm(w, turm, i, R, reihe, stufe => kaputt.filter(k => k.e.id === "datum" && stufe * B < k.o).forEach(fertig), .5))) return;
+    for (let n = 0; n < 4; n++){ yield* mache(w, "haemmert", .42); welt.klang("hacke-holz", w.x, w.y); welt.funken(w.x + w.richtung * B * .6, w.y - B * .4, SPAENE, 8); }
+    kaputt.forEach(fertig); messe();
+    yield* warte(.5);
+    // Oben drauf und jubeln
+    const rein = Math.min(.8 * B, (bild.r - bild.l) / 2), zx = Math.max(bild.l + rein, Math.min(bild.r - rein, w.x)), auf = kisten.find(k => k.element === bild.e && k.l <= zx && k.r > zx)?.o;
+    if (auf !== undefined){
+      w.richtung = Math.sign(zx - w.x) || 1; w.tut = "springt";
+      yield* springe(w, zx, auf, .5 * B, .35, t => { if (t > .4) turm.at(-1)?.weg(); });
+    }
+    w.geist = false;
+  } finally { raeume(turm.filter(t => t.r * B < bild.u - B * .5)); }
   yield* mache(w, "jubeln");
+}
+// Pfeift die Truthähne auf die Plattform. Die in den Höhlen bleiben, wo sie sind
+function* ruf(w, a, b, R){
+  const B = welt.block, tiere = wesen.filter(t => t.art === "truthahn" && !t.tot && !t.brett && t !== gehalten && !t.element.hidden), plaetze = [];
+  for (let i = a; i <= b; i++) if (welt.fest(i, R) && !welt.fest(i, R - 1)) plaetze.push(i);
+  if (!tiere.length || !plaetze.length) return;
+  yield* mache(w, "pfeift", .9);
+  tiere.forEach((t, nr) => {
+    const x = (plaetze[Math.floor((nr + .5) / tiere.length * plaetze.length)] + .5) * B, y = R * B;
+    if (t === gehalten || t.tot || (Math.abs(t.y - y) < 2 && t.x > a * B && t.x < (b + 1) * B)) return;       // ist schon da
+    unterbrich(t); Object.assign(t, { liegt: 0, dreh: 0, vdreh: 0, vx: 0, vy: 0, geworfen: false, auf: null, partner: null, ziel: null });
+    if (t.y > y + 4 * B){ perlenstaub(t, "perle-weg"); Object.assign(t, { x, y: y - 2 * B, steht: false, tut: "faellt" }); return perlenstaub(t, "perle-da"); }       // von ganz unten kommt er wie mit einer Enderperle
+    t.ablauf = flattere(t, x, y); t.ablauf.next();
+  });
+  yield* warte(1.4);
+}
+function* flattere(t, x, y){
+  t.richtung = Math.sign(x - t.x) || 1; t.steht = false; t.tut = "springt";
+  yield* springe(t, x, y, 2.5 * welt.block, .7 + Math.abs(x - t.x) / welt.block * .07);
+  t.steht = true;
+}
+const perlenstaub = (w, name) => { welt.funken(w.x, w.y - welt.block * .7, LILA); welt.klang(name, w.x, w.y, { laut: .6 }); };
+
+// ---------- Aus der Tiefe wieder hoch ----------
+// Der kürzeste Weg durch die Löcher bis über die Oberfläche, Block für Block. Antwortet mit nichts, wenn alles zu ist
+function findeWeg(w, R){
+  const B = welt.block, zahl = Math.floor(welt.breite / B), oben = R - 3, [von, bis] = bereich(w), start = [Math.min(zahl - 1, spalte(w.x)), Math.round(w.y / B) - 1], woher = new Map([[start.join(), null]]);
+  for (const liste = [start], weg = []; liste.length;){
+    const [x, y] = liste.shift();
+    if (y <= oben && x >= von && x <= bis){ for (let p = [x, y]; p; p = woher.get(p.join())) weg.unshift(p); return weg; }
+    for (const [i, j] of [[x, y - 1], [x - 1, y], [x + 1, y], [x, y + 1]]){
+      if (i < 0 || i >= zahl || j < oben || j * B > welt.tief || woher.has(i + "," + j) || welt.fest(i, j)) continue;
+      woher.set(i + "," + j, [x, y]); liste.push([i, j]);
+    }
+  }
+  return null;
+}
+function* aufstieg(w){
+  const B = welt.block, H = w.hoch * B / 2, R = Math.round((w.boden ?? 0) / B), weg = findeWeg(w, R), [von, bis] = bereich(w), aus = weg?.at(-1)[0] ?? spalte(w.x), orte = [];
+  for (let i = von; i <= bis; i++) if (welt.fest(i, R) && !welt.fest(i, R - 1) && !imWeg((i + .5) * B, R * B)) orte.push(i);
+  const nah = orte.sort((a, b) => Math.abs(a - aus) - Math.abs(b - aus)).slice(0, 3), s = eins(nah) ?? Math.floor((von + bis) / 2), ort = { x: (s + .5) * B, y: R * B };
+  const lande = () => { if (!welt.fest(s, R)) setzeBrett(s, R); };       // oben ist gar nichts mehr da: dann eben ein Brett unter die Füße
+  if (!weg){ lande(); yield* wirf(w, ort); }           // eingemauert
+  else yield* mitFluegeln(w, function* (){
+    let p = [{ x: w.x, y: w.y - H }, ...weg.slice(1).map(([x, y]) => ({ x: (x + .5) * B, y: (y + .5) * B }))];
+    const misch = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    for (let i = 0; i < 2; i++) p = p.map((q, i) => i && i < p.length - 1 ? misch(misch(p[i - 1], p[i + 1], .5), q, .4) : q);
+    for (let i = 0; i < 3; i++) p = [p[0], ...p.slice(1).flatMap((q, i) => [misch(p[i], q, .25), misch(p[i], q, .75)]), p.at(-1)];      // Ecken rund machen
+    const e = p.at(-1), hoch = w.flicke ? 1.6 : 3;
+    for (let i = 1; i <= 40; i++){ const t = i / 40, u = 1 - t, m = (a, b, c, d) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; p.push({ x: m(e.x, e.x, ort.x, ort.x), y: m(e.y, e.y - hoch * B, ort.y - H - hoch * B, ort.y - H) }); }
+    let d = w.richtung;
+    p.forEach((q, i) => {
+      if (!i) return;
+      const dx = q.x - p[i - 1].x, dy = q.y - p[i - 1].y;
+      q.schub = dy < 0 && Math.floor(i / 34) % 2 === 0;
+      if (dx * d < 0 && Math.abs(dx) > .6 * Math.abs(dy)){ d = -d; q.rolle = true; }
+    });
+    if (!(yield* fliege(w, p, true))) return;
+    lande();
+    Object.assign(w, { x: ort.x, y: ort.y, dreh: 0, vx: 0, vy: 0, auf: null, steht: true, schwebt: false, geist: false, unten: 0 });
+    welt.staub(w.x, w.y); welt.klang("schritt-holz", w.x, w.y);
+  });
+  if (B !== welt.block) return;
+  if (w.rahmen){ const [l, r] = w.rahmen(); w.von = l; w.bis = r; w.flicke(); }
+  if (!w.schaden) yield* mache(w, "jubeln");
 }
 
 // ---------- Die Figur ----------
@@ -647,14 +758,26 @@ export async function zeigeSkin(baue){
   // 10 Mal in einer Minute geworfen: Jetzt reicht es ihm
   w.beiWurf = () => {
     const jetzt = performance.now(); w.wuerfe = (w.wuerfe || []).filter(t => jetzt - t < 60000); w.wuerfe.push(jetzt);
-    if (w.wuerfe.length >= 10 && !w.schaden){ w.wuetend = true; w.wunsch = "kanone"; }
+    if (w.wuerfe.length >= 10) aergere();
   };
+  const kracht = () => w.schaden && !w.schaden.bereit;
+  const aergere = () => { if (!kracht()){ w.wuetend = true; w.wunsch = "kanone"; } };
+  w.beiSchlag = aergere;                              // mit dem Schwert getroffen
+  w.loese = () => {                                   // der Knopf in der Leiste. Kann er gerade nicht angeln, kommt das TNT von allein
+    if (kracht()) return;
+    if (!w.steht || w.schwebt || w.liegt > 0 || w === gehalten || w.y > (w.boden ?? 0) + 2) return feuere(w, zielpunkt(w));
+    unterbrich(w); aergere();
+  };
+  uebernimm(w);
+  w.hinauf = () => starte("aufstieg");
   w.mehr = () => {
-    if (w.schaden && w.tut !== "fuettert") {
-      if (!w.schaden.bereit) return;
-      if (w.flicke && w.fort()){ w.schaden.bretter = false; return w.heim(); }        // Vorführung: zurück auf die Bretter
-      return starte("reparieren");
+    if (kracht()) return;
+    if (w.wunsch === "kanone"){
+      w.wunsch = null;
+      if (w.y <= (w.boden ?? 0) + 2) return starte("kanone");
+      w.wuetend = false; w.wuerfe = []; return feuere(w, zielpunkt(w));               // sitzt in einem Loch
     }
+    if (w.schaden && w.tut !== "fuettert") return starte("reparieren");
     if (w.wunsch && w.tut !== "fuettert"){             // Knopf auf der Startseite
       const tut = w.wunsch; w.wunsch = null;
       if (tut !== "fuettern") return starte(tut);
@@ -675,8 +798,8 @@ export async function zeigeSkin(baue){
     else { w.tut = "geht"; w.richtung = eins([-1, 1]); w.rest = zufall(2, 6); }
   };
 
-  const SEITLICH = { geht: 1.15, springt: 1.15, fuettert: 1.15, wirft: 1.15, wasser: .8, zielt: .9, schoepft: .8, laptop: .95, schwert: .8, verbeugen: .75, baut: .7, duckt: 1.15, salto: 1.15, breitet: 2.5, zuendet: 1.3, fliegt: 1.9, stuerzt: 1.4, graebt: .95, holtaus: 1.15, angelt: 1.15, holtein: 1.15, schaut: .5 };
-  const VORNE = new Set(["winken", "tanzen", "sitzen", "klatschen", "jubeln", "schlaeft"]);      // schaut den Besucher an
+  const SEITLICH = { geht: 1.15, springt: 1.15, fuettert: 1.15, wirft: 1.15, wasser: .8, zielt: .9, schoepft: .8, laptop: .95, schwert: .8, verbeugen: .75, baut: .7, setzt: 1.05, haemmert: .8, duckt: 1.15, salto: 1.15, breitet: 2.5, zuendet: 1.3, fliegt: 1.9, stuerzt: 1.4, graebt: .95, holtaus: 1.15, angelt: 1.15, holtein: 1.15, schaut: .5 };
+  const VORNE = new Set(["winken", "tanzen", "sitzen", "klatschen", "jubeln", "schlaeft", "pfeift"]);      // schaut den Besucher an
   let blick = .4;
   w.male = () => {
     const { head, leftArm: links, rightArm: rechts, leftLeg: beinL, rightLeg: beinR } = skin, t = performance.now() / 1000, tut = w.tut;
@@ -690,7 +813,7 @@ export async function zeigeSkin(baue){
     const seite = VORNE.has(tut) ? 0 : w.richtung * (SEITLICH[tut] ?? .35);
     blick += (seite - blick) * .18;
     const dreh = blick + (w.schraube || 0); koerper.rotation.y = dreh;
-    laptop.visible = tut === "laptop"; holz.visible = tut === "baut";
+    laptop.visible = tut === "laptop"; holz.visible = tut === "baut" || (tut === "setzt" && w.rest > .4);
     const ding = inDerHand();
     for (const d of dinge) d.visible = d === ding;
     ding?.male(t);
@@ -716,6 +839,11 @@ export async function zeigeSkin(baue){
     else if (tut === "huepfen"){ skin.position.y = 8 + Math.abs(Math.sin(t * 7)) * 4; links.rotation.z = 2.5; rechts.rotation.z = -2.5; }
     else if (tut === "jubeln"){ const s = Math.abs(Math.sin(t * 8)); skin.position.y = 8 + s * 3; links.rotation.z = 2.4 + s * .4; rechts.rotation.z = -2.4 - s * .4; }
     else if (tut === "baut"){ zeigeVor(-.55 + Math.sin(t * 20) * .35); head.rotation.x = .55; beinL.rotation.x = .15; beinR.rotation.x = -.15; }
+    else if (tut === "setzt"){                                                   // geduckt an der Kante, dann schnellt der Arm nach vorn
+      const s = w.rest > .4 ? 0 : 1 - w.rest / .4; hocke(); head.rotation.x = .6; links.rotation.x = -.25; zeigeVor(-.75 - Math.sin(s * Math.PI) * 1.1);
+    }
+    else if (tut === "haemmert"){ zeigeVor(-2.5 + Math.sin(Math.min(1, (1 - w.rest / w.dauer) * 1.3) * Math.PI / 2) * 1.6); head.rotation.x = .35; }
+    else if (tut === "pfeift"){ rechts.rotation.x = -2.3; rechts.rotation.z = .75; head.rotation.x = -.15; }
     else if (tut === "zielt"){ zeigeVor(-1); head.rotation.x = .6; }
     else if (tut === "wasser"){ zeigeVor(-.8); links.rotation.z = 1.9; head.rotation.x = .6; beinL.rotation.x = -.35; beinR.rotation.x = .3; }
     else if (tut === "wirft"){ const s = 1 - w.rest / w.dauer; zeigeVor(s < .6 ? -2.8 * s / .6 : -2.8 + (s - .6) * 4); }
@@ -761,6 +889,19 @@ export async function zeigeSkin(baue){
     if (ding === keule || ding === hacke || ding === angel) ding.position.set(1, 1, 0).multiplyScalar(ding === hacke ? 4 : 6).applyEuler(ding.rotation).add({ x: 0, y: -11, z: 1 });      // am Stiel festhalten
     function hocke(){ skin.position.y = 7.6; skin.body.rotation.x = .3; beinL.rotation.x = beinR.rotation.x = -.25; head.rotation.x = .1; }
   };
+  // Was man dabei hört. TAKT: immer wieder nach so vielen Sekunden, EINMAL: wenn es losgeht
+  const TAKT = { laptop: ["tippen", .11, .3], klatschen: ["klatsch", .314, .6], schwert: ["hieb", .385, .45], tanzen: ["tanz", .21, .5], schlaeft: ["schnarch", 2.4, .4], fuettert: ["essen", .7, .6], huepfen: ["", .449, .4], ducken: ["", .7, .15], wasser: ["", 9, 0] };
+  const EINMAL = { breitet: ["fluegel", .8], zuendet: ["lunte", .35], wirft: ["wurf", .4], angelt: ["wurf", .5], holtein: ["rolle", .6], schoepft: ["wasser-weg", .7], salto: ["wurf", .4], pfeift: ["pfiff", .7] };
+  let davor = "", bis = 0, brennt = false, weht = 0;
+  w.klinge = dt => {
+    const hier = (name, laut) => welt.klang(name || "schritt-gras", w.x, w.y, { laut }), wechsel = w.tut !== davor;
+    if (wechsel){ davor = w.tut; bis = w.tut === "laptop" ? .5 : .05; const e = EINMAL[davor]; if (e) hier(...e); }
+    const t = TAKT[davor];
+    if (t && (bis -= dt) <= 0){ bis = t[1] * (davor === "laptop" ? zufall(.6, 1.6) : 1); if (t[2]) hier(t[0], t[2]); }
+    if (!!w.schub !== brennt){ brennt = !!w.schub; if (brennt) hier("rakete", .6); }
+    const y = w.y + welt.oben - scrollY, wind = (davor === "fliegt" ? .5 : davor === "stuerzt" ? .9 : 0) * (y > -100 && y < innerHeight + 200);
+    if (wind !== weht) setzeWind(weht = wind);
+  };
   stelle(w, handy.matches ? .3 : .42); w.element.hidden = false;
   w.befiehl = tut => {                                // für die Knöpfe auf der Startseite: kommt dran, sobald er Zeit hat
     w.wunsch = tut;
@@ -791,12 +932,17 @@ export async function zeigeVorfuehrung(eltern, baue){
     const B = welt.block, vorher = String(rand); rand = [x * B, (x + zahl) * B, y * B];
     if (vorher !== String(rand)){ setze(w, .3); setze(t, .72); }
   });
-  w.flicke = neu;                                     // Bretter, die er selbst abgebaut hat
+  w.flicke = () => { if (!w.zerstoert) neu(); };       // Bretter, die er selbst abgebaut hat. Nach einem Einschlag bleiben sie weg
+  w.rahmen = () => rand;
   function setze(wer, wo){
     if (wer === gehalten) return;
     unterbrich(wer);
     Object.assign(wer, { x: rand[0] + (rand[1] - rand[0]) * wo, y: rand[2], von: rand[0], bis: rand[1], boden: rand[2], vx: 0, vy: 0, dreh: 0, steht: true, auf: null, tut: "steht", rest: 1, unten: 0, ziel: null });
-    wer.heim = () => { neu(); setze(wer, wo); };           // dabei wachsen die Bretter nach
+    wer.heim = () => {                                 // dabei wachsen die Bretter nach
+      if (!w.zerstoert){ neu(); return setze(wer, wo); }
+      const B = welt.block, orte = []; for (let i = Math.round(rand[0] / B); i < Math.round(rand[1] / B); i++) if (welt.fest(i, Math.round(rand[2] / B))) orte.push((i + .5) * B);
+      if (orte.length) setze(wer, (eins(orte) - rand[0]) / (rand[1] - rand[0])); else wer.unten = 0;
+    };
     wer.fort = () => wer.y > rand[2] + welt.block / 2 || wer.x < rand[0] || wer.x > rand[1];
   }
   return w;

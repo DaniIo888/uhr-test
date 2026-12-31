@@ -124,6 +124,13 @@ export const UHREN = {
   schnellleiste: ["Schnellleiste", 64, 24, schnellleiste]
 };
 
+// Eine kleine Klapptafel, auf die der Skin in der Vorführung klettern kann
+export function kleineUhr(bild){
+  const [, b, h] = UHREN.klapptafel, male = klapptafel(), c = bild.getContext("2d");
+  bild.width = b; bild.height = h;
+  bilder.decode().then(() => setInterval(() => male(c, new Date(), true), 500)).catch(e => console.warn(e));
+}
+
 // Zeigt die Uhr start. Knöpfe zum Wechseln gibt es nur, wo #uhren ist: in der Vorführung auf der Startseite.
 // Auf den Seiten der Nutzer sucht nur der Besitzer die Uhr aus, unter /account.
 export function baueUhr(start){

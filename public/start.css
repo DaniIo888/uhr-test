@@ -102,5 +102,8 @@ footer p{box-sizing:border-box;width:fit-content;max-width:calc(100% - 24px);mar
 @media (prefers-reduced-motion:reduce){#probeLinks span{animation:none}}
 
 /* Platz für den Skin und den Truthahn, der Boden kommt aus leben.js */
-#lauf{height:190px;margin-top:8px}
+#lauf{height:380px;margin-top:8px}
+#lauf #laufuhr{position:absolute;right:16%;top:115px;width:225px;height:69px;image-rendering:pixelated}
+#walker .tasten{gap:8px}#walker .taste{min-height:44px;padding:6px 12px;font-size:1.2rem}
+@media (max-width:760px){#lauf{height:260px}#lauf #laufuhr{right:20%;top:84px;width:150px;height:46px}}
 #walker{padding-bottom:56px}

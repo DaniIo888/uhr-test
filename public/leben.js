@@ -1,47 +1,113 @@
-// Alles, was auf der Blockwelt herumläuft: die Truthähne und der Skin der Seite. Sie fallen, wenn man unter ihnen abbaut,
-// und man kann sie mit der Maus oder dem Finger hochheben und werfen.
+// Alles, was auf der Blockwelt herumläuft: die Truthähne und der Skin der Seite (laeufer.js). Sie fallen, wenn man unter ihnen abbaut,
+// und man kann sie mit der Maus oder dem Finger hochheben und werfen. Uhr, Titel und Knöpfe sind für sie fest (siehe kisten).
 // x: Mitte, y: Füße, beides in Bildpunkten. y zählt ab der Oberfläche, darüber ist es negativ.
 import { bau } from "/blockwelt.js";
 import { istFrei } from "/welt.js";
 import { icon } from "/icons.js";
 import { truthahn } from "/truthaehne.js";
 
-const ruhig = matchMedia("(prefers-reduced-motion:reduce)"), handy = matchMedia("(max-width:760px)");
-const zufall = (von, bis) => von + Math.random() * (bis - von), eins = liste => liste[Math.floor(Math.random() * liste.length)];
-const FALL = 28, SPRUNG = 8.6;                       // in Blöcken je Sekunde
+export const ruhig = matchMedia("(prefers-reduced-motion:reduce)"), handy = matchMedia("(max-width:760px)");
+export const zufall = (von, bis) => von + Math.random() * (bis - von), eins = liste => liste[Math.floor(Math.random() * liste.length)];
+export const FALL = 28, SPRUNG = 8.6;                       // in Blöcken je Sekunde
 export const wesen = [];
-let welt, ebene, gehalten = null, vorher = 0;
+export let welt, ebene, gehalten = null;
+let vorher = 0;
 
-function neues(klasse, breit, hoch, werte){          // breit, hoch: Größe in Blöcken
+export function neues(klasse, breit, hoch, werte){          // breit, hoch: Größe in Blöcken
   const element = bau("div", "wesen " + klasse); element.setAttribute("aria-hidden", "true"); ebene.append(element);
   const w = { element, breit, hoch, x: 0, y: 0, vx: 0, vy: 0, dreh: 0, vdreh: 0, richtung: 1, steht: false, liegt: 0, tut: "steht", rest: zufall(.5, 3), unten: 0, phase: 0, ...werte };
   wesen.push(w);
   return w;
 }
 
+// ---------- Feste Dinge auf der Seite ----------
+// Alles aus der Auswahl von starteLeben(): l, r, o, u sind links, rechts, oben und unten, o und u zählen wie y ab der Oberfläche.
+// Eine Uhr besteht aus mehreren Streifen, damit man auch auf einer runden richtig steht.
+export let kisten = [];
+let auswahl = "", gemessen = 0;
+const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+function streifen(bild){                              // [von, bis, oben, unten] in Pixeln des Bildes
+  const { width: b, height: h } = bild, liste = [];
+  probe.canvas.width = b; probe.canvas.height = h; probe.drawImage(bild, 0, 0);
+  const d = probe.getImageData(0, 0, b, h).data, voll = (x, y) => d[(y * b + x) * 4 + 3] > 100;
+  for (let x = 0; x < b; x++){
+    let o = 0, u = h;
+    while (o < h && !voll(x, o)) o++;
+    if (o === h) continue;
+    while (!voll(x, u - 1)) u--;
+    const s = liste.at(-1);
+    if (s && s[1] === x && s[2] === o && s[3] === u) s[1]++; else liste.push([x, x + 1, o, u]);
+  }
+  return liste;
+}
+export function messe(){
+  const neu = [], hier = scrollY - welt.oben;
+  for (const element of auswahl ? document.querySelectorAll(auswahl) : []){
+    let r = element.getBoundingClientRect(), o = r.top;
+    if (!r.width || !r.height) continue;
+    if (element instanceof HTMLCanvasElement){
+      const mal = r.width / element.width;
+      for (const s of streifen(element)) neu.push({ element, l: r.left + s[0] * mal, r: r.left + s[1] * mal, o: r.top + s[2] * mal + hier, u: r.top + s[3] * mal + hier });
+      continue;
+    }
+    if (!element.textContent.trim()) continue;
+    if (/^(H\d|P)$/.test(element.tagName)){             // nur der Text selbst zählt, nicht die ganze Zeile
+      const bereich = document.createRange(); bereich.selectNodeContents(element); r = bereich.getBoundingClientRect();
+      probe.font = getComputedStyle(element).font;
+      const m = probe.measureText(element.textContent); o = r.top + Math.max(0, m.fontBoundingBoxAscent - m.actualBoundingBoxAscent);
+    }
+    neu.push({ element, l: r.left, r: r.right, o: o + hier, u: r.bottom + hier });
+  }
+  kisten = neu;
+}
+const halb = w => Math.min(.3, w.breit * .3) * welt.block;       // halbe Breite beim Anstoßen
+const ueber = (w, x) => k => x + halb(w) > k.l && x - halb(w) < k.r;
+const trifft = (w, x, y) => w.geist ? [] : kisten.filter(k => ueber(w, x)(k) && y > k.o + 1 && y - w.hoch * welt.block < k.u - 1);
+const hoechste = liste => liste.reduce((a, k) => a && a.o <= k.o ? a : k, null);
+// Worauf man bei x steht, wenn man von y aus höchstens eine kleine Stufe steigt
+const stufe = (w, x, y = w.y) => hoechste(kisten.filter(k => ueber(w, x)(k) && Math.abs(k.o - y) < .6 * welt.block));
+// Wo man landet, wenn man bei x von y herunterfällt. ohne: dieses Element zählt nicht, true: nur Blöcke zählen
+export function landung(w, x, y, ohne){
+  let r = Math.ceil(y / welt.block - .01);
+  while (!welt.fest(spalte(x), r)) r++;
+  return hoechste([{ o: r * welt.block }, ...kisten.filter(k => ohne !== true && k.element !== ohne && k.o >= y - 1 && ueber(w, x)(k))]).o;
+}
+
 // ---------- Bewegung ----------
-const spalte = x => Math.floor(x / welt.block);
+export const spalte = x => Math.floor(x / welt.block);
 function bewege(w, dt){
   const B = welt.block, rand = B * .3;
   w.x = Math.max(rand, Math.min(welt.breite - rand, w.x));       // das Fenster kann schmaler geworden sein
   // Steckt es in einem Block (zum Beispiel, weil die Seite umgebaut wurde), geht es Block für Block nach oben
   const drin = Math.ceil(w.y / B - .01) - 1;
   if (welt.fest(spalte(w.x), drin)){ w.y = drin * B; w.vy = 0; }
+  for (let i = 0; i < 9; i++){                                    // in einer Kiste losgelassen: oben drauf
+    const k = hoechste(trifft(w, w.x, w.y));
+    if (!k) break;
+    w.y = k.o; w.vy = 0;
+  }
   const x = Math.max(rand, Math.min(welt.breite - rand, w.x + w.vx * dt)), wand = Math.floor((w.y - 2) / B);
-  if (x !== w.x + w.vx * dt || welt.fest(spalte(x + Math.sign(w.vx) * rand), wand)){
+  const vorn = hoechste(trifft(w, x, w.y)), hinauf = vorn && w.steht && w.y - vorn.o < .6 * B && !trifft(w, x, vorn.o).length;      // kleine Stufe
+  if (x !== w.x + w.vx * dt || (vorn && !hinauf) || welt.fest(spalte(x + Math.sign(w.vx) * rand), wand)){
     if (w.tut !== "springt"){ w.vx = w.steht ? 0 : w.vx * -.4; w.stoesst = true; }      // beim Springen kommt er oben noch vorbei
-  } else w.x = x;
+  } else {
+    w.x = x;
+    if (w.steht && (w.auf || hinauf)) w.y = stufe(w, x)?.o ?? w.y;
+  }
   w.vy = Math.min(w.vy + FALL * B * dt, 22 * B);
   const y = w.y + w.vy * dt;
   if (w.vy < 0 && welt.fest(spalte(w.x), Math.floor((y - B * .9) / B))){ w.vy = 0; return; }        // Kopf angestoßen
-  for (let r = Math.ceil(w.y / B - .01); r * B <= y; r++) if (welt.fest(spalte(w.x), r)) return lande(w, r * B);
+  if (w.vy < 0 && trifft(w, w.x, y).length){ w.vy = 0; return; }
+  const k = w.vy >= 0 && !w.geist && hoechste(kisten.filter(k => k.o >= w.y - 1 && k.o <= y && ueber(w, w.x)(k)));
+  for (let r = Math.ceil(w.y / B - .01); r * B <= y; r++) if (welt.fest(spalte(w.x), r) && !(k && k.o < r * B)) return lande(w, r * B, null);
+  if (k) return lande(w, k.o, k);
   if (w.steht && w.vy > 0){ w.steht = false; w.tut = "faellt"; w.vx *= .3; w.partner = w.ziel = null; }
-  if (!w.steht && w.tut === "faellt" && !w.geworfen) w.x += ((spalte(w.x) + .5) * B - w.x) * Math.min(1, 10 * dt);      // rutscht in die Mitte vom Loch
+  if (!w.steht && w.tut === "faellt" && !w.geworfen && w.y > -1) w.x += ((spalte(w.x) + .5) * B - w.x) * Math.min(1, 10 * dt);      // rutscht in die Mitte vom Loch
   w.y = y;
 }
-function lande(w, y){
+function lande(w, y, auf){
   const hart = w.vy / welt.block;
-  w.y = y; w.vy = 0;
+  w.y = y; w.vy = 0; w.auf = auf;                               // auf: die Kiste unter den Füßen, sonst ist es ein Block
   if (w.steht) return;
   w.steht = true; w.vx = 0; w.stoesst = false;
   if (w.tut === "springt"){ w.tut = "geht"; return; }
@@ -58,26 +124,29 @@ function schaue(w){
   const B = welt.block, x = spalte(w.x + w.richtung * B * .55), r = Math.round(w.y / B), hier = spalte(w.x);
   const weiter = w.x + w.richtung * B * .55;
   if (x < 0 || x * B + B > welt.breite || weiter < w.von || weiter > w.bis) return "um";
+  if (w.auf) return stufe(w, weiter) || (welt.fest(x, r) && Math.abs(r * B - w.y) < .6 * B) ? "frei" : "kante";
   if (x === hier) return "frei";
   if (welt.fest(x, r - 1)) return !welt.fest(x, r - 2) && !welt.fest(hier, r - 2) ? "hoch" : "um";
   if (welt.fest(x, r) || welt.fest(x, r + 1)) return "frei";
   for (let i = 1; i <= 2; i++) if (welt.fest(x + w.richtung * i, r) && !welt.fest(x + w.richtung * i, r - 1)) return i;       // so breit ist das Loch
   return "um";
 }
-function gehe(w, tempo){
-  const vorn = w.stoesst ? "um" : schaue(w), B = welt.block;
+export function gehe(w, tempo){
+  const B = welt.block;
+  let vorn = w.stoesst ? "um" : schaue(w);
   w.stoesst = false;
+  if (vorn === "kante" && !(w.art === "truthahn" && Math.random() < .8)) vorn = "um";      // Truthähne flattern auch mal herunter
   if (vorn === "um"){ w.richtung *= -1; w.vx = 0; w.tut = "steht"; w.rest = zufall(.3, 1); w.ziel = null; return; }
   w.vx = w.richtung * tempo * B;
   if (vorn === "frei") return;
   w.vy = -SPRUNG * B; w.steht = false; w.tut = "springt";
-  w.vx = w.richtung * B * (vorn === "hoch" ? 2.2 : 1.9 + vorn * 1.75);
+  w.vx = w.richtung * B * (vorn === "hoch" || vorn === "kante" ? 2.2 : 1.9 + vorn * 1.75);
 }
 function denke(w, dt){
   if (w.liegt > 0){ w.liegt -= dt; if (w.liegt <= 0) w.dreh = 0; return; }
   w.dreh = 0;
   if (w.partner && w.partner.ziel !== w) w.partner = null;       // der Skin ist wieder weg
-  if (ruhig.matches && !w.ziel && (w.tut === "steht" || w.tut === "geht")){ w.vx = 0; w.tut = "steht"; return; }
+  if (ruhig.matches && !w.ziel && !w.wunsch && (w.tut === "steht" || w.tut === "geht")){ w.vx = 0; w.tut = "steht"; return; }
   w.unten = (w.fort ? w.fort() : w.y > welt.block * .5 && !w.brett) ? w.unten + dt : 0;
   if (w.unten > (w.heim ? 6 : 25)) return hinauf(w);
   w.rest -= dt;
@@ -85,7 +154,7 @@ function denke(w, dt){
   if (w.tut === "geht"){ gehe(w, w.tempo); if (w.rest <= 0 && w.tut === "geht" && !w.ziel) w.tut = "steht", w.vx = 0, w.rest = zufall(1, 4); }
   else w.vx = 0;
   if (w.mehr) return w.mehr(w);
-  if (w.rest <= 0 && w.tut === "steht"){ w.tut = "geht"; w.richtung = eins([-1, 1]); w.rest = zufall(1.5, 5); }
+  if (w.rest <= 0 && w.tut === "steht"){ w.tut = "geht"; w.richtung = w.auf ? (w.x * 2 < w.auf.l + w.auf.r ? -1 : 1) : eins([-1, 1]); w.rest = zufall(1.5, 5); }      // von oben zum nächsten Rand
 }
 // Wer lange unten sitzt, kommt wie mit einer Enderperle wieder nach oben
 function hinauf(w){
@@ -93,11 +162,22 @@ function hinauf(w){
   if (w.heim) w.heim(); else stelle(w, Math.random());
   welt.funken(w.x, w.y - welt.block * .7, ["#b06bff", "#6d2fc4", "#e0b8ff"]);
 }
-function stelle(w, wo){                               // auf die Oberfläche, wo: 0 (links) bis 1 (rechts)
+export function stelle(w, wo){                               // auf die Oberfläche, wo: 0 (links) bis 1 (rechts)
   const zahl = Math.floor(welt.breite / welt.block), start = Math.floor(wo * (zahl - 1));
   let s = start;
   for (let i = 0; i < zahl; i++){ const n = (start + i) % zahl; if (welt.fest(n, 0)){ s = n; break; } }
-  Object.assign(w, { x: (s + .5) * welt.block, y: 0, vx: 0, vy: 0, unten: 0, steht: true, tut: "steht", rest: zufall(.5, 2), ziel: null, brett: null, von: undefined, bis: undefined });
+  Object.assign(w, { x: (s + .5) * welt.block, y: 0, vx: 0, vy: 0, unten: 0, steht: true, auf: null, tut: "steht", rest: zufall(.5, 2), ziel: null, brett: null, von: undefined, bis: undefined });
+}
+
+// Längere Auftritte wie das Hochbauen (laeufer.js) sind Generatoren: Sie bekommen bei jedem Bild die vergangene Zeit.
+// Solange sie w.schwebt setzen, bewegen sie die Figur selbst. Wird man gestört, räumen sie in ihrem finally auf.
+export function unterbrich(w){
+  const a = w.ablauf; w.ablauf = null; a?.return();
+  w.schwebt = w.geist = false;
+}
+function fuehreAuf(w, dt){
+  if (w.liegt > 0 || (!w.schwebt && !w.steht && w.tut === "faellt")) return unterbrich(w);
+  if (w.ablauf.next(dt).done){ w.ablauf = null; w.schwebt = w.geist = false; if (w.steht) Object.assign(w, { tut: "steht", vx: 0, dreh: 0, rest: zufall(.5, 1.5) }); }
 }
 
 function zeichne(w){
@@ -109,14 +189,16 @@ function zeichne(w){
 function schleife(jetzt){
   requestAnimationFrame(schleife);
   const dt = Math.min(.05, (jetzt - vorher) / 1000); vorher = jetzt;
+  if (jetzt - gemessen > 400){ gemessen = jetzt; messe(); }      // Uhr, Schrift und Fenster können sich ändern
   for (const w of wesen){
     w.phase += dt * (w.vx ? Math.abs(w.vx) / welt.block * 5 : 0);
     if (w === gehalten){
       w.dreh += (Math.max(-50, Math.min(50, -w.zug * .06)) - w.dreh) * Math.min(1, 8 * dt); w.zug *= 1 - Math.min(1, 6 * dt);
     } else {
-      const mal = Math.ceil(Math.hypot(w.vx, w.vy) * dt / (welt.block * .4)) || 1;      // schnelles in kleinen Schritten, sonst fliegt es durch Blöcke
+      if (w.ablauf) fuehreAuf(w, dt);
+      const mal = w.schwebt ? 0 : Math.ceil(Math.hypot(w.vx, w.vy) * dt / (welt.block * .4)) || 1;      // schnelles in kleinen Schritten, sonst fliegt es durch Blöcke
       for (let i = 0; i < mal; i++) bewege(w, dt / mal);
-      if (w.steht) denke(w, dt); else w.dreh += w.vdreh * dt;
+      if (w.schwebt || (w.ablauf && w.steht)); else if (w.steht) denke(w, dt); else w.dreh += w.vdreh * dt;
     }
     zeichne(w);
   }
@@ -140,9 +222,10 @@ function greifen(){
     sperre = false;
     const w = !gehalten && !e.button && e.isPrimary && treffer(e);
     if (!w) return;
+    unterbrich(w);
     e.stopImmediatePropagation(); sperre = true; gehalten = w; letzte = e; spur = [[e.timeStamp, e.clientX, e.clientY + scrollY]];
     versatz = [w.x - e.clientX - scrollX, w.y - e.clientY - scrollY + welt.oben];
-    Object.assign(w, { steht: false, tut: "gehalten", liegt: 0, vx: 0, vy: 0, vdreh: 0, dreh: 0, zug: 0, ziel: null, partner: null, brett: null, von: undefined, bis: undefined, unten: 0 });
+    Object.assign(w, { steht: false, auf: null, tut: "gehalten", liegt: 0, vx: 0, vy: 0, vdreh: 0, dreh: 0, zug: 0, ziel: null, partner: null, brett: null, von: undefined, bis: undefined, unten: 0 });
     wurzel.classList.add("haelt");
   }, true);
   addEventListener("pointermove", e => {
@@ -169,33 +252,35 @@ function greifen(){
   for (const art of ["mousedown", "click"]) addEventListener(art, e => { if (sperre){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 }
 
-function herzen(w){
-  for (let i = 0; i < 3; i++) setTimeout(() => {
-    const h = bau("i", "herzchen", icon("herz")); h.style.left = w.x + zufall(-24, 24) + "px"; h.style.top = welt.oben + w.y - w.hoch * welt.block + "px";
+// Kleine Zeichen, die über dem Kopf aufsteigen, zum Beispiel Herzen
+export function steige(w, name, farbe, zahl = 3){
+  for (let i = 0; i < zahl; i++) setTimeout(() => {
+    const h = bau("i", "herzchen", icon(name)); h.style.color = farbe; h.style.left = w.x + zufall(-24, 24) + "px"; h.style.top = welt.oben + w.y - w.hoch * welt.block + "px";
     ebene.append(h); setTimeout(() => h.remove(), 1300);
   }, i * 280);
 }
 
-// blockwelt: das, was baueBlockwelt() zurückgibt
-export function starteLeben(blockwelt){
+// blockwelt: das, was baueBlockwelt() zurückgibt. feste: CSS-Auswahl für alles auf der Seite, worauf man stehen kann
+export function starteLeben(blockwelt, feste = ""){
   if (welt) return;
+  auswahl = feste;
   welt = blockwelt; ebene = bau("div"); ebene.id = "leben"; document.body.append(ebene);
   greifen(); requestAnimationFrame(t => { vorher = t; schleife(t); });
 }
 
 // ---------- Truthähne ----------
-function neuerTruthahn(augen, extra, klein = 1){
+export function neuerTruthahn(augen, extra, klein = 1){
   const w = neues("", 1.3 * klein, 1.7 * klein, { art: "truthahn", bildBreit: 2.2 * klein, bildHoch: 1.98 * klein, tempo: zufall(.5, .8) });
   const tier = bau("div", "truthahn"); tier.innerHTML = truthahn(augen, extra); tier.style.setProperty("--d", -zufall(0, 4) + "s"); w.element.append(tier);
   w.male = () => {
-    tier.classList.toggle("flattert", !w.steht);
+    tier.classList.toggle("flattert", !w.steht); tier.classList.toggle("verzaubert", w.glanz > performance.now());
     tier.style.rotate = w.steht && w.vx ? Math.sin(w.phase) * 6 + "deg" : ""; tier.style.scale = `${w.richtung} 1`;
   };
   return w;
 }
 // Bretter liegen genau im Raster der Blöcke auf dem Boden von eltern. Man kann sie abbauen wie Blöcke.
 // wo(r): von welcher Spalte an und wie viele. Antwortet mit einer Funktion, die alle wieder hinlegt.
-function legeBretter(eltern, wo, beiLage, beiAbbau = () => {}){
+export function legeBretter(eltern, wo, beiLage, beiAbbau = () => {}){
   let teile = [];
   const nimm = () => { for (const t of teile){ t.element.remove(); if (t.da) welt.nimmBrett(t.x, t.y); } };
   eltern.classList.add("mit-brett");
@@ -233,108 +318,4 @@ export function zeigeTruthaehne(hoehlen){
       Object.assign(w, { x: (x + 1) * welt.block, y: y * welt.block, vx: 0, vy: 0, steht: true, tut: "steht", von: x * welt.block, bis: (x + 2) * welt.block }); w.element.hidden = false;
     }, () => { w.brett = null; w.von = w.bis = undefined; });
   });
-}
-
-// ---------- Der Skin ----------
-const EMOTES = { laptop: 5.8, winken: 2.2, ducken: 1.8, huepfen: 1.6, umsehen: 2.4 };
-// baue(box): antwortet mit der Figur, siehe kleineFigur() in figur.js
-export async function zeigeSkin(baue){
-  const w = neues("skin", .75, 1.85, { bildBreit: 2.62, bildHoch: 2.62, tempo: 1.7 });
-  w.element.hidden = true;
-  let figur;
-  try { figur = await baue(w.element); } catch (e){ wesen.splice(wesen.indexOf(w), 1); w.element.remove(); throw e; }
-  const { skin } = figur.playerObject, koerper = figur.playerWrapper;
-  figur.controls.enabled = false; figur.zoom = .8;
-  // Laptop und Körner. Die Bausteine kommen aus der Figur selbst, so braucht es keine zweite 3D-Bibliothek
-  const muster = skin.head.innerLayer, Netz = muster.constructor, Form = muster.geometry.constructor, Stoff = muster.material.constructor;
-  const klotz = (ziel, farbe, [b, h, t], [x, y, z], leuchtet) => {
-    const m = new Netz(new Form(b, h, t), new Stoff({ color: farbe, ...(leuchtet && { emissive: leuchtet }) }));
-    m.position.set(x, y, z); ziel.add(m); return m;
-  };
-  const laptop = klotz(skin, "#9aa3b5", [9.5, .7, 6], [0, -8.4, 7.4]), deckel = klotz(laptop, "#9aa3b5", [9.5, 7, .6], [0, 3.4, 3.3]);
-  klotz(laptop, "#2b303d", [8.2, .1, 3.4], [0, .4, -.6]); klotz(deckel, "#0f1a2b", [8.5, 6, .1], [0, .1, -.35], "#12304a");
-  [[-1.4, 1.4, 3.6], [-.4, .5, 4.6], [-1.8, -.4, 2.6], [-.8, -1.3, 4]].forEach(([x, y, b], i) => klotz(deckel, "#7fe3ff", [b, .45, .1], [-x - .8, y, -.44], ["#7fe3ff", "#8be0a4", "#ffd66b"][i % 3]));
-  deckel.rotation.x = .25;
-  const korn = klotz(skin.rightArm, "#e2b84a", [1.2, 5, 1.2], [0, -10.5, 2]); klotz(korn, "#f3d675", [2.2, 2.4, 2.2], [0, 2.4, 0]); korn.rotation.x = 1.4;
-  laptop.visible = korn.visible = false;
-
-  const beginne = (tut, rest) => { w.tut = tut; w.rest = w.dauer = rest; w.vx = 0; };
-  w.mehr = () => {
-    if (w.ziel){                                      // auf dem Weg zum Truthahn
-      const t = w.ziel, weit = t.x - w.x, B = welt.block;
-      if (t === gehalten || !t.steht || Math.abs(t.y - w.y) > 2 || w.rest < -9){ w.ziel = null; return; }
-      if (w.tut === "geht"){ w.richtung = Math.sign(weit) || 1; if (Math.abs(weit) < 2.4 * B) t.partner = w; if (Math.abs(weit) < 1.5 * B){ beginne("fuettert", 3.4); t.richtung = -w.richtung; setTimeout(() => t.partner === w && herzen(t), 1200); } }
-      else if (w.tut === "fuettert" && w.rest <= 0){ t.partner = w.ziel = null; t.vy = -5 * B; t.steht = false; t.tut = "springt"; beginne("steht", 1); }
-      return;
-    }
-    if (w.rest > 0 || w.tut === "geht") return;
-    if (w.tut !== "steht") return beginne("steht", zufall(.4, 1.2));
-    const nah = wesen.filter(t => t.art === "truthahn" && t.steht && !t.liegt && Math.abs(t.y - w.y) < 2);
-    const wuerfel = Math.random();
-    if (nah.length && wuerfel < .3){ w.ziel = eins(nah); w.tut = "geht"; w.richtung = Math.sign(w.ziel.x - w.x) || 1; w.rest = 0; }
-    else if (wuerfel < .62){ const e = eins(["laptop", "laptop", "winken", "ducken", "huepfen", "umsehen"]); beginne(e, EMOTES[e]); }
-    else { w.tut = "geht"; w.richtung = eins([-1, 1]); w.rest = zufall(2, 6); }
-  };
-
-  let blick = .4;
-  w.male = () => {
-    const { head, leftArm: links, rightArm: rechts, leftLeg: beinL, rightLeg: beinR } = skin, t = performance.now() / 1000, tut = w.tut;
-    const sichtbar = welt.oben + w.y > scrollY - 200 && welt.oben + w.y < scrollY + innerHeight + 300;
-    figur.renderPaused = !sichtbar;
-    if (!sichtbar) return;
-    if (figur.width !== w.element.clientWidth) figur.setSize(w.element.clientWidth, w.element.clientWidth);
-    for (const teil of [head, links, rechts, beinL, beinR]) teil.rotation.set(0, 0, 0);
-    skin.position.y = 8; skin.body.rotation.x = 0;
-    links.rotation.z = .05; rechts.rotation.z = -.05;
-    const seite = tut === "geht" || tut === "springt" || tut === "fuettert" ? w.richtung * 1.15 : tut === "laptop" ? w.richtung * .95 : w.richtung * .35;
-    blick += (seite - blick) * .18; koerper.rotation.y = blick;
-    laptop.visible = tut === "laptop"; korn.visible = tut === "fuettert" || (!!w.ziel && tut === "geht");
-    if (w.liegt > 0) return;
-    if (tut === "geht"){
-      const s = Math.sin(w.phase) * .7;
-      beinL.rotation.x = s; beinR.rotation.x = -s; links.rotation.x = -s * .8; rechts.rotation.x = korn.visible ? -.9 : s * .8;
-    } else if (tut === "springt"){ beinL.rotation.x = -.6; beinR.rotation.x = .5; links.rotation.x = .7; rechts.rotation.x = -.7; }
-    else if (tut === "faellt" || tut === "gehalten"){                            // rudert mit Armen und Beinen
-      const r = ruhig.matches ? 0 : Math.sin(t * (tut === "faellt" ? 22 : 11));
-      links.rotation.z = 2.3 + r * .5; rechts.rotation.z = -2.3 + r * .5; beinL.rotation.x = r * .6; beinR.rotation.x = -r * .6; beinL.rotation.z = .15; beinR.rotation.z = -.15;
-    } else if (tut === "laptop"){
-      const auf = Math.min(1, (w.dauer - w.rest) / .4, w.rest / .4), tippt = auf === 1;       // herausholen, 5 Sekunden tippen, wegstecken
-      laptop.scale.setScalar(Math.max(.01, auf)); head.rotation.x = .38 * auf;
-      links.rotation.x = -1.15 * auf + (tippt ? Math.sin(t * 23) * .1 : 0); rechts.rotation.x = -1.15 * auf + (tippt ? Math.sin(t * 19 + 1) * .1 : 0);
-      links.rotation.z = -.2 * auf; rechts.rotation.z = .2 * auf;
-    } else if (tut === "fuettert"){ rechts.rotation.x = -1.1 + Math.sin(t * 5) * .15; head.rotation.x = .3; }
-    else if (tut === "winken"){ rechts.rotation.z = -2.6 + Math.sin(t * 9) * .35; }
-    else if (tut === "ducken"){ if (Math.sin(t * 9) > 0){ skin.position.y = 6.5; skin.body.rotation.x = .3; beinL.rotation.x = beinR.rotation.x = -.25; head.rotation.x = .1; } }
-    else if (tut === "huepfen"){ skin.position.y = 8 + Math.abs(Math.sin(t * 7)) * 4; links.rotation.z = 2.5; rechts.rotation.z = -2.5; }
-    else if (!ruhig.matches){
-      head.rotation.y = Math.sin(t * (tut === "umsehen" ? 2.6 : .7)) * (tut === "umsehen" ? .9 : .25);
-      links.rotation.x = Math.sin(t * 1.6) * .05; rechts.rotation.x = -links.rotation.x;
-    }
-  };
-  stelle(w, handy.matches ? .3 : .42); w.element.hidden = false;
-  w.befiehl = tut => {                                // für die Knöpfe auf der Startseite
-    if (w === gehalten || !w.steht || w.liegt > 0) return;
-    const t = tut === "fuettern" && wesen.find(t => t.art === "truthahn" && t.steht && Math.abs(t.y - w.y) < 2);
-    w.ziel = t || null;
-    if (t) Object.assign(w, { tut: "geht", richtung: Math.sign(t.x - w.x) || 1, rest: 0 });
-    else if (EMOTES[tut]) beginne(tut, EMOTES[tut]);
-  };
-  w.kleide = figur.kleide; w.haenge = figur.haenge;
-  return w;
-}
-// Vorführung auf der Startseite: Skin und Truthahn auf einem Boden aus Brettern
-export async function zeigeVorfuehrung(eltern, baue){
-  const w = await zeigeSkin(baue), t = neuerTruthahn("froh", "muetze", .9);
-  let rand = null;
-  const neu = legeBretter(eltern, (r, B) => { const x = Math.ceil(r.left / B); return [x, Math.floor(r.right / B) - x]; }, (x, zahl, y) => {
-    const B = welt.block, vorher = String(rand); rand = [x * B, (x + zahl) * B, y * B];
-    if (vorher !== String(rand)){ setze(w, .3); setze(t, .72); }
-  });
-  function setze(wer, wo){
-    if (wer === gehalten) return;
-    Object.assign(wer, { x: rand[0] + (rand[1] - rand[0]) * wo, y: rand[2], von: rand[0], bis: rand[1], vx: 0, vy: 0, steht: true, tut: "steht", rest: 1, unten: 0, ziel: null });
-    wer.heim = () => { neu(); setze(wer, wo); };           // dabei wachsen die Bretter nach
-    wer.fort = () => Math.abs(wer.y - rand[2]) > welt.block / 2 || wer.x < rand[0] || wer.x > rand[1];
-  }
-  return w;
 }

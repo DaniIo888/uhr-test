@@ -13,13 +13,19 @@ html.haelt,html.haelt *{cursor:grabbing!important;user-select:none;-webkit-user-
 .schwanz{transform-origin:100px 125px;animation:faecheln 4s ease-in-out var(--d) infinite}
 .auge{transform-box:fill-box;transform-origin:center;animation:blinzeln 5s var(--d) infinite}
 .truthahn.gross{width:min(330px,80%);margin:0 auto -9px}
+.truthahn.verzaubert{animation:schimmern 1.1s linear infinite}                 /* nach dem OP-Gap */
 .truthahn.flattert{animation:none}
 .truthahn.flattert .schwanz{animation:flattern .16s linear infinite}
 .brett{position:absolute;z-index:-1;pointer-events:none;background:url(/bloecke/bretter.png) 0 0/100% 100%,#a27c4d;image-rendering:pixelated;box-shadow:inset 0 3px 0 #ffffff30,inset 0 -3px 0 #00000059}
 .mit-brett{position:relative}
+.wasser{position:absolute;overflow:hidden;opacity:.82;filter:saturate(1.7) brightness(1.1)}
+.wasser::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--b)*8);background:url(/figuren/wasser.png) 0 0/100% 100%;image-rendering:pixelated;animation:fliessen .9s steps(8) infinite}
+.perle{position:absolute;left:-12px;top:-12px;width:24px;height:24px;background:url(/figuren/gegenstaende.png) 80% 0/600% 100%;image-rendering:pixelated}
+@keyframes fliessen{to{transform:translateY(-100%)}}
+@keyframes schimmern{0%,100%{filter:drop-shadow(0 0 5px #b06bff) brightness(1.1)}50%{filter:drop-shadow(0 0 11px #ffd66b) brightness(1.35) saturate(1.3)}}
 @keyframes faecheln{50%{transform:rotate(3deg)}}
 @keyframes flattern{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
 @keyframes blinzeln{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 @keyframes huepfen{0%,88%,96%,100%{transform:none}90%{transform:scaleY(.93)}93%{transform:translateY(-12px)}}
 @keyframes aufsteigen{to{transform:translateY(-46px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.truthahn,.truthahn *,.herzchen{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.truthahn,.truthahn *,.herzchen,.wasser::before{animation:none!important}}

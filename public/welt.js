@@ -445,6 +445,8 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     legeBrett(x, y, beiAbbau){ bretter.set(schluessel(x, y), beiAbbau); },
     nimmBrett(x, y){ bretter.delete(schluessel(x, y)); },
     abbaubar, grabe: (x, y) => abbauen(x, y, true),
+    // Vom TNT: nur Blöcke, keine Bretter, und nur ein paar Krümel, weil es viele auf einmal sind
+    sprenge(x, y){ if (bretter.has(schluessel(x, y)) || !abbaubar(x, y)) return false; const name = block(x, y); weg.add(schluessel(x, y)); neu = true; splitter(x * B + 8, y * B + oben / S + 8, () => kruemel(name), 3); return true; },
     fuelle(x, y){ if (weg.delete(schluessel(x, y))) neu = true; },
     broesel(x, y){ const brett = bretter.has(schluessel(x, y)); splitter(x * B + 8, y * B + oben / S + 6, () => brett ? "#a27c4d" : kruemel(block(x, y)), 5); },
     staub(x, y){ splitter(x / S, (oben + y) / S - 4, () => "#b8a999", 10); },

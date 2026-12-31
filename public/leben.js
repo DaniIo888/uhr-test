@@ -12,6 +12,7 @@ export const FALL = 28, SPRUNG = 8.6;                       // in Blöcken je Se
 export const wesen = [];
 export let welt, ebene, gehalten = null;
 let vorher = 0;
+export const nebenbei = new Set();                         // Generatoren, die neben den Wesen laufen (kanone.js), bekommen auch die vergangene Zeit
 
 export function neues(klasse, breit, hoch, werte){          // breit, hoch: Größe in Blöcken
   const element = bau("div", "wesen " + klasse); element.setAttribute("aria-hidden", "true"); ebene.append(element);
@@ -40,9 +41,11 @@ function streifen(bild){                              // [von, bis, oben, unten]
   }
   return liste;
 }
+// Alle festen Dinge, die gerade heil sind. dazu: noch mehr CSS-Auswahl
+export const feste = dazu => { const wahl = [auswahl, dazu].filter(Boolean).join(); return wahl ? [...document.querySelectorAll(wahl)].filter(e => !e.classList.contains("kaputt")) : []; };
 export function messe(){
   const neu = [], hier = scrollY - welt.oben;
-  for (const element of auswahl ? document.querySelectorAll(auswahl) : []){
+  for (const element of feste()){
     const r = element.getBoundingClientRect();
     if (!r.width || !r.height) continue;
     if (element instanceof HTMLCanvasElement){
@@ -140,7 +143,7 @@ function denke(w, dt){
   if (w.liegt > 0){ w.liegt -= dt; if (w.liegt <= 0) w.dreh = 0; return; }
   w.dreh = 0;
   if (w.partner && w.partner.ziel !== w) w.partner = null;       // der Skin ist wieder weg
-  if (ruhig.matches && !w.ziel && !w.wunsch && (w.tut === "steht" || w.tut === "geht")){ w.vx = 0; w.tut = "steht"; return; }
+  if (ruhig.matches && !w.ziel && !w.wunsch && !w.schaden && (w.tut === "steht" || w.tut === "geht")){ w.vx = 0; w.tut = "steht"; return; }
   w.unten = (w.fort ? w.fort() : w.y > welt.block * .5 && !w.brett) ? w.unten + dt : 0;
   if (w.unten > (w.heim ? 6 : 25)) return hinauf(w);
   w.rest -= dt;
@@ -184,6 +187,7 @@ function schleife(jetzt){
   requestAnimationFrame(schleife);
   const dt = Math.min(.05, (jetzt - vorher) / 1000); vorher = jetzt;
   if (jetzt - gemessen > 400){ gemessen = jetzt; messe(); }      // Uhr und Fenster können sich ändern
+  for (const g of nebenbei) if (g.next(dt).done) nebenbei.delete(g);
   for (const w of wesen){
     w.phase += dt * (w.vx ? Math.abs(w.vx) / welt.block * 5 : 0);
     if (w === gehalten){
@@ -239,6 +243,7 @@ function greifen(){
     gehalten = null; wurzel.classList.remove("haelt", "greifbar");
     w.vx = tempo(1); w.vy = tempo(2);
     w.geworfen = Math.hypot(w.vx, w.vy) > 2 * B; w.tut = "faellt"; w.vdreh = ruhig.matches || !w.geworfen ? 0 : Math.max(-720, Math.min(720, w.vx / B * 45));
+    if (w.geworfen) w.beiWurf?.();
   };
   addEventListener("pointerup", los, true); addEventListener("pointercancel", los, true);
   addEventListener("touchstart", e => { if (gehalten) e.preventDefault(); }, { passive: false });       // sonst scrollt die Seite mit
@@ -254,10 +259,10 @@ export function steige(w, name, farbe, zahl = 3){
   }, i * 280);
 }
 
-// blockwelt: das, was baueBlockwelt() zurückgibt. feste: CSS-Auswahl für alles auf der Seite, worauf man stehen kann
-export function starteLeben(blockwelt, feste = ""){
+// blockwelt: das, was baueBlockwelt() zurückgibt. fest: CSS-Auswahl für alles auf der Seite, worauf man stehen kann
+export function starteLeben(blockwelt, fest = ""){
   if (welt) return;
-  auswahl = feste;
+  auswahl = fest;
   welt = blockwelt; ebene = bau("div"); ebene.id = "leben"; document.body.append(ebene);
   greifen(); requestAnimationFrame(t => { vorher = t; schleife(t); });
 }

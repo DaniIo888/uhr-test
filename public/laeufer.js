@@ -1,12 +1,13 @@
 // Der Skin, der auf der Blockwelt herumläuft, und alles, was er dort macht. Laufen, Fallen und Werfen stehen in leben.js.
 import { bau } from "/blockwelt.js";
 import { wesen, welt, ebene, gehalten, kisten, ruhig, handy, zufall, eins, FALL, spalte, neues, neuerTruthahn, stelle, gehe, landung, messe, steige, unterbrich, legeBretter } from "/leben.js";
+import { zielpunkt, feuere, setzeSchnur, heile, lagen } from "/kanone.js";
 
-const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], NASS = ["#5fa8e8", "#2f6fc0", "#bfe4ff"], GOLD = ["#ffd66b", "#f0a92e", "#c98bff"], FEUER = ["#ffb13d", "#ff7a2e", "#fff2c4", "#8d93a3"], WIND = ["#ffffff", "#cfe3ff"], KRIT = ["#ffffff", "#ffe08a", "#ffb13d", "#c98bff"];
+const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], NASS = ["#5fa8e8", "#2f6fc0", "#bfe4ff"], GOLD = ["#ffd66b", "#f0a92e", "#c98bff"], FEUER = ["#ffb13d", "#ff7a2e", "#fff2c4", "#8d93a3"], WIND = ["#ffffff", "#cfe3ff"], BRUCH = ["#6b4a2f", "#8f6a44", "#e9ecf5"], KRIT = ["#ffffff", "#ffe08a", "#ffb13d", "#c98bff"];
 // Kurze Emotes an Ort und Stelle, mit ihrer Dauer in Sekunden. Die Haltung dazu steht in male()
 const EMOTES = { laptop: 5.8, winken: 2.8, ducken: 1.8, huepfen: 1.6, umsehen: 2.4, tanzen: 4.4, sitzen: 5, verbeugen: 2, klatschen: 2.2, schwert: 2.4, jubeln: 1.3 };
 // Lange Auftritte, bei denen er sich bewegt: Generatoren, siehe fuehreAuf() in leben.js. yield antwortet mit der vergangenen Zeit
-const AUFTRITTE = { klettern, wasser, salto, schlafen, feuerwerk, perle, elytra, mace, graben };
+const AUFTRITTE = { klettern, wasser, salto, schlafen, feuerwerk, perle, elytra, mace, graben, kanone, reparieren };
 const HIER = ["laptop", "winken", "winken", "ducken", "huepfen", "umsehen", "tanzen", "sitzen", "verbeugen", "klatschen", "schwert", "salto", "schlafen", "feuerwerk"];
 
 function* warte(sekunden){ while (sekunden > 0) sekunden -= yield; }
@@ -70,7 +71,7 @@ function raeume(turm){                                 // von oben nach unten wi
   turm.reverse().forEach((t, i) => setTimeout(() => t.weg(), 500 + i * 70));
 }
 // Baut sich mit Blöcken unter den Füßen hoch, bis er auf der Reihe steht. Man kann sie ihm unter den Füßen abbauen
-function* baueTurm(w, turm, s, von, reihe){
+function* baueTurm(w, turm, s, von, reihe, beiStufe){
   const B = welt.block, oben = welt.oben, zahl = von - reihe, dauer = Math.max(.17, Math.min(.36, 4.2 / zahl));
   for (let r = von - 1; r >= reihe; r--){
     if (B !== welt.block || oben !== welt.oben) return false;       // das Fenster hat sich geändert
@@ -84,6 +85,7 @@ function* baueTurm(w, turm, s, von, reihe){
       const teil = { weg(){ if (!teil.da) return; teil.da = false; element.remove(); welt.nimmBrett(s, r); }, da: true };
       welt.legeBrett(s, r, teil.weg); turm.push(teil);
     });
+    beiStufe?.(r);
     if (!turm.at(-1).da) return false;                 // gerade abgebaut, jetzt fällt er
   }
   return true;
@@ -210,6 +212,11 @@ function* perle(w){
     ort = eins(orte);
   }
   if (!ort) return yield* mache(w, "umsehen");
+  yield* wirf(w, ort);
+  yield* mache(w, "winken");
+}
+function* wirf(w, ort){
+  const B = welt.block;
   w.richtung = Math.sign(ort.x - w.x) || 1;
   yield* mache(w, "wirft", .5);
   const kugel = bau("div", "perle"), x0 = w.x, y0 = w.y - 1.5 * B;
@@ -223,7 +230,6 @@ function* perle(w){
   welt.funken(w.x, w.y - B * .7, LILA);
   Object.assign(w, { x: ort.x, y: ort.y - 1, vx: 0, vy: 0 });
   welt.funken(w.x, w.y - B * .7, LILA);
-  yield* mache(w, "winken");
 }
 
 // ---------- Flug mit der Elytra ----------
@@ -471,15 +477,92 @@ function* graben(w){
   yield* mache(w, schatz ? "jubeln" : "umsehen", schatz ? 1.6 : 1);
 }
 
+// ---------- Orbital Strike Cannon ----------
+// Zu oft geworfen: Er wirft die Angel aus, holt sie ein, dabei zerbricht sie, und dann kommt TNT vom Himmel
+function* kanone(w){
+  if (w.schaden) return yield* mache(w, "umsehen");    // erst aufräumen
+  const B = welt.block, ziel = zielpunkt(w), ab = [w.x, w.y];
+  w.richtung = Math.sign(ziel.x - w.x) || w.richtung;
+  const spitze = () => { const zieht = w.tut === "holtein"; return { x0: w.x + w.richtung * (zieht ? .9 : 1.25) * B, y0: w.y - (zieht ? 2.45 : 2.15) * B }; };
+  // hin: von 0 (an der Rute) bis 1 (am Ziel)
+  const wurf = (hin, hoch, hang) => { const { x0, y0 } = spitze(); setzeSchnur({ x0, y0, x: x0 + (ziel.x - x0) * hin, y: y0 + (ziel.y - y0) * hin - 4 * hoch * B * hin * (1 - hin), hang }); };
+  let schuss = false;
+  try {
+    yield* mache(w, "holtaus", .5);
+    w.tut = "angelt"; w.rest = w.dauer = 9;
+    for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / .6); wurf(t, 2, 4 * t); }
+    for (let t = 0; t < .6;){ t += yield; wurf(1, 0, 6); setzeRuhe(t); }
+    w.tut = "holtein";
+    for (let t = 1; t > 0;){ t = Math.max(0, t - (yield) / .45); wurf(t, .8, 0); }
+    setzeSchnur(null);
+    welt.funken(w.x + w.richtung * .9 * B, w.y - 1.6 * B, BRUCH, 30);
+    schuss = true; w.wuetend = false; w.wuerfe = [];
+    yield* mache(w, "schaut", .35);
+    const schaden = w.schaden = feuere(w, ziel);
+    w.tut = "schaut"; w.rest = w.dauer = 9;
+    while (!schaden.bereit) yield;
+  } finally {
+    setzeSchnur(null);
+    if (!schuss && w.wuetend) w.wunsch = "kanone";     // festgehalten: dann eben gleich noch einmal
+  }
+  function setzeRuhe(t){ if (t > .3 && t < .36) welt.staub(ziel.x, ziel.y); }
+}
+// Setzt erst die Blöcke wieder ein, dann baut er sich zur Uhr und zu den Links hoch und macht sie heil. Wird er gestört, macht er danach weiter
+function* reparieren(w){
+  const s = w.schaden, B = welt.block;
+  yield* mache(w, "umsehen", 1.1);
+  const hier = spalte(w.x), tempo = Math.max(16, s.bloecke.length / 4.5);
+  s.bloecke.sort((a, b) => b[1] - a[1] || Math.abs(a[0] - hier) - Math.abs(b[0] - hier));       // von unten nach oben, so wird keiner eingemauert
+  w.tut = "baut";
+  for (let zahl = 0; s.bloecke.length;) for (zahl += tempo * (yield); zahl >= 1 && s.bloecke.length; zahl--){ const [x, y] = s.bloecke.shift(); welt.fuelle(x, y); if (Math.random() < .3) welt.broesel(x, y); }
+  if (s.bretter){ s.bretter = false; w.flicke(); }
+  yield* warte(.3);
+  const uhr = e => e instanceof HTMLCanvasElement || e.id === "datum";
+  for (const gruppe of [s.dinge.filter(uhr), s.dinge.filter(e => !uhr(e))]) if (gruppe.length) yield* baueAuf(w, gruppe, s);
+  if (B === welt.block && !s.dinge.length) w.schaden = null;
+  yield* mache(w, "winken");
+}
+function* baueAuf(w, gruppe, s){
+  const B = welt.block, turm = [], liste = lagen(gruppe), fertig = k => { if (s.dinge.includes(k.e)){ s.dinge.splice(s.dinge.indexOf(k.e), 1); heile(k.e); } };
+  if (!liste.length){ s.dinge = s.dinge.filter(e => !gruppe.includes(e) || (heile(e), false)); return; }       // gerade ausgeblendet
+  const l = Math.min(...liste.map(k => k.l)), r = Math.max(...liste.map(k => k.r)), o = Math.min(...liste.map(k => k.o)), u = Math.max(...liste.map(k => k.u)), reihe = Math.floor(o / B);
+  // Am liebsten daneben, sonst dahinter
+  const daneben = [Math.floor(l / B) - 1, Math.floor(l / B) - 2, Math.ceil(r / B), Math.ceil(r / B) + 1], dahinter = [];
+  for (let i = Math.floor(l / B); i * B < r; i++) dahinter.push(i);
+  const nah = (a, b) => Math.abs((a + .5) * B - w.x) - Math.abs((b + .5) * B - w.x);
+  const stellen = [...daneben.sort(nah), ...dahinter.sort(nah)].map(i => ({ i, von: Math.round(landung(w, (i + .5) * B, u - 2, true) / B) })).filter(({ i, von }) => von - reihe < 26 && schacht(w, i, von, reihe, true));
+  const stelle = stellen[0];
+  try {
+    if (stelle){
+      const x = (stelle.i + .5) * B, y = stelle.von * B;
+      if (Math.abs(w.y - y) > 2 || Math.abs(w.x - x) > 5 * B || !(yield* laufe(w, x))) yield* wirf(w, { x, y });
+      w.y = y; w.geist = true;
+      if (!(yield* baueTurm(w, turm, stelle.i, stelle.von, reihe, stufe => liste.filter(k => stufe * B < k.u - .4 * B).forEach(fertig)))) return;
+      liste.forEach(fertig); messe();
+      // Oben drauf und jubeln
+      const oben = liste.filter(k => k.o < o + .5 * B && k.e.id !== "datum"), ziel = oben.sort((a, b) => Math.abs(a.l + a.r - 2 * w.x) - Math.abs(b.l + b.r - 2 * w.x))[0];
+      if (ziel){
+        const rein = Math.min(.8 * B, (ziel.r - ziel.l) / 2), zx = Math.max(ziel.l + rein, Math.min(ziel.r - rein, w.x)), auf = kisten.find(k => k.element === ziel.e && k.l <= zx && k.r > zx)?.o ?? ziel.o;
+        w.richtung = Math.sign(zx - w.x) || 1; w.tut = "springt";
+        yield* springe(w, zx, auf, .5 * B, .35, t => { if (t > .4) turm.at(-1)?.weg(); });
+      }
+      w.geist = false;
+    } else { yield* mache(w, "baut", 1); liste.forEach(fertig); messe(); }
+    s.dinge = s.dinge.filter(e => e.isConnected && !gruppe.includes(e) || (heile(e), false));       // was gerade ausgeblendet war
+  } finally { raeume(turm); }
+  yield* mache(w, "jubeln");
+}
+
 // ---------- Die Figur ----------
+const RAND = 1.75;                                     // so viel größer als die Figur ist ihre Zeichenfläche, sonst wären Flügel und Schwert abgeschnitten
 // baue(box): antwortet mit der Figur, siehe kleineFigur() in figur.js
 export async function zeigeSkin(baue){
-  const w = neues("skin", .75, 1.85, { bildBreit: 2.62, bildHoch: 2.62, tempo: 1.7 });
+  const w = neues("skin", .75, 1.85, { bildBreit: 2.62 * RAND, bildHoch: 2.62 * RAND, tempo: 1.7 });
   w.element.hidden = true;
   let figur;
   try { figur = await baue(w.element); } catch (e){ wesen.splice(wesen.indexOf(w), 1); w.element.remove(); throw e; }
   const { skin } = figur.playerObject, koerper = figur.playerWrapper;
-  figur.controls.enabled = false; figur.zoom = .8;
+  figur.controls.enabled = false; figur.zoom = 35.38 / (48.73 * RAND - 4.5);
   // Die Bausteine kommen aus der Figur selbst, so braucht es keine zweite 3D-Bibliothek
   const muster = skin.head.innerLayer, Netz = muster.constructor, Form = muster.geometry.constructor, Stoff = muster.material.constructor, haut = muster.material.map, Bild = haut.constructor;
   const klotz = (ziel, farbe, [b, h, t], [x, y, z], leuchtet) => {
@@ -514,7 +597,8 @@ export async function zeigeSkin(baue){
     return ding;
   };
   const apfel = gegenstand(0, 11, [0, -12.5, 2], true), voll = gegenstand(1, 9, [0, -13, 1]), leer = gegenstand(2, 9, [0, -13, 1]), schwert = gegenstand(3, 15, [0, -13, 2]), kugel = gegenstand(4, 7, [0, -12, 1]), rakete = gegenstand(5, 9, [0, -14, 1]), keule = gegenstand(6, 17, [0, -13, 2], true), hacke = gegenstand(7, 13, [0, -13, 2]);
-  const dinge = [apfel, voll, leer, schwert, kugel, rakete, keule, hacke];
+  const angel = gegenstand(8, 16, [0, -13, 2]);
+  const dinge = [apfel, voll, leer, schwert, kugel, rakete, keule, hacke, angel];
   // Die Elytra: Trägt er keine eigene, bekommt er für den Flug eine graue
   const spieler = figur.playerObject, elytren = new Bild(maleFluegel());
   elytren.magFilter = elytren.minFilter = haut.magFilter; elytren.generateMipmaps = false; elytren.colorSpace = haut.colorSpace; elytren.needsUpdate = true;
@@ -534,6 +618,7 @@ export async function zeigeSkin(baue){
   };
   const inDerHand = () => {                            // Laptop und Holz sind keine Bilder
     const t = w.tut;
+    if (t === "holtaus" || t === "angelt" || t === "holtein") return angel;
     return t === "fuettert" || (w.ziel && t === "geht") ? apfel : t === "zielt" ? voll : t === "wasser" || t === "schoepft" ? (w.eimer === "voll" ? voll : leer) : t === "schwert" ? schwert : t === "wirft" ? kugel : t === "feuerwerk" || t === "zuendet" || (t === "fliegt" && w.schub) ? rakete : t === "stuerzt" ? keule : t === "graebt" ? hacke : null;
   };
 
@@ -559,7 +644,17 @@ export async function zeigeSkin(baue){
       steige(t, "herz", "#ffd66b", 5); beginne("jubeln", EMOTES.jubeln);
     }
   }
+  // 10 Mal in einer Minute geworfen: Jetzt reicht es ihm
+  w.beiWurf = () => {
+    const jetzt = performance.now(); w.wuerfe = (w.wuerfe || []).filter(t => jetzt - t < 60000); w.wuerfe.push(jetzt);
+    if (w.wuerfe.length >= 10 && !w.schaden){ w.wuetend = true; w.wunsch = "kanone"; }
+  };
   w.mehr = () => {
+    if (w.schaden && w.tut !== "fuettert") {
+      if (!w.schaden.bereit) return;
+      if (w.flicke && w.fort()){ w.schaden.bretter = false; return w.heim(); }        // Vorführung: zurück auf die Bretter
+      return starte("reparieren");
+    }
     if (w.wunsch && w.tut !== "fuettert"){             // Knopf auf der Startseite
       const tut = w.wunsch; w.wunsch = null;
       if (tut !== "fuettern") return starte(tut);
@@ -580,7 +675,7 @@ export async function zeigeSkin(baue){
     else { w.tut = "geht"; w.richtung = eins([-1, 1]); w.rest = zufall(2, 6); }
   };
 
-  const SEITLICH = { geht: 1.15, springt: 1.15, fuettert: 1.15, wirft: 1.15, wasser: .8, zielt: .9, schoepft: .8, laptop: .95, schwert: .8, verbeugen: .75, baut: .7, duckt: 1.15, salto: 1.15, breitet: 2.5, zuendet: 1.3, fliegt: 1.9, stuerzt: 1.4, graebt: .95 };
+  const SEITLICH = { geht: 1.15, springt: 1.15, fuettert: 1.15, wirft: 1.15, wasser: .8, zielt: .9, schoepft: .8, laptop: .95, schwert: .8, verbeugen: .75, baut: .7, duckt: 1.15, salto: 1.15, breitet: 2.5, zuendet: 1.3, fliegt: 1.9, stuerzt: 1.4, graebt: .95, holtaus: 1.15, angelt: 1.15, holtein: 1.15, schaut: .5 };
   const VORNE = new Set(["winken", "tanzen", "sitzen", "klatschen", "jubeln", "schlaeft"]);      // schaut den Besucher an
   let blick = .4;
   w.male = () => {
@@ -624,6 +719,10 @@ export async function zeigeSkin(baue){
     else if (tut === "zielt"){ zeigeVor(-1); head.rotation.x = .6; }
     else if (tut === "wasser"){ zeigeVor(-.8); links.rotation.z = 1.9; head.rotation.x = .6; beinL.rotation.x = -.35; beinR.rotation.x = .3; }
     else if (tut === "wirft"){ const s = 1 - w.rest / w.dauer; zeigeVor(s < .6 ? -2.8 * s / .6 : -2.8 + (s - .6) * 4); }
+    else if (tut === "holtaus"){ const s = 1 - w.rest / w.dauer; zeigeVor(s < .6 ? -1.2 - 1.7 * s / .6 : -2.9 + (s - .6) * 4); }
+    else if (tut === "angelt"){ zeigeVor(-1.25); head.rotation.x = .1; }
+    else if (tut === "holtein"){ zeigeVor(-1.7 + Math.sin(t * 40) * .15); links.rotation.x = -1.1 + Math.sin(t * 30) * .3; beinR.rotation.x = .3; beinL.rotation.x = -.3; }
+    else if (tut === "schaut"){ head.rotation.x = -.6; links.rotation.z = .3; rechts.rotation.z = -.3; }
     else if (tut === "breitet"){ links.rotation.z = .5; rechts.rotation.z = -.5; }
     else if (tut === "zuendet"){ hocke(); zeigeVor(-2.4); }
     else if (tut === "fliegt"){                                                  // liegt in der Luft und schaut nach vorn
@@ -658,8 +757,8 @@ export async function zeigeSkin(baue){
       links.rotation.x = Math.sin(t * 1.6) * .05; rechts.rotation.x = -links.rotation.x;
     }
     // Der Gegenstand zeigt immer flach zum Besucher, egal wie der Arm steht
-    if (ding) ding.rotation.set(-rechts.rotation.x, -dreh, ding === schwert || ding === keule || ding === hacke ? (w.richtung > 0 ? -1 : 1) * (.9 + rechts.rotation.x * .8) + (w.richtung > 0 ? 0 : 1.57) : 0);
-    if (ding === keule || ding === hacke) ding.position.set(1, 1, 0).multiplyScalar(ding === keule ? 6 : 4).applyEuler(ding.rotation).add({ x: 0, y: -11, z: 1 });      // am Stiel festhalten
+    if (ding) ding.rotation.set(-rechts.rotation.x, -dreh, ding === schwert || ding === keule || ding === hacke || ding === angel ? (w.richtung > 0 ? -1 : 1) * (.9 + rechts.rotation.x * .8) + (w.richtung > 0 ? 0 : 1.57) : 0);
+    if (ding === keule || ding === hacke || ding === angel) ding.position.set(1, 1, 0).multiplyScalar(ding === hacke ? 4 : 6).applyEuler(ding.rotation).add({ x: 0, y: -11, z: 1 });      // am Stiel festhalten
     function hocke(){ skin.position.y = 7.6; skin.body.rotation.x = .3; beinL.rotation.x = beinR.rotation.x = -.25; head.rotation.x = .1; }
   };
   stelle(w, handy.matches ? .3 : .42); w.element.hidden = false;

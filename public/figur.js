@@ -65,6 +65,25 @@ export async function baueFigur(box, { folgen = false, drehen = !folgen } = {}){
   };
 }
 
+// Kleine Figur für leben.js, dort bekommt sie auch ihre Bewegungen. d: Antwort von holeSpieler()
+export async function kleineFigur(box, d, cape, elytra){
+  const { SkinViewer } = await ladeBibliothek(), skin = await ladeBild(d.datei || "/api/image/" + d.skin);
+  const canvas = document.createElement("canvas"); box.replaceChildren(canvas);
+  const v = new SkinViewer({ canvas, width: 126, height: 126, zoom: .74 });
+  v.controls.enabled = false;
+  v.kleide = async (bild, schmal, cape, elytra) => {
+    v.loadSkin(bild, { model: schmal ? "slim" : "default" });
+    return v.haenge(cape, elytra);
+  };
+  let auftrag = 0;
+  v.haenge = async (cape, elytra) => {
+    const nr = ++auftrag, c = cape && await ladeBild(capeBild(cape)).then(format).catch(e => console.warn(e));
+    if (nr === auftrag) v.loadCape(c ? c.bild : null, { backEquipment: elytra && c.breite !== 22 ? "elytra" : "cape" });
+  };
+  v.kleide(skin, d.schmal, cape, elytra);
+  return v;
+}
+
 export async function ladeBild(url){
   for (let versuch = 0; ; versuch++){
     const a = await fetch(url, frist()).catch(() => null);

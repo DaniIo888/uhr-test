@@ -12,6 +12,7 @@
 <link rel="preload" href="/bloecke/bloecke.png" as="image">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/block.css">
+<link rel="stylesheet" href="/leben.css">
 <link rel="stylesheet" href="/seite.css">
 </head>
 <body class="block laedt">
@@ -22,7 +23,6 @@
 <header class="auf-himmel">
   <a class="marke" href="/">Danilo888</a>
   <nav aria-label="Seite">
-    <button id="uhrKnopf" class="taste" type="button" aria-label="Uhren" aria-expanded="false" aria-controls="uhrMenu" data-icon="uhr" hidden><span>Uhren</span></button>
     <a class="taste" href="/account" data-icon="konto">Eigene Seite</a>
   </nav>
 </header>
@@ -38,7 +38,6 @@
     <div id="szene" class="auf-himmel">
       <div id="uhr" hidden></div>
       <div id="datum" hidden></div>
-      <div id="figur" class="figur" hidden></div>
     </div>
   </section>
 
@@ -66,10 +65,6 @@
   <p><span>Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.</span></p>
 </footer>
 
-<div id="uhrMenu" role="group" aria-labelledby="uhrTitel" data-fest hidden>
-  <div class="kopf"><b id="uhrTitel">Uhr aussuchen</b><button id="uhrZu" class="taste" type="button" aria-label="Schließen" data-icon="kein"></button></div>
-  <div id="uhren" class="uhrwahl"></div>
-</div>
 <script type="module" src="/seite.js"></script>
 </body>
 </html>

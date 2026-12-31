@@ -1,7 +1,7 @@
 // Baut die Seite eines Nutzers auf: test.danilo888.de/<name>
 import { icon } from "/icons.js";
 import { baueBlockwelt, bau, sobaldNah, rgb, helligkeit, schriftAuf } from "/blockwelt.js";
-import { baueFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
+import { baueFigur, kleineFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
 
 // Steht auf Danilos Seite, solange es dort noch kein Konto gibt
 const VORLAGE = { titel: "Danilo888", bio: "", mc: "", cape: "", elytra: false, links: [], akzent: "#ffd66b", hintergrund: "#10141c",
@@ -40,16 +40,9 @@ function links(p){
   }));
 }
 
-// ---------- Figur und Capes ----------
-async function figur(p){
-  const spieler = p.mc ? holeSpieler(p.mc) : { id: "", datei: "/skin.png", schmal: true };
-  const [f, d] = await Promise.all([baueFigur($("figur"), { folgen: true }), spieler]);
-  await f.skin(d);
-  f.winken(); $("figur").onclick = () => f.winken();
-  if (p.cape) f.cape(p.cape, p.elytra, false).catch(e => console.warn(e));
-  if (d.id) sobaldNah(document.querySelector(".tipp"), () => capes(p, f, d).catch(e => console.warn(e)), 400);
-}
-async function capes(p, vorne, spieler){
+// ---------- Capes ----------
+// laeufer: der Skin, der oben herumläuft
+async function capes(p, laeufer, spieler){
   const daten = await holeCapes(spieler.id);
   if (!daten.capes.length && !p.cape) return;             // sonst wäre die Höhle leer
   const unten = $("modellHoehle"), vorher = unten.getBoundingClientRect().top;
@@ -59,7 +52,7 @@ async function capes(p, vorne, spieler){
   async function haengeUm(){
     const id = cape;
     $("elytraKnopf").setAttribute("aria-pressed", elytra);
-    vorne.cape(id, elytra, false).catch(() => {});
+    laeufer.then(w => w?.haenge(id, elytra)).catch(() => {});
     const geht = await hinten.then(f => f.cape(id, elytra, true)).catch(() => false);
     if (id === cape) $("elytraKnopf").hidden = !geht;
   }
@@ -74,9 +67,9 @@ async function capes(p, vorne, spieler){
 // ---------- Aufbau ----------
 function zeige(p){
   farben(p);
-  document.body.classList.toggle("ohne-uhr", !p.uhr); document.body.classList.toggle("ohne-figur", !p.mc && !p.eigenerSkin);
+  document.body.classList.toggle("ohne-uhr", !p.uhr);
   document.body.classList.remove("laedt");
-  baueBlockwelt({
+  return baueBlockwelt({
     boden: () => handy.matches ? $("szene") : $("oben"),   // am Handy stehen Name und Links schon unter der Erde
     hoehlen: () => [handy.matches && $("worte"), $("capeHoehle"), $("modellHoehle")].filter(h => h && !h.hidden),
     welt: p.welt, himmel: p.himmel, farbe: p.hintergrund
@@ -92,14 +85,20 @@ async function start(){
   $("kurztext").textContent = p.bio; $("kurztext").hidden = !p.bio;
   links(p);
   const mitFigur = p.mc || p.eigenerSkin;
-  $("figur").hidden = !mitFigur; $("uhr").hidden = $("datum").hidden = $("uhrKnopf").hidden = !p.uhr;      // der Platz ist damit schon frei
+  $("uhr").hidden = $("datum").hidden = !p.uhr;      // der Platz ist damit schon frei
   $("modellHoehle").hidden = !p.modelle.length;
-  zeige(p);
-  if (p.uhr) import("/uhren.js").then(m => m.starteUhr(p.uhr)).catch(e => { console.warn(e); $("uhr").hidden = $("datum").hidden = $("uhrKnopf").hidden = true; });
-  if (mitFigur) figur(p).catch(e => { console.warn(e); $("figur").hidden = true; document.body.classList.add("ohne-figur"); });
+  const blockwelt = zeige(p), spieler = mitFigur && (p.mc ? holeSpieler(p.mc) : Promise.resolve({ id: "", datei: "/skin.png", schmal: true }));
+  if (p.uhr) import("/uhren.js").then(m => m.baueUhr(p.uhr)).catch(e => { console.warn(e); $("uhr").hidden = $("datum").hidden = true; });
+  try { localStorage.removeItem("uhr:" + location.pathname); } catch {}       // früher konnten Besucher die Uhr wechseln
   $("modellReihe").addEventListener("leer", () => { $("modellHoehle").hidden = true; });      // keins ließ sich laden
   if (p.modelle.length) sobaldNah($("modellHoehle"), () => import("/modelle.js").then(m => { m.zeigeModelle(p.modelle, $("modellReihe")); if (!$("modellReihe").childElementCount) $("modellHoehle").hidden = true; }).catch(e => console.warn(e)), 400);
-  if (p.truthaehne) import("/truthaehne.js").then(m => m.zeigeTruthaehne($("szene"), [$("worte"), $("capeHoehle"), $("modellHoehle")])).catch(e => console.warn(e));
+  // Was oben herumläuft: der Skin und die Truthähne
+  const laeufer = mitFigur || p.truthaehne ? import("/leben.js").then(m => {
+    m.starteLeben(blockwelt.bild);
+    if (p.truthaehne) m.zeigeTruthaehne([$("worte"), $("capeHoehle"), $("modellHoehle")]);
+    if (mitFigur) return m.zeigeSkin(async box => kleineFigur(box, await spieler, p.cape, p.elytra));
+  }).catch(e => console.warn(e)) : null;
+  if (mitFigur) spieler.then(d => { if (d.id) sobaldNah(document.querySelector(".tipp"), () => capes(p, laeufer, d).catch(e => console.warn(e)), 400); }).catch(e => console.warn(e));
 }
 
 // ---------- Unbekannte Seite oder Störung ----------

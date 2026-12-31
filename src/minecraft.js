@@ -122,7 +122,8 @@ export async function capes(id){
   const [eigene, echte, vonOptifine, andere] = await Promise.all([...direkt, capesDev(id, ohne)]);
   const liste = [...(eigene || []), ...(echte || []), ...(vonOptifine || []), ...andere.liste]
     .sort((a, b) => b.aktuell - a.aktuell).slice(0, 60).map(({ id, quelle, aktuell }) => ({ id, quelle, aktuell }));
-  const fehlt = [!eigene && "NoRisk Client", !echte && "Laby.net", !vonOptifine && !andere.jetzt && "OptiFine",
+  // Laby.net antwortet fremden Servern nur mit Freigabe. Ohne sie springt capes.dev ein, das ist keine Meldung wert.
+  const fehlt = [!eigene && "NoRisk Client", !vonOptifine && !andere.jetzt && "OptiFine",
     !andere.jetzt && "LabyMod", !andere.frueher && "frühere Capes"].filter(Boolean);
   return merkbar({ capes: liste, fehlt }, fehlt.length ? 30 : 600);
 }

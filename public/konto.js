@@ -1,131 +1,56 @@
-// Anmelden, Konto erstellen und die eigene Seite bearbeiten
-import { icon } from "/icons.js";
-import { MODELLE, zeigeModelle } from "/modelle.js";
+// Die eigene Seite bearbeiten. Der Server füllt sie fertig aus (src/konto-seite.js), hier steht nur, was sich beim Bearbeiten bewegt.
+import { zeigeModelle } from "/modelle.js";
 import { baueFigur, holeSpieler, holeCapes, zeigeCapes, zeigeVanilla, gleichesCape } from "/figur.js";
-import { baueBlockwelt, schriftAuf, bau, ohneLeerzeichen } from "/blockwelt.js";
-import { WELTEN } from "/welt.js";
-import { UHREN } from "/uhren.js";
+import { baueBlockwelt, bau, ohneLeerzeichen } from "/blockwelt.js";
+import { schriftAuf } from "/farben.js";
+import { api, schluessel, melde, beimSenden } from "/zugang.js";
 
 const $ = id => document.getElementById(id);
-const LINK_ICONS = { link: "Link", web: "Webseite", youtube: "YouTube", twitch: "Twitch", instagram: "Instagram", video: "TikTok / Video",
-  chat: "Discord / Chat", github: "GitHub", twitter: "Twitter / X", reddit: "Reddit", steam: "Steam", spotify: "Spotify", minecraft: "Minecraft",
-  musik: "Musik", email: "E-Mail", spiel: "Spiel", herz: "Herz", shop: "Shop" };
-const HIMMEL = { auto: "Automatisch", morgen: "Morgen", tag: "Tag", abend: "Abend", nacht: "Nacht", farbe: "Eigene Farbe" };
-const KNOEPFE = { stein: "Stein", holz: "Holz", farbe: "Akzentfarbe" };
-const GROESSEN = { klein: "Klein", mittel: "Mittel", gross: "Groß" };
 const MAX_EIGENE = 6, MAX_GEZEIGT = 8;
+const konto = JSON.parse($("angaben").textContent);
 
-for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon), " ");
-const sichtbar = e => e.getClientRects().length > 0;
-const welt = baueBlockwelt({
-  boden: () => [...document.querySelectorAll(".kopf")].find(sichtbar) || document.querySelector("header"),
-  hoehlen: () => [...document.querySelectorAll(".hoehle")].filter(sichtbar)
-});
+const hoehlen = document.querySelectorAll(".hoehle");
+const welt = baueBlockwelt({ boden: document.querySelector(".kopf"), hoehlen });
 const wache = new ResizeObserver(() => welt.aendere({}));       // die Höhlen wachsen mit ihrem Inhalt
-for (const e of document.querySelectorAll(".hoehle")) wache.observe(e);
+for (const e of hoehlen) wache.observe(e);
 
-async function api(weg, methode = "GET", daten){
-  let a;
-  try {
-    a = await fetch("/api/" + weg, { method: methode, ...(daten && { headers: { "content-type": "application/json" }, body: JSON.stringify(daten) }) });
-  } catch { throw new Error("Keine Verbindung zum Server."); }
-  const antwort = await a.json().catch(() => ({}));
-  if (!a.ok) throw Object.assign(new Error(antwort.fehler || "Da ist etwas schiefgelaufen."), { status: a.status });
-  return antwort;
-}
-// Rechnet das Passwort absichtlich langsam in einen Schlüssel um. Das Passwort selbst verlässt den Browser nie.
-// Nicht ändern: Sonst passen die gespeicherten Passwörter nicht mehr.
-async function schluessel(email, passwort){
-  const text = t => new TextEncoder().encode(t);
-  const roh = await crypto.subtle.importKey("raw", text(passwort.normalize("NFKC")), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", iterations: 600000,
-    salt: text("danilo888.de:" + email.trim().toLowerCase()) }, roh, 256);
-  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
-}
-function melde(id, text, gut){ $(id).textContent = text; $(id).className = "antwort " + (gut ? "gut" : "schlecht"); }
 const abgemeldet = f => f.status === 401 ? "Du bist abgemeldet. Melde dich in einem neuen Tab wieder an und versuch es hier noch einmal." : f.message;
-function beimSenden(form, meldung, tun){
-  $(form).onsubmit = async e => {
-    e.preventDefault();
-    const knopf = $(form).querySelector("button:not([type=button])");
-    const fokus = document.activeElement === knopf;
-    knopf.disabled = true; melde(meldung, "Moment …", true);
-    try { melde(meldung, await tun() || "", true); }
-    catch (f){ melde(meldung, form === "zugangForm" ? f.message : abgemeldet(f)); }
-    knopf.disabled = false; if (fokus && document.activeElement === document.body) knopf.focus({ preventScroll: true });      // beim Sperren geht er verloren
-  };
-}
-
-// ---------- Anmelden und Registrieren ----------
-let neu = false;
-// Von der Startseite kommt /account#name=…, bei reservierten Namen zusätzlich mit &code=…
-const geheim = new URLSearchParams(location.hash.slice(1));
-function modus(istNeu){
-  neu = istNeu;
-  $("zugangTitel").textContent = $("zugangLos").textContent = neu ? "Konto erstellen" : "Anmelden";
-  $("zuNeu").setAttribute("aria-pressed", neu); $("zuAnmelden").setAttribute("aria-pressed", !neu);
-  $("namensFeld").hidden = $("passwortHinweis").hidden = !neu; $("neuName").required = neu; $("neuName").disabled = !neu;
-  $("passwort").autocomplete = neu ? "new-password" : "current-password";
-  melde("zugangMeldung", "");
-}
-$("zuNeu").onclick = () => modus(true); $("zuAnmelden").onclick = () => modus(false);
-$("neuName").oninput = () => $("adresse").textContent = location.host + "/" + ($("neuName").value.toLowerCase() || "name");
-addEventListener("hashchange", () => location.reload());
-if (location.hash === "#new") modus(true);
-if (geheim.has("name")){ modus(true); $("neuName").value = geheim.get("name") ?? ""; }
-$("neuName").oninput();
-beimSenden("zugangForm", "zugangMeldung", async () => {
-  const email = $("email").value, daten = { email, schluessel: await schluessel(email, $("passwort").value) };
-  await api(neu ? "register" : "login", "POST", neu ? { ...daten, name: $("neuName").value, code: geheim.get("code") ?? undefined } : daten);
-  $("passwort").value = "";
-  history.replaceState(null, "", location.pathname);      // sonst steht hier nach dem Abmelden wieder „Konto erstellen“
-  await start(); scrollTo(0, 0);
-});
 
 // ---------- Bearbeiten ----------
-let konto, cape = "", figur, ungespeichert = false, laedtHoch = false, mcAuftrag = 0, mcSuche = null;
+let cape = konto.cape, figur, ungespeichert = false, laedtHoch = false, mcAuftrag = 0, mcSuche = null;
 const OFFEN = "Geändert. Speichern nicht vergessen!";
 const geaendert = () => { ungespeichert = true; if ($("meldung").textContent !== OFFEN) melde("meldung", OFFEN, true); };
 $("profilForm").addEventListener("input", geaendert);
 addEventListener("beforeunload", e => { if (ungespeichert || laedtHoch) e.preventDefault(); });
 
-function iconKnopf(name, text, tun){
-  const b = bau("button", "taste", icon(name));
-  b.type = "button"; b.setAttribute("aria-label", text); b.title = text; b.onclick = tun;
-  return b;
-}
-function feld(label, element, klasse){ return bau("label", klasse, label, element); }
-function auswahl(liste, gewaehlt){
-  const wahl = bau("select");
-  for (const [id, text] of Object.entries(liste)) wahl.add(new Option(text, id, false, id === gewaehlt));
-  return wahl;
-}
+// Neue Zeile aus einer der Vorlagen am Ende der Seite
+const vorlage = id => $(id).content.firstElementChild.cloneNode(true);
+// Die Knöpfe einer Zeile. tun: { hoch(), runter(), weg() }
+const knoepfe = (zeile, tun) => { for (const b of zeile.querySelectorAll("[data-tu]")) b.onclick = () => tun[b.dataset.tu](b); };
 function linkPlatz(){ $("linkVoll").hidden = !($("linkNeu").disabled = $("linkListe").childElementCount >= 20); }
-function linkZeile(l = { name: "", url: "", icon: "link" }){
-  const zeile = bau("div", "link");
-  zeile.setAttribute("role", "group");
-  const name = Object.assign(bau("input"), { value: l.name, maxLength: 40, required: true, placeholder: "Mein YouTube" });
-  (name.oninput = () => zeile.setAttribute("aria-label", "Link " + name.value))();
-  const url = Object.assign(bau("input"), { value: l.url, maxLength: 1000, required: true, placeholder: "https://…", inputMode: "url", autocapitalize: "none", spellcheck: false });
-  const wahl = auswahl(LINK_ICONS, l.icon);
+function belebeLink(zeile){
+  const [name, url] = zeile.querySelectorAll("input"), wahl = zeile.querySelector("select");
+  name.oninput = () => zeile.setAttribute("aria-label", "Link " + name.value);
   // "youtube.com/…" ohne https:// automatisch ergänzen
   url.onchange = () => { const t = url.value.trim(); url.value = !t || /^(https?:\/\/|mailto:)/i.test(t) ? t : /^[^\s@/]+@[^\s@/]+$/.test(t) ? "mailto:" + t : "https://" + t; };
-  const knopf = (bild, text, tun) => iconKnopf(bild, text, e => {
+  const schiebe = tun => b => {
     const davor = zeile.previousElementSibling;
     tun(); if (!zeile.isConnected || zeile.previousElementSibling !== davor) geaendert();
-    (zeile.isConnected ? e.currentTarget : $("linkNeu")).focus();
+    (zeile.isConnected ? b : $("linkNeu")).focus();
+  };
+  knoepfe(zeile, {
+    hoch: schiebe(() => zeile.previousElementSibling?.before(zeile)), runter: schiebe(() => zeile.nextElementSibling?.after(zeile)),
+    weg: schiebe(() => { zeile.remove(); linkPlatz(); })
   });
-  zeile.append(feld("Name", name), feld("Symbol", wahl), feld("Adresse", url, "adresse"), bau("div", "tasten",
-    knopf("hoch", "Nach oben", () => zeile.previousElementSibling?.before(zeile)),
-    knopf("runter", "Nach unten", () => zeile.nextElementSibling?.after(zeile)),
-    knopf("weg", "Link löschen", () => { zeile.remove(); linkPlatz(); })));
   zeile.lies = () => { url.onchange(); return { name: name.value, url: url.value, icon: wahl.value }; };
-  $("linkListe").append(zeile);
-  linkPlatz();
   return name;
 }
-$("linkNeu").append(icon("plus"), " Link hinzufügen");
-$("linkNeu").onclick = () => { linkZeile().focus(); geaendert(); };
+for (const z of $("linkListe").children) belebeLink(z);
+linkPlatz();
+$("linkNeu").onclick = () => {
+  const zeile = vorlage("linkVorlage");
+  $("linkListe").append(zeile); linkPlatz(); belebeLink(zeile).focus(); geaendert();
+};
 
 const CAPE_FEHLT = "Dieses Cape kann gerade nicht angezeigt werden.";
 async function zeigeCape(zeigen){
@@ -174,32 +99,18 @@ async function ladeMinecraft(neuerName){
     }
   } catch (e){ if (nr === mcAuftrag){ $("figur").hidden = true; melde("mcMeldung", e.message); } }
 }
-[$("mc"), $("neuName")].forEach(ohneLeerzeichen);
+ohneLeerzeichen($("mc"));
 $("mcLaden").onclick = () => $("mc").reportValidity() && ladeMinecraft(false);
 $("mc").onchange = () => $("mc").checkValidity() && ladeMinecraft(true);
 $("mc").onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); $("mc").blur(); } };
 
-$("uhrWahl").add(new Option("Keine Uhr", ""));
-for (const [id, [name]] of Object.entries(UHREN)) $("uhrWahl").add(new Option(name, id));
-
 // ---------- Aussehen ----------
-// Kacheln zum Anklicken. bild(id) ist die kleine Vorschau darin
-function kacheln(ziel, name, liste, bild){
-  for (const [id, text] of Object.entries(liste))
-    $(ziel).append(bau("label", "", Object.assign(bau("input", "nur-vorlesen"), { type: "radio", name, value: id }), bau("span", "taste", bild(id), text)));
-}
-const probe = id => { const e = bau("i", "bild " + id); e.setAttribute("aria-hidden", "true"); return e; };
-kacheln("weltWahl", "welt", WELTEN, probe);
-kacheln("himmelWahl", "himmel", HIMMEL, probe);
-kacheln("knopfWahl", "knoepfe", KNOEPFE, id => {
-  const e = probe(id); e.append(bau("span", "", icon("link")), "Mein Link"); return e;
-});
 const gewaehlt = $("profilForm").elements;             // gewaehlt.welt.value ist die angeklickte Kachel
 function maleWelt(){
   const w = gewaehlt.welt.value, himmel = gewaehlt.himmel.value, farbe = $("hintergrund").value;
   $("farbFeld").hidden = himmel !== "farbe";
   $("himmelWahl").style.setProperty("--eigene", farbe);
-  $("himmelHinweis").textContent = himmel === "farbe" ? "" : w === "nether" || w === "ende" ? `${w === "nether" ? "Der " : ""}${WELTEN[w]} hat einen eigenen Himmel. Nur „Eigene Farbe“ ändert ihn.`
+  $("himmelHinweis").textContent = himmel === "farbe" ? "" : w === "nether" || w === "ende" ? `${w === "nether" ? "Der Nether" : "Das Ende"} hat einen eigenen Himmel. Nur „Eigene Farbe“ ändert ihn.`
     : himmel === "auto" ? "Passt sich der Uhrzeit deiner Besucher an." : "";
   welt.aendere({ welt: w, himmel, farbe });
 }
@@ -214,35 +125,32 @@ let vorschau = null;
 const zeilen = () => [...$("modelle").children];
 const eigene = () => zeilen().filter(z => z.modell.eigen);
 const gezeigte = () => zeilen().filter(z => z.modell.an);
-function modellZeile(m){
-  const zeile = bau("div"), box = bau("div", "vorschau"), titel = bau("b", "", m.name);
-  const name = Object.assign(bau("input"), { value: m.name, placeholder: m.vorgabe, maxLength: 40 });
-  const groesse = auswahl(GROESSEN, m.groesse), an = Object.assign(bau("input"), { type: "checkbox", checked: m.an });
-  const nenne = () => { titel.textContent = m.name || m.vorgabe; zeile.setAttribute("aria-label", titel.textContent); };
-  zeile.modell = m; zeile.setAttribute("role", "group");
-  name.oninput = () => { m.name = name.value.trim(); nenne(); };
+function belebeModell(zeile, daten){
+  const { id, vorgabe, eigen } = zeile.dataset, [an, name] = zeile.querySelectorAll("input"), groesse = zeile.querySelector("select"), titel = zeile.querySelector("b");
+  const m = zeile.modell = { id, vorgabe, eigen: eigen !== undefined, name: name.value, groesse: groesse.value, an: an.checked, daten };
+  name.oninput = () => { m.name = name.value.trim(); titel.textContent = m.name || m.vorgabe; zeile.setAttribute("aria-label", titel.textContent); };
   groesse.oninput = () => { m.groesse = groesse.value; zeile.figur && (zeile.figur.className = m.groesse); };
   an.oninput = () => { m.an = an.checked; modellPlatz(); };
   // Nur Modelle, die auf der Seite stehen, haben dort eine Reihenfolge
-  const schiebe = (wohin, setze) => e => {
+  const schiebe = (wohin, setze) => b => {
     let z = zeile[wohin];
     while (z && !z.modell.an) z = z[wohin];
     if (z){ z[setze](zeile); geaendert(); }
-    e.currentTarget.focus();
+    b.focus();
   };
-  const felder = bau("div", "felder", feld("Name", name), feld("Größe", groesse));
-  const hoch = iconKnopf("hoch", "Nach oben", schiebe("previousElementSibling", "before"));
-  const runter = iconKnopf("runter", "Nach unten", schiebe("nextElementSibling", "after"));
-  const knoepfe = bau("div", "tasten", hoch, runter);
-  if (m.eigen) knoepfe.append(iconKnopf("weg", "Modell löschen", () => loescheModell(zeile)));
-  zeile.append(box, bau("div", "", titel, feld(an, " Auf der Seite zeigen", "haken"), felder, knoepfe));
+  knoepfe(zeile, { hoch: schiebe("previousElementSibling", "before"), runter: schiebe("nextElementSibling", "after"), weg: () => loescheModell(zeile) });
   zeile.stelle = () => {
-    zeile.classList.toggle("aus", !m.an); titel.hidden = m.an; felder.hidden = hoch.hidden = runter.hidden = !m.an;
+    zeile.classList.toggle("aus", !m.an); titel.hidden = m.an;
+    for (const e of zeile.querySelectorAll(".felder,[data-tu=hoch],[data-tu=runter]")) e.hidden = !m.an;
     an.disabled = !m.an && gezeigte().length >= MAX_GEZEIGT;
   };
-  nenne();
-  const davor = gezeigte().at(-1);                     // neue Modelle kommen direkt hinter die anderen auf der Seite
-  if (m.an) davor ? davor.after(zeile) : $("modelle").prepend(zeile); else $("modelle").append(zeile);
+}
+// Ein frisch gewähltes Modell. Es kommt direkt hinter die anderen auf der Seite
+function neuesModell(name, daten){
+  const zeile = vorlage("modellVorlage"), [an, feld] = zeile.querySelectorAll("input"), davor = gezeigte().at(-1);
+  an.checked = gezeigte().length < MAX_GEZEIGT; zeile.dataset.vorgabe = feld.placeholder = feld.value = name;
+  belebeModell(zeile, daten); feld.oninput();
+  if (an.checked) davor ? davor.after(zeile) : $("modelle").prepend(zeile); else $("modelle").append(zeile);
   return zeile;
 }
 function modellPlatz(){
@@ -278,7 +186,7 @@ async function ladeHoch(dateien){
     for (const datei of liste.slice(0, passt)){
       try {
         const { name, modell } = await leseModell(datei);
-        neue.push(modellZeile({ name, vorgabe: name, groesse: "mittel", an: gezeigte().length < MAX_GEZEIGT, eigen: true, daten: modell }));
+        neue.push(neuesModell(name, modell));
       } catch (f){ fehler.push(`${datei.name}: ${f.message}`); }
     }
   } catch (f){ fehler.push(f instanceof TypeError ? "Keine Verbindung zum Server." : abgemeldet(f)); }
@@ -325,7 +233,6 @@ addEventListener("drop", e => {
 });
 
 // ---------- Speichern ----------
-$("speichern").append(icon("speichern"), " Speichern");
 beimSenden("profilForm", "meldung", async () => {
   const gesendet = gezeigte().filter(z => z.modell.id);
   ungespeichert = false;             // was ab jetzt geändert wird, zählt wieder als ungespeichert
@@ -336,7 +243,6 @@ beimSenden("profilForm", "meldung", async () => {
     welt: gewaehlt.welt.value, himmel: gewaehlt.himmel.value, knoepfe: gewaehlt.knoepfe.value,
     modelle: gesendet.map(({ modell: { id, name, groesse, eigen, vorgabe } }) => ({ id, name: name || (eigen ? vorgabe : ""), groesse })) })
     .catch(e => { ungespeichert = true; throw e; });
-  konto.profil = profil;
   const weg = gesendet.filter(z => !profil.modelle.some(m => m.id === z.modell.id));      // in einem anderen Tab gelöscht
   if (weg.length){ weg.forEach(z => z.remove()); modellPlatz(); }
   const suche = mcSuche?.then(() => false, e => /gibt es nicht/.test(e.message));
@@ -345,9 +251,8 @@ beimSenden("profilForm", "meldung", async () => {
   melde("modellMeldung", "", true);
   if (falsch) return "Gespeichert. Diesen Minecraft-Namen gibt es aber nicht, deshalb fehlt deine Figur.";
   return konto.ausgeblendet ? "Gespeichert. Deine Seite ist aber gerade ausgeblendet." : "Gespeichert. Jeder mit deinem Link sieht es jetzt.";
-});
+}, abgemeldet);
 
-$("abmelden").replaceChildren(icon("abmelden"), " Abmelden");
 $("abmelden").onclick = async () => {
   if (ungespeichert && !confirm("Du hast noch nicht gespeichert. Trotzdem abmelden?")) return;
   await api("logout", "POST").catch(() => {}); ungespeichert = false; location.reload();
@@ -356,39 +261,12 @@ beimSenden("passwortForm", "pwMeldung", async () => {
   await api("password", "POST", { alt: await schluessel(konto.email, $("pwAlt").value), neu: await schluessel(konto.email, $("pwNeu").value) });
   $("passwortForm").reset();
   return "Passwort geändert. Andere Geräte sind jetzt abgemeldet.";
-});
+}, abgemeldet);
 beimSenden("loeschForm", "loeschMeldung", async () => {
   if (!confirm("Konto und Seite wirklich endgültig löschen?")) return;
   await api("delete", "POST", { schluessel: await schluessel(konto.email, $("pwLoeschen").value) });
   ungespeichert = false; location.href = "/";
-});
+}, abgemeldet);
 
-async function start(){
-  try {
-    konto = await api("me");
-    if (!konto.eigeneModelle) throw new Error("Lade die Seite bitte neu.");      // Seite und Server passen gerade nicht zusammen
-  }
-  catch (e){
-    $("laden").hidden = e.status === 401; $("laden").textContent = e.message;
-    $("zugang").hidden = e.status !== 401; return;
-  }
-  const p = konto.profil;
-  $("laden").hidden = $("zugang").hidden = true; $("bearbeiten").hidden = false;
-  $("ansehen").href = "/" + konto.name; $("ansehen").replaceChildren(icon("auge"), ` ${location.host}/${konto.name}`);
-  $("admin").hidden = !konto.admin; $("ausgeblendet").hidden = !konto.ausgeblendet;
-  for (const id of ["titel", "mc", "akzent", "hintergrund"]) $(id).value = p[id];
-  $("kurztext").value = p.bio; $("uhrWahl").value = p.uhr;
-  $("elytra").checked = p.elytra; $("truthaehne").checked = p.truthaehne; cape = p.cape;
-  gewaehlt.welt.value = p.welt; gewaehlt.himmel.value = p.himmel; gewaehlt.knoepfe.value = p.knoepfe;
-  // Erst die Modelle, die auf der Seite stehen, dann der Rest
-  const alle = konto.eigeneModelle.map(({ id, name }) => ({ id, name, vorgabe: name, eigen: true }));
-  if (konto.danilosModelle) for (const [id, [, vorgabe]] of Object.entries(MODELLE)) alle.push({ id, name: "", vorgabe, eigen: false });
-  const rest = new Map(alle.map(m => [m.id, { ...m, groesse: "mittel", an: false }]));
-  $("modelle").replaceChildren();
-  for (const { id, name, groesse } of p.modelle) if (rest.has(id)){ modellZeile({ ...rest.get(id), name, groesse, an: true }); rest.delete(id); }
-  for (const m of rest.values()) modellZeile(m);
-  modellPlatz(); maleWelt(); maleAkzent();
-  $("linkListe").replaceChildren(); p.links.forEach(l => linkZeile(l));
-  ladeMinecraft(false); zeichneModelle();
-}
-start();
+for (const z of zeilen()) belebeModell(z);
+modellPlatz(); maleWelt(); ladeMinecraft(false); zeichneModelle();

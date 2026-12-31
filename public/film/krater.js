@@ -1,7 +1,8 @@
 // Aufprall, Krater und Schacht: alles im Umkreis von 9 Blöcken um die Stelle, an der der Skin startet und später aufschlägt.
 // Vorher liegt hier ganz normaler Boden. Mit s.knall (Sekunden seit dem Aufprall) bricht er auf. Den Flug der Blöcke rechnet der Vertex-Shader.
 import { raum, sammle, streu, BLOCK_VERTEX, BLOCK_STOFF, KACHEL } from "/film/bloecke.js";
-import { szene, KNALL } from "/film/drehbuch.js";
+import { szene } from "/film/drehbuch.js";
+import { KNALL } from "/film/ablauf.js";
 import * as land from "/film/land.js";
 
 const KRATER = land.KRATER, G = 24, SEE = -61, W = KRATER + 2, { hypot, floor, round, sin, cos, abs, min, max, ceil, PI, atan2 } = Math;

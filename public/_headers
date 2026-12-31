@@ -3,15 +3,17 @@
   X-Content-Type-Options: nosniff
   Strict-Transport-Security: max-age=31536000
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' data: blob:; media-src 'self' blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 
 # Die Besucherzählung von Cloudflare (oben bei script-src) darf nicht dorthin, wo Passwörter eingegeben werden.
 # Bei zwei Regeln für eine Seite gelten beide, die strengere gewinnt
 /account
   Content-Security-Policy: script-src 'self'
+/login
+  Content-Security-Policy: script-src 'self'
 /admin
   Content-Security-Policy: script-src 'self'
 
-# Ohne Dateityp werden die Modelle nicht komprimiert
-/modelle/*
-  Content-Type: application/json
+# Diese Dateien heißen nach jeder Änderung anders und dürfen deshalb im Browser bleiben
+/js/*
+  Cache-Control: public, max-age=31536000, immutable

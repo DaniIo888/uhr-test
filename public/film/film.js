@@ -3,7 +3,6 @@
 // drehbuch.js sagt, was passiert. land.js, krater.js, inseln.js, skin.js und funken.js bauen, was man sieht. motor.js, licht.js, himmel.js und nach.js malen es.
 import { ladeBild, ladeCape, maleFluegel } from "/figur.js";
 import { himmelArt } from "/welt.js";
-import { ton } from "/sounds.js";
 import { baueMotor, perspektive, schaue, mal, norm } from "/film/motor.js";
 import { baueNach } from "/film/nach.js";
 import { baueRegler, ersteStufe } from "/film/regler.js";
@@ -14,13 +13,13 @@ import { baueKrater } from "/film/krater.js";
 import { baueInseln } from "/film/inseln.js";
 import { baueSkin } from "/film/skin.js";
 import { baueFunken } from "/film/funken.js";
-import { szene, KNALL, ENDE, hoeheFuer, misch, klemme, weich, zwischen } from "/film/drehbuch.js";
-
-const ruhig = matchMedia("(prefers-reduced-motion:reduce)"), handy = matchMedia("(max-width:760px)");
+import { szene } from "/film/drehbuch.js";
+import { baueAblauf, ruhig, handy, KNALL, misch, klemme } from "/film/ablauf.js";
 
 // Zeigt den Film. Nimmt der Browser ihm die Grafik weg (das machen Handys, wenn der Speicher knapp wird), wird er neu gebaut. Beim dritten Mal bleibt das ruhige Bild, auch wenn das Gerät viel zu langsam ist
 // Antwortet wie baueFigur() mit skin, cape und winken, dazu aendere({ welt, himmel })
-export async function starteFilm(film, d){
+// ersatz(): Was passiert, wenn es doch nicht geht. Ohne ersatz verschwindet der Film ganz
+export async function starteFilm(film, d, ersatz){
   const skin = { ...d }, welt = {}; let f = null, cape = null, kaputt = 0;
   async function baue(){ const neu = await baueFilm(film, skin, { weg: nochmal, aus }); if (neu.motor.verloren) return neu.weg(); f = neu; if (cape) f.cape(...cape); f.aendere(welt); }
   async function nochmal(){
@@ -30,7 +29,7 @@ export async function starteFilm(film, d){
   }
   // Ohne Film ist die Seite viel kürzer. Wer schon weiter unten ist, soll dort bleiben
   function aus(){
-    f?.weg(); f = null; const seite = document.documentElement, hoch = seite.scrollHeight, y = scrollY; film.classList.add("ohne"); seite.classList.remove("im-film");
+    f?.weg(); f = null; if (ersatz) return ersatz(); const seite = document.documentElement, hoch = seite.scrollHeight, y = scrollY; film.classList.add("ohne"); seite.classList.remove("im-film");
     if (y > 0) scrollTo({ top: Math.max(0, y - hoch + seite.scrollHeight), behavior: "instant" });
   }
   await baue();
@@ -42,8 +41,7 @@ export async function starteFilm(film, d){
 
 // melde.weg(): Die Grafik ist weg. melde.aus(): Das Gerät ist zu langsam
 async function baueFilm(film, d, melde){
-  const buehne = film.querySelector(".buehne"), leinwand = buehne.querySelector("canvas"), hoehe = buehne.querySelector(".hoehe b"), balken = buehne.querySelector(".hoehe i");
-  const szenen = [...buehne.querySelectorAll("[data-von]")].map(e => ({ e, von: +e.dataset.von, bis: +e.dataset.bis, war: -1 })), wurzel = document.documentElement;
+  const buehne = film.querySelector(".buehne"), leinwand = buehne.querySelector("canvas"), ablauf = baueAblauf(film, [leinwand]);
   // data-stufe legt die Qualität fest, zum Beispiel für Prüfbilder. Sonst wird sie geraten und danach nach der gemessenen Zeit geregelt
   const fest = film.dataset.stufe, motor = baueMotor(leinwand, +(fest || 0)); if (!fest) motor.setzeStufe(ersteStufe(motor.name, handy.matches || navigator.maxTouchPoints > 1 && innerWidth < 1100));
   const linse = baueNach(motor), regler = fest || ruhig.matches ? null : baueRegler({ stufe: motor.stufeNr, hoechste: handy.matches ? 1 : 2 }), ende = new AbortController(); motor.setzeNach(linse.nach);
@@ -76,42 +74,27 @@ async function baueFilm(film, d, melde){
   }
 
   // ---------- Scrollen ----------
-  let ist = null, vorher = null, uhr = 0, laeuft = 0, zuletzt = 0, weite = innerWidth, verdeckt = false, frisch = 0, schlaf = 0, tempo = 0, krach = null, maus = [0, 0], wohin = [0, 0];
-  const ziel = () => ruhig.matches ? 0 : klemme(-film.getBoundingClientRect().top / Math.max(1, film.offsetHeight - buehne.offsetHeight));
+  let uhr = 0, laeuft = 0, verdeckt = false, frisch = 0, schlaf = 0, tempo = 0, krach = null, maus = [0, 0], wohin = [0, 0];
   function messe(){
     breite = buehne.clientWidth || 1; hoch = buehne.clientHeight || 1; motor.messe(breite, hoch, Math.min(devicePixelRatio || 1, 2)); faellig = true;
-    if (laeuft && ist !== null && ist < .986) male(ist, ruhig.matches ? 0 : uhr / 1000, { knall: krach === null ? -1 : uhr / 1000 - krach, maus });      // die neue Größe leert das Bild
-  }
-  const KLAENGE = [[.102, "rakete", .5], [.455, "rakete", .8], [.68, "metall", .5], [KNALL, "explosion", 1], [KNALL + .012, "bruch-block", .8]];
-  function schrift(p){
-    for (const s of szenen){ const an = zwischen(p, s.von, s.bis, .018); if (an !== s.war){ s.war = an; s.e.style.opacity = an; s.e.style.translate = `0 ${(1 - an) * (p < (s.von + s.bis) / 2 ? 26 : -26)}px`; } }
-    leinwand.style.opacity = 1 - weich(ENDE, .985, p);
-    hoehe.textContent = "Höhe " + Math.round(hoeheFuer(p)).toLocaleString("de-DE"); balken.style.width = p * 100 + "%";
-    buehne.classList.toggle("los", p > .025); buehne.classList.toggle("vorbei", p > .95); buehne.classList.toggle("leise", p > .455 && p < .56 || p > .79 && p < .9);
-    wurzel.classList.toggle("im-film", !ruhig.matches && p < .95);
+    const ist = ablauf.p; if (laeuft && ist !== null && ist < .986) male(ist, ruhig.matches ? 0 : uhr / 1000, { knall: krach === null ? -1 : uhr / 1000 - krach, maus });      // die neue Größe leert das Bild
   }
   function bild(jetzt){
     laeuft = requestAnimationFrame(bild);
-    if (regler && (ist === null || ist < .986)){       // schafft das Gerät es nicht, wird das Bild kleiner oder einfacher gemalt
+    if (regler && (ablauf.p === null || ablauf.p < .986)){       // schafft das Gerät es nicht, wird das Bild kleiner oder einfacher gemalt
       const r = regler.takt(jetzt, verdeckt || frisch > 0); if (r.aus) return melde.aus(); if (!r.malen) return;
       frisch--; motor.setzeTeil(r.s); if (r.stufe !== motor.stufeNr){ motor.setzeStufe(r.stufe); motor.messe(breite, hoch, Math.min(devicePixelRatio || 1, 2)); }
     }
-    const dt = Math.min(.1, (jetzt - uhr) / 1000); uhr = jetzt;
-    if (innerWidth !== weite){                         // Handy gedreht: an derselben Stelle im Film bleiben
-      weite = innerWidth;
-      if (zuletzt > 0 && zuletzt < 1) scrollTo({ top: film.offsetTop + zuletzt * (film.offsetHeight - buehne.offsetHeight), behavior: "instant" });
-    }
-    const z = zuletzt = ziel(); ist = ist === null ? z : Math.abs(z - ist) < .0002 ? z : misch(ist, z, 1 - Math.exp(-dt * 5.5));
-    if (vorher !== null && ist > vorher && ist - vorher < .05) for (const [wann, name, laut] of KLAENGE) if (vorher < wann && ist >= wann) ton(name, { laut });
-    tempo = vorher === null ? 0 : misch(tempo, (ist - vorher) / Math.max(dt, .004) / 60, .5); schrift(ist); vorher = ist;
+    const dt = Math.min(.1, (jetzt - uhr) / 1000), { p: ist, schritt } = ablauf.takt(dt); uhr = jetzt;
+    tempo = misch(tempo, schritt / Math.max(dt, .004) / 60, .5);
     if (ist < KNALL) krach = null; else if (krach === null) krach = ist > KNALL + .03 ? -99 : jetzt / 1000;      // die Explosion läuft von selbst ab, sobald er aufschlägt
     maus = maus.map((w, i) => misch(w, wohin[i], 1 - Math.exp(-dt * 4.5)));
     if (ist < .986 && (faellig || !ruhig.matches)){ male(ist, ruhig.matches ? 0 : jetzt / 1000, { tempo, knall: krach === null ? -1 : jetzt / 1000 - krach, maus }); faellig = false; }
   }
   const sieh = () => {
     const an = sichtbar && !document.hidden;
-    if (!sichtbar){ ist = vorher = null; schrift(ziel()); }
-    clearTimeout(schlaf); if (an && !laeuft){ frisch = 3; uhr = performance.now(); weite = innerWidth; laeuft = requestAnimationFrame(bild); }
+    if (!sichtbar) ablauf.neu();
+    clearTimeout(schlaf); if (an && !laeuft){ frisch = 3; uhr = performance.now(); laeuft = requestAnimationFrame(bild); }
     if (!an){ cancelAnimationFrame(laeuft); laeuft = 0; if (handy.matches) schlaf = setTimeout(() => motor.raeume(), 8000); }      // auf dem Handy den Speicher hergeben, bild() legt ihn wieder an
   };
   let sichtbar = false;

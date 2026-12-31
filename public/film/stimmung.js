@@ -1,6 +1,7 @@
 // Welche Stimmung hat der Himmel gerade? Aus Tageszeit, Welt und Stelle im Film werden die Werte für alle Shader.
 import { STIMMUNGEN, mischen, texturenBauen } from "/film/himmel.js";
-import { misch, mischF, weich, klemme } from "/film/drehbuch.js";
+import { mischF } from "/film/drehbuch.js";
+import { misch, weich, klemme } from "/film/ablauf.js";
 
 export const himmelBilder = motor => { const { rausch, karte } = texturenBauen(motor.gl); return { uRausch: { t: rausch, art: motor.gl.TEXTURE_3D }, uWolkenKarte: { t: karte, art: motor.gl.TEXTURE_2D } }; };
 // Kamera und Farben wie im Kino. blende: so hell belichtet sie. ton: Farbe der Lichter. schatten: Farbe im Dunkeln. satt: wie bunt.

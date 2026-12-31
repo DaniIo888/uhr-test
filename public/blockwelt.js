@@ -1,7 +1,8 @@
 // Himmel, Blockwelt und Punkteleiste. Gleich für die Startseite, die Nutzerseiten und die Konto-Seite.
 // Die Seite braucht dafür <body class="block"> mit #himmel, #welt (mit <canvas>) und #xp, siehe index.html.
-import { starteWelt, himmelArt } from "/welt.js";
+import { starteWelt, himmelArt, rahmen } from "/welt.js";
 import { ton } from "/sounds.js";
+import { schriftAuf } from "/farben.js";
 
 const $ = id => document.getElementById(id);
 // Neues Element mit Klasse und Inhalt
@@ -15,11 +16,6 @@ export function sobaldNah(element, tun, rand = 500){
 // Handy-Tastaturen hängen gern ein Leerzeichen an, in Namen gibt es aber keine
 export const ohneLeerzeichen = feld => feld.addEventListener("input", () => { if (/\s/.test(feld.value)) feld.value = feld.value.replace(/\s/g, ""); });
 const wert = w => typeof w === "function" ? w() : w;
-
-// Welche Schrift auf einer Farbe besser zu lesen ist. helligkeit: 0 (schwarz) bis 1 (weiß), farbe: zum Beispiel "#10141c"
-export const rgb = farbe => [1, 3, 5].map(i => parseInt(farbe.slice(i, i + 2), 16));
-export const helligkeit = c => c.map(w => (w /= 255) <= .04045 ? w / 12.92 : ((w + .055) / 1.055) ** 2.4).reduce((s, w, i) => s + w * [.2126, .7152, .0722][i], 0);
-export const schriftAuf = farbe => helligkeit(rgb(farbe)) > .179 ? "#000" : "#fff";
 
 // boden: Element, an dessen Unterkante die Erde anfängt. hoehlen: Kästen, um die herum frei gegraben ist.
 // Beides darf auch eine Funktion sein, wenn es am Handy ein anderes Element ist.
@@ -45,7 +41,7 @@ export function baueBlockwelt({ boden, hoehlen, welt = "wiese", himmel = "auto",
     const wurzel = document.documentElement, art = himmelArt(lage.welt, lage.himmel);
     wurzel.dataset.himmel = art; wurzel.style.setProperty("--himmelfarbe", lage.farbe); wurzel.style.setProperty("--auf-himmelfarbe", schriftAuf(lage.farbe));
     wurzel.toggleAttribute("data-hell", art === "tag" || (art === "farbe" && schriftAuf(lage.farbe) === "#000"));
-    $("himmel").style.height = wert(boden).getBoundingClientRect().bottom + scrollY + "px";
+    $("himmel").style.height = rahmen(wert(boden)).bottom + scrollY + "px";
   }
   maleHimmel(); new ResizeObserver(maleHimmel).observe(document.querySelector("main"));
   const bild = starteWelt({

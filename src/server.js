@@ -1,8 +1,12 @@
 // Server der Seite: Konten, Profile und die Seiten unter test.danilo888.de/<name>.
-// Die Startseite selbst (public/index.html) kommt ohne diesen Server aus.
+// Die Seiten kommen fertig ausgefüllt beim Besucher an. Die Startseite selbst (public/index.html) kommt ohne diesen Server aus.
 import { pruefeProfil, leseProfil, erlaubteModelle, text, NEUES_PROFIL, NAME_REGEL, VERBOTENE_NAMEN, DANILO } from "./profil.js";
+import { schlimm } from "./woerter.js";
 import { pruefeModell, MODELL_GROESSE } from "./modelle.js";
 import { spieler, capes, bild } from "./minecraft.js";
+import { kontoSeite } from "./konto-seite.js";
+import { nutzerSeite, keineSeite } from "./nutzer-seite.js";
+import { fuelle } from "./html.js";
 import { Fehler } from "./fehler.js";
 import { ADMIN } from "./admin.js";
 
@@ -51,7 +55,7 @@ function email(wert){
   if (e.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Fehler(400, "Das ist keine gültige E-Mail.");
   return e;
 }
-// Der Browser schickt nie das Passwort, sondern einen daraus langsam berechneten Schlüssel (PBKDF2, siehe konto.js).
+// Der Browser schickt nie das Passwort, sondern einen daraus langsam berechneten Schlüssel (PBKDF2, siehe zugang.js).
 // Gespeichert wird davon nur ein gesalzener Prüfwert.
 function schluessel(wert){
   if (typeof wert !== "string" || !/^[0-9a-f]{64}$/.test(wert)) throw new Fehler(400, "Falsches Format.");
@@ -99,6 +103,7 @@ const API = {
     const name = (typeof d.name === "string" ? d.name : "").trim().toLowerCase();
     if (!NAME_REGEL.test(name)) throw new Fehler(400, "Der Name braucht 3 bis 20 Zeichen: a-z, 0-9, _ oder -.");
     if (VERBOTENE_NAMEN.has(name)) throw new Fehler(409, "Dieser Name ist nicht verfügbar.");
+    if (schlimm(name)) throw new Fehler(400, "Dieser Name ist hier nicht erlaubt. Nimm bitte einen anderen.");
     const reserviert = await env.DB.prepare("SELECT code_hash FROM reserviert WHERE name = ?").bind(name).first();
     // Danilos Name ist immer geschützt, auch wenn die Reservierung einmal fehlen sollte
     if ((reserviert || name === DANILO) &&
@@ -127,10 +132,7 @@ const API = {
     return json({}, 200, { "set-cookie": cookie("", 0) });
   },
   async "GET me"(env, request){
-    const konto = await ich(env, request), modelle = await eigeneModelle(env, konto);
-    return json({ name: konto.name, email: konto.email, profil: leseProfil(konto.profil, erlaubt(konto, modelle)),
-      eigeneModelle: modelle, danilosModelle: konto.name === DANILO, ...(konto.name === DANILO && { admin: true }),
-      ...(await env.DB.prepare("SELECT 1 FROM ausgeblendet WHERE konto_id = ?").bind(konto.id).first() && { ausgeblendet: true }) });
+    return json({ name: (await ich(env, request)).name });
   },
   async "PUT me"(env, request){
     const konto = await ich(env, request);
@@ -203,7 +205,7 @@ const vergiss = (request, modelle) => Promise.all(modelle.map(m => caches.defaul
 
 // Ist dieser Name noch zu haben? Für das Namensfeld auf der Startseite
 async function frei(env, name){
-  if (!NAME_REGEL.test(name) || VERBOTENE_NAMEN.has(name) || name === DANILO) return false;
+  if (!NAME_REGEL.test(name) || VERBOTENE_NAMEN.has(name) || schlimm(name) || name === DANILO) return false;
   return !(await env.DB.prepare("SELECT 1 FROM konten WHERE name = ?1 UNION ALL SELECT 1 FROM reserviert WHERE name = ?1").bind(name).first());
 }
 // Ausgeblendete Seiten sind für Besucher so, als gäbe es sie nicht
@@ -223,12 +225,7 @@ async function api(request, env, ctx, url){
   if (fertig) return fertig(env, request);
   if (methode === "DELETE" && weg.startsWith("models/")) return loescheModell(env, request, weg.slice(7));
   if (methode !== "GET") throw new Fehler(404, "Gibt es nicht.");
-  const [, art, rest] = weg.match(/^(profile|available|player|capes|image|model)\/(.+)$/) || [];
-  if (art === "profile"){
-    const name = rest.toLowerCase(), konto = NAME_REGEL.test(name) && await suche(env, name);
-    if (!konto) throw new Fehler(404, "Diese Seite gibt es nicht.");
-    return json({ name: konto.name, profil: leseProfil(konto.profil, erlaubteModelle(konto.name, konto.modelle?.split(",") ?? [])) });
-  }
+  const [, art, rest] = weg.match(/^(available|player|capes|image|model)\/(.+)$/) || [];
   if (art === "available"){
     await bremse(env.BREMSE_ABFRAGE, request, art);
     return json({ frei: await frei(env, rest.toLowerCase()) });
@@ -248,30 +245,41 @@ async function api(request, env, ctx, url){
 }
 
 // ---------- Seiten ----------
+const datei = (env, url, pfad) => env.ASSETS.fetch(url.origin + pfad);
+async function geheim(env, url){                          // Dateien, die nur Angemeldete bekommen, dürfen in keinem Zwischenspeicher liegen
+  const d = await datei(env, url, url.pathname), kopf = new Headers(d.headers);
+  kopf.set("cache-control", "no-store"); kopf.delete("etag");
+  return new Response(d.body, { status: d.status, headers: kopf });
+}
+async function konto(env, request, url){
+  try {
+    const wer = await ich(env, request), eigene = await eigeneModelle(env, wer);
+    const weg = !!await env.DB.prepare("SELECT 1 FROM ausgeblendet WHERE konto_id = ?").bind(wer.id).first();
+    return kontoSeite(await datei(env, url, "/account"), url, wer, leseProfil(wer.profil, erlaubt(wer, eigene)), eigene, weg);
+  } catch (e){
+    const da = e instanceof Fehler;                       // nicht angemeldet, sonst antwortet die Datenbank nicht
+    if (!da) console.error(e);
+    return fuelle(await datei(env, url, "/login"), da ? {} : { "#zugangMeldung": { text: "Das geht gerade nicht. Versuch es in einer Minute noch einmal.", class: "antwort schlecht" } }, da ? 200 : 503);
+  }
+}
 async function seite(request, env, url){
   if (!["GET", "HEAD"].includes(request.method)) return new Response("Nicht erlaubt", { status: 405 });
   const pfad = url.pathname;
   if (pfad.length > 1 && pfad.endsWith("/")) return Response.redirect(url.origin + "/" + pfad.replace(/^\/+|\/+$/g, ""), 301);
-  // Die Dateien der Admin-Seite. Wer nicht Danilo ist, landet unten bei „Diese Seite gibt es nicht“
-  if (["/admin", "/admin.js", "/admin.css"].includes(pfad) && await admin(env, request).catch(() => null)){
-    const datei = await env.ASSETS.fetch(url.origin + pfad), kopf = new Headers(datei.headers);
-    kopf.set("cache-control", "no-store"); kopf.delete("etag");
-    return new Response(datei.body, { status: datei.status, headers: kopf });
+  if (pfad === "/account") return konto(env, request, url);
+  if (pfad === "/login") return Response.redirect(url.origin + "/account", 301);
+  // Wer nicht angemeldet oder nicht Danilo ist, landet unten bei „Diese Seite gibt es nicht“
+  if (pfad === "/konto.js" && await ich(env, request).catch(() => null)) return geheim(env, url);
+  if (["/admin", "/admin.js", "/admin.css"].includes(pfad) && await admin(env, request).catch(() => null)) return geheim(env, url);
+  const name = pfad.slice(1).toLowerCase(), html = await datei(env, url, "/profile");
+  try {
+    const wer = NAME_REGEL.test(name) && await suche(env, name);
+    if (wer) return nutzerSeite(html, leseProfil(wer.profil, erlaubteModelle(wer.name, wer.modelle?.split(",") ?? [])));
+    return keineSeite(html, url, name, await frei(env, name) ? "frei" : "unbekannt");
+  } catch (e){
+    console.error(e);
+    return keineSeite(html, url, name, "gestoert");         // die Seite selbst geht auch ohne Datenbank
   }
-  const name = pfad.slice(1).toLowerCase();
-  let konto = null, gestoert = false;
-  try { konto = NAME_REGEL.test(name) && await suche(env, name); }
-  catch (e){ console.error(e); gestoert = true; }          // die Seite selbst geht auch ohne Datenbank
-  const html = await env.ASSETS.fetch(new Request(url.origin + "/profile", { headers: request.headers }));
-  if (html.status === 304) return html;
-  const profil = konto && JSON.parse(konto.profil), bio = profil?.bio;
-  const titel = profil ? profil.titel : gestoert ? "Seite lädt gerade nicht" : "Seite nicht gefunden";
-  const kopf = new Headers(html.headers);
-  kopf.set("cache-control", "no-cache"); kopf.delete("etag");
-  return new HTMLRewriter().on("title", { element: e => { e.setInnerContent(titel); } })
-    .on("meta[property='og:title']", { element: e => { e.setAttribute("content", titel); } })          // Vorschau, wenn jemand den Link verschickt
-    .on("meta[name='description'],meta[property='og:description']", { element: e => { if (bio) e.setAttribute("content", bio); } })
-    .transform(new Response(html.body, { status: konto ? 200 : gestoert ? 503 : 404, headers: kopf }));
 }
 
 export default {

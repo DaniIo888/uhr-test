@@ -1,7 +1,7 @@
 // Die Figur im Film: der Skin mit abstehender zweiter Schicht, Cape, Elytra und was er in der Hand hält.
 // Gerechnet wird in Skin-Pixeln: y nach oben, z+ nach vorne (Gesicht), x- ist seine rechte Seite, Füße bei 0, Scheitel bei 32.
 import { mal, stelle } from "/film/motor.js";
-import { klemme, misch, weich } from "/film/drehbuch.js";
+import { klemme, misch, weich } from "/film/ablauf.js";
 import { hammer, HAMMER_GRIFF } from "/formen.js";
 
 const P = .9375 / 16;                                  // so groß ist ein Skin-Pixel in Blöcken

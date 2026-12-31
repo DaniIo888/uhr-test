@@ -15,3 +15,10 @@
 
 - Adressen sind englisch, zum Beispiel `/account`, `/privacy`, `/api/me` und Sprungmarken wie `/#news`. Die Texte auf der Seite bleiben deutsch.
 - Neue Seiten in `VERBOTENE_NAMEN` in `src/profil.js` eintragen, sonst kann jemand den Namen als Nutzerseite belegen. Wird eine Adresse umbenannt, kommt die alte in `public/_redirects`.
+
+# Aufbau
+
+- `public/` ist der Quelltext der Seiten. `bauen.mjs` macht daraus `dist/`, nur das bekommen die Besucher: Code klein und ohne Kommentare, Icons aus `data-icon="<name>"` und die Neuigkeiten schon eingesetzt. `wrangler` ruft es selbst auf. `dist/` nie von Hand ändern.
+- Der Browser bekommt nur, was er braucht. Nutzerseiten und Konto-Seite füllt der Server aus (`src/nutzer-seite.js`, `src/konto-seite.js`). Texte von Nutzern dort nur über `esc()` oder `fuelle()` einsetzen.
+- Danilos Modelle liegen in `modelle/`, nicht in `public/`. Neue brauchen einen Eintrag in `DANILOS_MODELLE` in `src/profil.js`.
+- Der Film oben auf der Startseite ist ein fertiges Video (`public/film/*.mp4`). Wird er in `public/film/` geändert, muss auch das Video neu gerechnet werden.

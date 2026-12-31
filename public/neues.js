@@ -1,6 +1,10 @@
 // Neuigkeiten auf der Startseite. Bei jeder neuen Funktion oben einen Eintrag ergänzen (siehe CLAUDE.md).
 // icon: ein Name aus icons.js, ort: wohin ein Klick führt (darf fehlen)
 export const NEUES = [
+  { datum: "2027-01-01", icon: "video", titel: "Der Film läuft jetzt flüssig", text: "Er ist jetzt ein fertiges Video in bester Qualität und läuft auch auf dem Handy. Gib deinen Namen ein, dann fliegst du selbst.", ort: "#top" },
+  { datum: "2027-01-01", icon: "bombe", titel: "Jetzt wackelt wirklich alles", text: "Bei einer Explosion wackeln auch das Holz, die Uhr, die Links und die Leiste mit.", ort: "#walker" },
+  { datum: "2027-01-01", icon: "blitz", titel: "Deine Seite ist sofort da", text: "Sie kommt fertig vom Server, mit Namen, Links und Farben. Vorher musste der Browser sie erst zusammenbauen.", ort: "/_danilo" },
+  { datum: "2027-01-01", icon: "kein", titel: "Keine schlimmen Namen", text: "Beleidigungen und Nazi-Namen gehen nicht mehr, weder als Adresse noch als Anzeigename." },
   { datum: "2026-12-31", icon: "blitz", titel: "Ein Hammer wie von Thor", text: "Das Mace ist jetzt ein schwerer Hammer mit leuchtenden Runen. Damit ruft dein Skin Blitze vom Himmel. Auch das Schwert ist neu gezeichnet.", ort: "#walker" },
   { datum: "2026-12-31", icon: "schlafen", titel: "Dein Skin schläft im Bett", text: "Er stellt ein Bett auf, legt sich hinein und schläft 5 Minuten, oder bis du ihn anklickst. Er hat jetzt auch Knie und Ellenbogen, und fast alle Bewegungen sind neu.", ort: "#walker" },
   { datum: "2026-12-31", icon: "fluegel", titel: "Der Film sieht jetzt aus wie mit Shadern", text: "Echte Schatten, Sonnenstrahlen, Wolken zum Durchfliegen und ein Krater, der wirklich aufbricht. Dein Cape hängt am Rücken und wird beim Abheben zur Elytra.", ort: "#top" },

@@ -2,7 +2,9 @@
   "name": "danilos-toller-link-tree",
   "compatibility_date": "2026-12-01",
   "main": "src/server.js",
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/profile", "/api/*", "/admin*"] },
+  // bauen.mjs macht aus public/ den Ordner dist/
+  "build": { "command": "node bauen.mjs", "watch_dir": ["public", "modelle"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/profile", "/account", "/login", "/konto.js", "/api/*", "/admin*"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "uhr-test", "database_id": "fe26cc01-efc3-4086-86c5-1dcf21aa5ea3" }
   ],

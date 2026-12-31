@@ -3,7 +3,7 @@ export const NAME_REGEL = /^[a-z0-9_-]{3,20}$/;
 export const VERBOTENE_NAMEN = new Set(["api", "konto", "datenschutz", "impressum", "index", "admin", "login", "uhren",
   "modelle", "skin", "links", "profil", "seite", "static", "assets", "www", "test", "hilfe", "support", "danilo", "danilo888",
   "account", "privacy", "profile", "me", "register", "logout", "settings", "home", "about", "news", "help", "imprint", "terms",
-  "models", "model", "bloecke", "schrift", "skinview3d", "sounds", "figuren"]);
+  "models", "model", "bloecke", "schrift", "skinview3d", "sounds", "figuren", "film"]);
 const UHREN = ["spieluhr", "klapptafel", "wanduhr", "lampen", "schild", "erfahrung", "schnellleiste"];
 // Diese Uhren gibt es nicht mehr. Wer eine davon hatte, bekommt die Uhr aus dem Spiel
 const ALTE_UHREN = ["wecker", "standuhr", "kaminuhr", "navy", "gold", "blush", "ocean", "roman", "nixie", "vfd", "led", "wort"];

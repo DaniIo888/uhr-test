@@ -1,6 +1,7 @@
 // Neuigkeiten auf der Startseite. Bei jeder neuen Funktion oben einen Eintrag ergänzen (siehe CLAUDE.md).
 // icon: ein Name aus icons.js, ort: wohin ein Klick führt (darf fehlen)
 export const NEUES = [
+  { datum: "2026-12-31", icon: "fluegel", titel: "Der Film sieht jetzt aus wie mit Shadern", text: "Echte Schatten, Sonnenstrahlen, Wolken zum Durchfliegen und ein Krater, der wirklich aufbricht. Dein Cape hängt am Rücken und wird beim Abheben zur Elytra.", ort: "#top" },
   { datum: "2026-12-31", icon: "fluegel", titel: "Ein Film zum Scrollen", text: "Scroll ganz oben los: Dein Skin fliegt bis zu den Sternen, zeigt dir alle fünf Welten und stürzt mit dem Mace zurück. Gib vorher deinen Namen ein, dann fliegst du selbst.", ort: "#top" },
   { datum: "2026-12-31", icon: "schwert", titel: "Leiste mit Schwert", text: "Unten gibt es jetzt eine Leiste: vorne das Schwert, hinten der Orbital-Schlag, und der runde Pfeil macht alles wieder heil. Am Computer gehen auch die Tasten 1, 9 und 8.", ort: "#walker" },
   { datum: "2026-12-31", icon: "tonAn", titel: "Jetzt mit Ton", text: "Schritte, Graben, Explosionen, Füttern und noch viel mehr. Links neben der Leiste schaltest du den Ton aus.", ort: "#walker" },

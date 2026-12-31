@@ -65,7 +65,13 @@ async function capes(p, laeufer, spieler){
 }
 
 // ---------- Aufbau ----------
+// Der Hinweis zum Graben klappt 10 Sekunden, nachdem man ihn zum ersten Mal sieht, wieder zu
+function tippWeg(){
+  const tipp = document.querySelector(".tipp");
+  sobaldNah(tipp, () => setTimeout(() => tipp.classList.add("zu"), 10000), 0);
+}
 function zeige(p){
+  tippWeg();
   farben(p);
   document.body.classList.toggle("ohne-uhr", !p.uhr);
   document.body.classList.remove("laedt");

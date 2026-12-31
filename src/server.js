@@ -3,13 +3,14 @@
 import { pruefeProfil, leseProfil, erlaubteModelle, text, NEUES_PROFIL, NAME_REGEL, VERBOTENE_NAMEN, DANILOS_SEITEN } from "./profil.js";
 import { pruefeModell, MODELL_GROESSE } from "./modelle.js";
 import { spieler, capes, bild } from "./minecraft.js";
+import { Fehler } from "./fehler.js";
+import { ADMIN } from "./admin.js";
 
 const DANILO = "danilo888";                  // Danilos Seite gibt es auch ohne Konto, siehe seite.js
 const SITZUNG_TAGE = 30;
 const COOKIE = "__Host-sitzung";
 const MODELLE_JE_KONTO = 6, MODELLE_ALLE = 300e6;      // Bytes für alle Modelle zusammen, die Datenbank fasst 500 MB
 
-class Fehler extends Error { constructor(status, text){ super(text); this.status = status; } }
 const json = (daten, status = 200, kopf = {}) =>
   Response.json(daten, { status, headers: { "cache-control": "no-store", ...kopf } });
 
@@ -80,6 +81,12 @@ async function ich(env, request){
   if (!konto) throw new Fehler(401, "Bitte melde dich an.");
   return konto;
 }
+// Nur Danilos Konto. Alle anderen bekommen dieselbe Antwort wie bei einer Adresse, die es nicht gibt
+async function admin(env, request){
+  const konto = await ich(env, request).catch(e => { if (e instanceof Fehler) return null; throw e; });
+  if (konto?.name !== DANILO) throw new Fehler(404, "Gibt es nicht.");
+  return konto;
+}
 const eigeneModelle = async (env, konto) =>
   (await env.DB.prepare("SELECT id, name FROM modelle WHERE konto_id = ? ORDER BY erstellt, id").bind(konto.id).all()).results;
 const erlaubt = (konto, modelle) => erlaubteModelle(konto.name, modelle.map(m => m.id));
@@ -123,7 +130,8 @@ const API = {
   async "GET me"(env, request){
     const konto = await ich(env, request), modelle = await eigeneModelle(env, konto);
     return json({ name: konto.name, email: konto.email, profil: leseProfil(konto.profil, erlaubt(konto, modelle)),
-      eigeneModelle: modelle, danilosModelle: DANILOS_SEITEN.includes(konto.name) });
+      eigeneModelle: modelle, danilosModelle: DANILOS_SEITEN.includes(konto.name),
+      ...(await env.DB.prepare("SELECT 1 FROM ausgeblendet WHERE konto_id = ?").bind(konto.id).first() && { ausgeblendet: true }) });
   },
   async "PUT me"(env, request){
     const konto = await ich(env, request);
@@ -199,13 +207,19 @@ async function frei(env, name){
   if (!NAME_REGEL.test(name) || VERBOTENE_NAMEN.has(name) || DANILOS_SEITEN.includes(name)) return false;
   return !(await env.DB.prepare("SELECT 1 FROM konten WHERE name = ?1 UNION ALL SELECT 1 FROM reserviert WHERE name = ?1").bind(name).first());
 }
+// Ausgeblendete Seiten sind für Besucher so, als gäbe es sie nicht
 const suche = (env, name) => env.DB.prepare(
-  "SELECT name, profil, (SELECT group_concat(id) FROM modelle WHERE konto_id = konten.id) AS modelle FROM konten WHERE name = ?").bind(name).first();
+  "SELECT name, profil, (SELECT group_concat(id) FROM modelle WHERE konto_id = konten.id) AS modelle FROM konten WHERE name = ? AND id NOT IN (SELECT konto_id FROM ausgeblendet)").bind(name).first();
 
 async function api(request, env, ctx, url){
   const weg = url.pathname.slice(5), methode = request.method;
   // Nur die eigene Seite darf etwas ändern (Schutz vor fremden Webseiten)
   if (methode !== "GET" && request.headers.get("origin") !== url.origin) throw new Fehler(403, "Nicht erlaubt.");
+  if (weg.startsWith("admin/")){
+    const konto = await admin(env, request), tun = ADMIN[methode + " " + weg.slice(6)];
+    if (!tun) throw new Fehler(404, "Gibt es nicht.");
+    return json(await tun(env, methode === "GET" ? {} : await koerper(request), konto, modelle => vergiss(request, modelle)));
+  }
   const fertig = API[methode + " " + weg];
   if (fertig) return fertig(env, request);
   if (methode === "DELETE" && weg.startsWith("models/")) return loescheModell(env, request, weg.slice(7));
@@ -239,6 +253,12 @@ async function seite(request, env, url){
   if (!["GET", "HEAD"].includes(request.method)) return new Response("Nicht erlaubt", { status: 405 });
   const pfad = url.pathname;
   if (pfad.length > 1 && pfad.endsWith("/")) return Response.redirect(url.origin + "/" + pfad.replace(/^\/+|\/+$/g, ""), 301);
+  // Die Dateien der Admin-Seite. Wer nicht Danilo ist, landet unten bei „Diese Seite gibt es nicht“
+  if (["/admin", "/admin.js", "/admin.css"].includes(pfad) && await admin(env, request).catch(() => null)){
+    const datei = await env.ASSETS.fetch(url.origin + pfad), kopf = new Headers(datei.headers);
+    kopf.set("cache-control", "no-store"); kopf.delete("etag");
+    return new Response(datei.body, { status: datei.status, headers: kopf });
+  }
   const name = pfad.slice(1).toLowerCase(), danilo = name === DANILO;
   let konto = null, gestoert = false;
   try { konto = NAME_REGEL.test(name) && await suche(env, name); }

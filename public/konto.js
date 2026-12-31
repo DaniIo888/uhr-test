@@ -334,7 +334,7 @@ beimSenden("profilForm", "meldung", async () => {
   if (ungespeichert) return OFFEN;                         // inzwischen wieder etwas geändert
   melde("modellMeldung", "", true);
   if (falsch) return "Gespeichert. Diesen Minecraft-Namen gibt es aber nicht, deshalb fehlt deine Figur.";
-  return "Gespeichert. Jeder mit deinem Link sieht es jetzt.";
+  return konto.ausgeblendet ? "Gespeichert. Deine Seite ist aber gerade ausgeblendet." : "Gespeichert. Jeder mit deinem Link sieht es jetzt.";
 });
 
 $("abmelden").replaceChildren(icon("abmelden"), " Abmelden");
@@ -365,6 +365,7 @@ async function start(){
   const p = konto.profil;
   $("laden").hidden = $("zugang").hidden = true; $("bearbeiten").hidden = false;
   $("ansehen").href = "/" + konto.name; $("ansehen").replaceChildren(icon("auge"), ` ${location.host}/${konto.name}`);
+  $("admin").hidden = konto.name !== "danilo888"; $("ausgeblendet").hidden = !konto.ausgeblendet;
   for (const id of ["titel", "mc", "akzent", "hintergrund"]) $(id).value = p[id];
   $("kurztext").value = p.bio; $("uhrWahl").value = p.uhr;
   $("elytra").checked = p.elytra; $("truthaehne").checked = p.truthaehne; cape = p.cape;

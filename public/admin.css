@@ -1,0 +1,38 @@
+/* Nur für die Admin-Seite, zusätzlich zu style.css, block.css und konto.css */
+.kopf p{margin:0}
+#zahlen{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:0}
+#zahlen div{display:flex;flex-direction:column-reverse;padding:16px 10px;text-align:center;background:#23262f;border:3px solid #0c0d12;box-shadow:inset 3px 3px 0 #ffffff21,inset -3px -3px 0 #00000059}
+#zahlen dt{font-size:.95rem;color:#bcc4d3}
+#zahlen dd{margin:0;font:2.6rem/1 Pixel,system-ui,sans-serif;color:#ffd66b}
+
+#filter{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:0 16px}
+.konto{padding:18px 0;border-top:3px solid #14161d}
+.konto .wer{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+.kopfbild{width:56px;height:56px;box-sizing:border-box;image-rendering:pixelated;background:#15171e;border:3px solid #0c0d12}
+.konto .name{overflow-wrap:anywhere;font-weight:600;font-size:1.1rem}
+.konto .aus{display:inline-block;margin-left:8px;padding:1px 8px;font-size:.85rem;font-weight:600;color:#241a05;background:#ffd66b}
+.tafel .konto .klein{margin:0;overflow-wrap:anywhere}
+.konto .mail{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:10px 0 0;overflow-wrap:anywhere}
+.block .konto .taste{min-height:44px;font-size:1.25rem}
+.verwalten{margin-top:16px;padding:16px;background:#1a1c24;border:3px solid #0c0d12}
+.verwalten ul{list-style:none;margin:0 0 20px;padding:0}
+.verwalten li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-top:2px solid #2c2f3a}
+.verwalten li.modell{grid-template-columns:84px minmax(0,1fr) auto}
+.verwalten li figure{margin:0;background:#15171e}.verwalten li figcaption{display:none}
+.verwalten li canvas{cursor:grab}
+.verwalten li b,.verwalten li small{display:block;overflow-wrap:anywhere}
+.verwalten li .taste{width:46px;padding:0}
+.verwalten .loeschen{margin-top:20px;padding-top:16px;border-top:3px solid #0c0d12}
+.block .verwalten .loeschen .taste{margin-top:10px}
+.block .verwalten .taste.rot:disabled{background:#2c2f3a}
+
+#protokoll{list-style:none;margin:0 0 16px;padding:0}
+#protokoll li{padding:9px 0;border-top:2px solid #14161d;overflow-wrap:anywhere}
+#protokoll time{display:block;font-size:.9rem;color:#bcc4d3}
+
+@media (max-width:760px){
+  #zahlen{grid-template-columns:1fr 1fr}
+  #filter{grid-template-columns:minmax(0,1fr)}
+  .konto .wer>.taste{grid-column:1/-1}
+  .verwalten{padding:14px 10px}
+}

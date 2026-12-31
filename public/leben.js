@@ -280,7 +280,7 @@ function greifen(){
   };
   addEventListener("pointerup", los, true); addEventListener("pointercancel", los, true);
   addEventListener("touchstart", e => { if (gehalten) e.preventDefault(); }, { passive: false });       // sonst scrollt die Seite mit
-  // Wer etwas hochhebt, baut dabei nichts ab und startet kein Feuerwerk
+  // Wer etwas hochhebt, baut dabei nichts ab
   for (const art of ["mousedown", "click"]) addEventListener(art, e => { if (sperre){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 }
 

@@ -416,7 +416,7 @@ function* fliege(w, punkte, landet){
   w.schub = false; w.schraube = 0;
   return { x: punkte.at(-1).x, y: punkte.at(-1).y, tempo };
 }
-// Stürzt sich mit dem Mace auf den Truthahn. Antwortet mit true, wenn er getroffen hat
+// Stürzt sich mit dem Hammer auf den Truthahn. Antwortet mit true, wenn er getroffen hat
 function* sturzflug(w, t, { x, y, tempo }){
   const B = welt.block;
   let grad = w.dreh;

@@ -376,19 +376,21 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     if (!ruhig.matches) for (let i = 0; i < zahl; i++)
       dazu({ x: mx + Math.random() * 12 - 6, y: my + Math.random() * 12 - 6, vx: Math.random() * 90 - 45, vy: -Math.random() * 80, schwer: 260, leben: .5 + Math.random() * .3, farbe: farbe(), gross: 2 + (i % 2) });
   }
-  function abbauen(x, y){
+  const abbaubar = (x, y) => bretter.has(schluessel(x, y)) || (fest(x, y) && !["grund", "lava"].includes(block(x, y)));      // Grundgestein hält alles aus, Lava läuft nicht weg
+  // still: ohne Punkte, wenn der Skin selbst gräbt. Antwortet damit, was der Block wert war
+  function abbauen(x, y, still){
+    if (!abbaubar(x, y)) return false;
     const brett = bretter.get(schluessel(x, y));
-    if (brett){ brett(); splitter(x * B + 8, y * B + oben / S + 8, () => "#a27c4d", 24); return true; }
-    if (!fest(x, y)) return false;
+    if (brett){ brett(); splitter(x * B + 8, y * B + oben / S + 8, () => "#a27c4d", 24); return "brett"; }
     const name = block(x, y), mx = x * B + 8, my = y * B + oben / S + 8;
-    if (name === "grund" || name === "lava") return false;          // Grundgestein hält alles aus, Lava läuft nicht weg
     weg.add(schluessel(x, y)); neu = true;
     const punkte = PUNKTE[name.replace("t-", "")] || 1;
-    if (ruhig.matches){ for (let i = 0; i < punkte; i++) beiPunkt(); return true; }
+    if (ruhig.matches && !still) for (let i = 0; i < punkte; i++) beiPunkt();
     splitter(mx, my, () => kruemel(name));
+    if (still || ruhig.matches) return punkte;
     for (let i = 0; i < punkte; i++)
       dazu({ x: mx, y: my, vx: Math.random() * 70 - 35, vy: -20 - Math.random() * 50, schwer: 60, punkt: true, farbe: i % 2 ? "#d8ff6b" : "#8fe03c", gross: 3 });
-    return true;
+    return punkte;
   }
 
   // ---------- Eingaben ----------
@@ -442,6 +444,9 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     fest: (x, y) => y >= reihen || fest(x, y) || bretter.has(schluessel(x, y)),
     legeBrett(x, y, beiAbbau){ bretter.set(schluessel(x, y), beiAbbau); },
     nimmBrett(x, y){ bretter.delete(schluessel(x, y)); },
+    abbaubar, grabe: (x, y) => abbauen(x, y, true),
+    fuelle(x, y){ if (weg.delete(schluessel(x, y))) neu = true; },
+    broesel(x, y){ const brett = bretter.has(schluessel(x, y)); splitter(x * B + 8, y * B + oben / S + 6, () => brett ? "#a27c4d" : kruemel(block(x, y)), 5); },
     staub(x, y){ splitter(x / S, (oben + y) / S - 4, () => "#b8a999", 10); },
     funken(x, y, farben, zahl = 26){ if (!ruhig.matches) for (let i = 0; i < zahl; i++) dazu({ x: x / S + Math.random() * 14 - 7, y: (oben + y) / S + Math.random() * 24 - 12, vx: Math.random() * 40 - 20, vy: Math.random() * 40 - 20, leben: .5 + Math.random() * .6, farbe: farben[i % farben.length] }); },
     male(){ neuesLicht = true; },

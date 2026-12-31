@@ -365,7 +365,7 @@ async function start(){
   const p = konto.profil;
   $("laden").hidden = $("zugang").hidden = true; $("bearbeiten").hidden = false;
   $("ansehen").href = "/" + konto.name; $("ansehen").replaceChildren(icon("auge"), ` ${location.host}/${konto.name}`);
-  $("admin").hidden = konto.name !== "danilo888"; $("ausgeblendet").hidden = !konto.ausgeblendet;
+  $("admin").hidden = !konto.admin; $("ausgeblendet").hidden = !konto.ausgeblendet;
   for (const id of ["titel", "mc", "akzent", "hintergrund"]) $(id).value = p[id];
   $("kurztext").value = p.bio; $("uhrWahl").value = p.uhr;
   $("elytra").checked = p.elytra; $("truthaehne").checked = p.truthaehne; cape = p.cape;

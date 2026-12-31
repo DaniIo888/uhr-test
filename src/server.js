@@ -81,10 +81,10 @@ async function ich(env, request){
   if (!konto) throw new Fehler(401, "Bitte melde dich an.");
   return konto;
 }
-// Nur Danilos Konto. Alle anderen bekommen dieselbe Antwort wie bei einer Adresse, die es nicht gibt
+// Nur Danilos Konten (danilo888 und _danilo). Alle anderen bekommen dieselbe Antwort wie bei einer Adresse, die es nicht gibt
 async function admin(env, request){
   const konto = await ich(env, request).catch(e => { if (e instanceof Fehler) return null; throw e; });
-  if (konto?.name !== DANILO) throw new Fehler(404, "Gibt es nicht.");
+  if (!DANILOS_SEITEN.includes(konto?.name)) throw new Fehler(404, "Gibt es nicht.");
   return konto;
 }
 const eigeneModelle = async (env, konto) =>
@@ -130,7 +130,7 @@ const API = {
   async "GET me"(env, request){
     const konto = await ich(env, request), modelle = await eigeneModelle(env, konto);
     return json({ name: konto.name, email: konto.email, profil: leseProfil(konto.profil, erlaubt(konto, modelle)),
-      eigeneModelle: modelle, danilosModelle: DANILOS_SEITEN.includes(konto.name),
+      eigeneModelle: modelle, danilosModelle: DANILOS_SEITEN.includes(konto.name), ...(DANILOS_SEITEN.includes(konto.name) && { admin: true }),
       ...(await env.DB.prepare("SELECT 1 FROM ausgeblendet WHERE konto_id = ?").bind(konto.id).first() && { ausgeblendet: true }) });
   },
   async "PUT me"(env, request){

@@ -173,7 +173,7 @@ function zerfalle(knopf){
 verwandle();
 
 // ---------- Uhren und Modelle ----------
-sobaldNah($("clocks"), () => import("/uhren.js").then(m => m.baueUhr("nixie")).catch(e => console.warn(e)));
+sobaldNah($("clocks"), () => import("/uhren.js").then(m => m.baueUhr("spieluhr")).catch(e => console.warn(e)));
 
 // Eigene Modelle bleiben hier im Browser, hochgeladen wird erst auf der Konto-Seite
 const BEISPIELE = ["anarchy", "xp", "briefkasten", "hut"].map(id => ({ id }));

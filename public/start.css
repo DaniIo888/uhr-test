@@ -8,7 +8,7 @@ main{display:flow-root}                      /* sonst zählt der Rand ganz unten
 
 
 /* Platz für Capes, Uhr und Modelle ist schon vor dem Laden frei, sonst rutscht die Seite beim Springen zu #news weg */
-#cape-demo>:first-child{min-height:505px}#clocks{min-height:680px}#models{min-height:730px}
+#cape-demo>:first-child{min-height:505px}#clocks{min-height:620px}#models{min-height:730px}
 .hoehle+.hoehle{margin-top:180px}
 #cape-demo{margin-top:190px}
 .listen{align-items:start}
@@ -56,8 +56,7 @@ main{display:flow-root}                      /* sonst zählt der Rand ganz unten
 .block #himmelWahl :disabled{opacity:.6;cursor:default}
 #hinauf{margin-top:14px}
 
-#clocks #uhr{--gross:min(260px,62vw);height:320px}
-#clocks .kaminuhr{width:min(500px,86vw)}
+#clocks #uhr{height:240px}
 #clocks .tasten{justify-content:center;margin-top:18px}
 
 /* Eigenes Modell ausprobieren */
@@ -92,7 +91,7 @@ footer p{box-sizing:border-box;width:fit-content;max-width:calc(100% - 24px);mar
   #probeLinks span{gap:8px}
   #weltWahl{grid-template-columns:1fr 1fr;gap:10px}
   #weltWahl :last-child{grid-column:1/-1}
-  #clocks{min-height:900px}#models{min-height:930px}
+  #clocks{min-height:850px}#models{min-height:930px}
   #ablage{padding:16px}
   .ziehen{display:none}                               /* am Handy gibt es nichts zu ziehen */
   #adressForm .feld{flex-wrap:wrap;justify-content:center}

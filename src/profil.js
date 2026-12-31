@@ -4,7 +4,10 @@ export const VERBOTENE_NAMEN = new Set(["api", "konto", "datenschutz", "impressu
   "modelle", "skin", "links", "profil", "seite", "static", "assets", "www", "test", "hilfe", "support", "danilo",
   "account", "privacy", "profile", "me", "register", "logout", "settings", "home", "about", "news", "help", "imprint", "terms",
   "models", "model", "bloecke", "schrift", "skinview3d"]);
-const UHREN = ["wecker", "standuhr", "kaminuhr", "navy", "gold", "blush", "ocean", "roman", "nixie", "klapptafel", "vfd", "led", "wort"];
+const UHREN = ["spieluhr", "klapptafel", "wanduhr", "lampen", "schild", "erfahrung", "schnellleiste"];
+// Diese Uhren gibt es nicht mehr. Wer eine davon hatte, bekommt die Uhr aus dem Spiel
+const ALTE_UHREN = ["wecker", "standuhr", "kaminuhr", "navy", "gold", "blush", "ocean", "roman", "nixie", "vfd", "led", "wort"];
+const neueUhr = id => ALTE_UHREN.includes(id) ? "spieluhr" : id;
 const WELTEN = ["wiese", "wueste", "schnee", "nether", "ende"], HIMMEL = ["auto", "morgen", "tag", "abend", "nacht", "farbe"];
 const KNOEPFE = ["stein", "holz", "farbe"], GROESSEN = ["klein", "mittel", "gross"];
 // Danilos eigene Modelle dürfen nur auf seinen Seiten stehen
@@ -29,16 +32,16 @@ const eins = (liste, wert, was) => { if (!liste.includes(wert)) throw new Error(
 export const erlaubteModelle = (name, eigene) => DANILOS_SEITEN.includes(name) ? [...DANILOS_MODELLE, ...eigene] : eigene;
 
 // Macht aus dem gespeicherten Text ein Profil. Alte Profile kennen welt, himmel und knoepfe noch nicht,
-// und ihre Modelle sind nur eine Liste von Kürzeln. In der Datenbank bleibt alles, wie es ist.
+// ihre Modelle sind nur eine Liste von Kürzeln, und ihre Uhr gibt es vielleicht nicht mehr. In der Datenbank bleibt alles, wie es ist.
 export function leseProfil(gespeichert, erlaubt){
   const p = JSON.parse(gespeichert);
   const modelle = p.modelle.map(m => typeof m === "string" ? { id: m, name: "", groesse: "mittel" } : m).filter(m => erlaubt.includes(m.id));
-  return { welt: "wiese", himmel: p.hintergrund === NEUES_PROFIL.hintergrund ? "auto" : "farbe", knoepfe: "stein", ...p, modelle };
+  return { welt: "wiese", himmel: p.hintergrund === NEUES_PROFIL.hintergrund ? "auto" : "farbe", knoepfe: "stein", ...p, uhr: neueUhr(p.uhr), modelle };
 }
 
 export function pruefeProfil(p, erlaubt){
   if (!p.welt) throw new Error("Die Seite wurde erneuert. Kopier dir, was du geändert hast, und lade sie dann neu.");      // kommt aus einem alten Tab
-  const titel = text(p.titel, 40), mc = text(p.mc, 16), cape = text(p.cape, 140), uhr = text(p.uhr, 20);
+  const titel = text(p.titel, 40), mc = text(p.mc, 16), cape = text(p.cape, 140), uhr = neueUhr(text(p.uhr, 20));
   if (!titel) throw new Error("Gib bitte einen Anzeigenamen ein.");
   if (mc && !/^[A-Za-z0-9_]{1,16}$/.test(mc)) throw new Error("Der Minecraft-Name ist ungültig.");
   if (cape && !CAPE_REGEL.test(cape)) throw new Error("Das Cape ist ungültig.");

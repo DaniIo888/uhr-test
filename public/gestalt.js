@@ -296,8 +296,8 @@ export function baueGestalt(w, figur){
   const farbe = Object.values(WOLLE)[Math.floor(Math.random() * Object.keys(WOLLE).length)], flach = [[bett(), 0], [decke(farbe), 1]];
   const bettchen = halte("bettchen", new Gruppe(), { aufrecht: true }); for (const [teile, oben] of flach) bettchen.add(netzAus(teile, (x, y, z) => oben ? [(BETT.lang / 2 - x) * .24, 1 - y * .24, (z - 7.5) * .24 + 2] : [(x - BETT.lang / 2) * .24, 1 - y * .24, (z - 7.5) * .24 + 2], bunt()));
   // Die Schlafmaske, sonst schliefe er mit offenen Augen
-  const maske = new Gruppe(); head.add(maske); maske.position.set(0, 3.6, 0);
-  klotz(maske, "#4a3aa8", [9.5, 2.9, .5], [0, 0, 4.75]); klotz(maske, "#2f2473", [9.7, .9, 9.6], [0, .2, 0]);
+  const maske = new Gruppe(); head.add(maske); maske.position.set(0, 2.95, 0);
+  klotz(maske, "#4a3aa8", [9.5, 3.5, .5], [0, 0, 4.75]); klotz(maske, "#2f2473", [9.7, .9, 9.6], [0, .2, 0]);
   for (const x of [-2.2, 2.2]){ klotz(maske, "#f3efff", [2, .45, .1], [x, -.35, 5.03]); klotz(maske, "#f3efff", [.45, .45, .1], [x - 1.2, .1, 5.03]); klotz(maske, "#f3efff", [.45, .45, .1], [x + 1.2, .1, 5.03]); }
   function baueBett(){
     const g = new Gruppe(), mitte = BETT.lang / 2; g.add(netzAus(bett(), stehend(mitte, 9, 7.5), bunt()));

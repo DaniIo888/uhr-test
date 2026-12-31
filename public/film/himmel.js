@@ -412,7 +412,7 @@ vec4 wolken(vec3 ort,vec3 richtung,float maxWeit,float rauschen){
   // Streuung: gleichmaessig + nach vorn (heller Rand gegen die Sonne)
   float phase=.62+.20*hKeule(c,.35)+.055*hKeule(c,.82);
   float vorn=.05*hKeule(c,.86);
-  float dick=uWolken.y-uWolken.x;
+  float dick=uWolken.y-uWolken.x, hell=smoothstep(1.,3.,uSonneFarbe.b);      // hell: heller Tag
 
   vec3 summe=vec3(0.);
   float durch=1., weitSumme=0., gewicht=0.;
@@ -451,7 +451,8 @@ vec4 wolken(vec3 ort,vec3 richtung,float maxWeit,float rauschen){
       float rand=exp(-tau*1.5)*vorn;
       float offen=(1.-.45*l1)*mix(.74,1.16,n)*mix(.66,1.34,n2);
       vec3 umg=mix(uUmgebungUnten*.6+uUmgebungOben*.35,uUmgebungOben,smoothstep(-.1,.9,hoehe))*offen;
-      vec3 f=uSonneFarbe*(licht*phase*.32+rand)+umg*.72;
+      // Innen kommt das Licht von allen Seiten: am Tag sind Wolken auch von unten hell, abends glühen sie ein wenig
+      vec3 f=uSonneFarbe*(licht*phase*.32+rand*.6)+umg*mix(1.,1.9,hell)+uSonneFarbe*.021*(1.-hell)*offen;
       // nah an der Kamera duenner, damit man durchfliegen und die Figur sehen kann
       float nah=mix(.10,1.,smoothstep(3.,17.,t));
       float sig=.46*uWolken.w*nah*d*mix(.35,1.35,n);

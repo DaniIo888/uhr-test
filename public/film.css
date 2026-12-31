@@ -6,7 +6,9 @@ header{position:absolute;inset:0 0 auto;z-index:2}
 .buehne.bereit canvas{opacity:1}
 .buehne.bereit.los canvas{transition:none}
 #film #oben{position:relative;z-index:1;box-sizing:border-box;max-width:1120px;min-height:100svh;margin:0 auto;padding:96px 20px 40px;display:grid;align-content:center;pointer-events:none}
-#oben .worte{width:min(56%,600px)}
+#oben .worte{position:relative;width:min(56%,600px)}
+#film:not(.ohne) .bereit~#oben .worte::before{content:"";position:absolute;inset:-70px -160px;z-index:-1;background:radial-gradient(closest-side,#07080c99,#07080c70 50%,#07080c00)}      /* weicher Schatten, damit man den Text vor Blumen und Gras lesen kann */
+header :is(.marke,nav a:not(.taste)){color:#fff;text-shadow:0 1px 2px #000c,0 0 8px #000c,0 0 20px #000a}
 #oben :is(a,form){pointer-events:auto}
 #oben .worte{color:#fff}                                   /* steht vor Hügeln und Bäumen, deshalb immer hell mit dunklem Rand */
 #oben h1{text-shadow:4px 4px 0 #0c0d12b3,0 0 26px #0c0d1280}
@@ -42,6 +44,7 @@ header{position:absolute;inset:0 0 auto;z-index:2}
   #oben .worte{width:auto}
   #oben .worte>p{font-size:1.05rem;margin-bottom:16px}
   #oben .schild{margin-top:max(270px,52svh)}                   /* davor steht der Skin */
+  #film:not(.ohne) .bereit~#oben .worte::before{inset:-90px -16px auto;height:420px;background:linear-gradient(#07080c99,#07080c80 60%,#07080c00)}
   .szene,.szene.rechts{inset:auto 18px calc(84px + var(--rand));width:auto;font-size:1.05rem}
   .szene:not(.gross)::before{inset:-60px -18px -100px;background:linear-gradient(#07080c00,#07080ca6 45%,#07080c99)}
   .hoehe{left:16px;translate:none;width:calc(100% - 168px)}

@@ -166,7 +166,7 @@ export function gehe(w, tempo){
   w.vx = w.richtung * B * (vorn === "hoch" || vorn === "kante" ? 2.2 : 1.9 + vorn * 1.75);
 }
 function denke(w, dt){
-  if (w.liegt > 0){ w.liegt -= dt; if (w.liegt <= 0) w.dreh = 0; return; }
+  if (w.liegt > 0){ w.liegt -= dt; if (w.liegt < .3){ const t = Math.max(0, w.liegt / .3); w.dreh = Math.sign(w.dreh) * 90 * t * t * (3 - 2 * t); } return; }      // zum Schluss steht es wieder auf
   w.dreh = 0;
   if (w.partner && w.partner.ziel !== w) w.partner = null;       // der Skin ist wieder weg
   if (ruhig.matches && !w.ziel && !w.wunsch && !w.schaden && (w.tut === "steht" || w.tut === "geht")){ w.vx = 0; w.tut = "steht"; return; }
@@ -232,7 +232,7 @@ function schleife(jetzt){
 function treffer(e){
   if (!istFrei(e)) return null;
   const x = e.clientX + scrollX, y = e.clientY + scrollY - welt.oben, B = welt.block, mehr = e.pointerType === "touch" ? .25 : 0;
-  return wesen.findLast(w => !w.tot && !w.element.hidden && Math.abs(x - w.x) < (w.breit / 2 + mehr) * B && y < w.y + mehr * B && y > w.y - (w.hoch + mehr) * B);
+  return wesen.findLast(w => { const [breit, hoch] = w.flaeche ?? [w.breit, w.hoch]; return !w.tot && !w.element.hidden && Math.abs(x - w.x) < (breit / 2 + mehr) * B && y < w.y + mehr * B && y > w.y - (hoch + mehr) * B; });      // flaeche: im Bett ist er breiter
 }
 function greifen(){
   const wurzel = document.documentElement;
@@ -248,6 +248,7 @@ function greifen(){
     if (schwert.an && !e.button && e.isPrimary){ schwert.hieb?.(e); sperre = istFrei(e); }      // mit dem Schwert gräbt man nicht
     if (!w) return;
     if (schwert.an){ e.stopImmediatePropagation(); return schlage(w, e.clientX + scrollX); }
+    if (w.wecke){ e.stopImmediatePropagation(); sperre = true; return w.wecke(); }      // schläft: aufwecken statt hochheben
     unterbrich(w); welt.klang(w.art ? "huhn" : "wurf", w.x, w.y, { laut: .5, ...(w.art && { hoch: .85 }) });
     e.stopImmediatePropagation(); sperre = true; gehalten = w; letzte = e; spur = [[e.timeStamp, e.clientX, e.clientY + scrollY]];
     versatz = [w.x - e.clientX - scrollX, w.y - e.clientY - scrollY + welt.oben];
@@ -326,9 +327,9 @@ export function allesHeil(){
 }
 
 // Kleine Zeichen, die über dem Kopf aufsteigen, zum Beispiel Herzen
-export function steige(w, name, farbe, zahl = 3){
+export function steige(w, name, farbe, zahl = 3, ort){
   for (let i = 0; i < zahl; i++) setTimeout(() => {
-    const h = bau("i", "herzchen", icon(name)); h.style.color = farbe; h.style.left = w.x + zufall(-24, 24) + "px"; h.style.top = welt.oben + w.y - w.hoch * welt.block + "px";
+    const h = bau("i", "herzchen", icon(name)); h.style.color = farbe; h.style.left = (ort?.x ?? w.x + zufall(-24, 24)) + "px"; h.style.top = welt.oben + (ort?.y ?? w.y - w.hoch * welt.block) + "px";
     ebene.append(h); setTimeout(() => h.remove(), 1300);
   }, i * 280);
 }

@@ -1,5 +1,6 @@
 // Minecraft-Figur in 3D (skinview3d) und die Cape-Auswahl. Wird von der Profilseite und der Konto-Seite benutzt.
 import { icon } from "/icons.js";
+import { VANILLA } from "/capes.js";
 
 const capeBild = id => "/api/image/" + id.replace(":", "/");
 const frist = () => ({ signal: AbortSignal.timeout(30000) });      // nicht ewig warten
@@ -115,28 +116,34 @@ function vorschau(canvas, original){
   canvas.getContext("2d").drawImage(bild, s, s, 10 * s, 16 * s, 0, 0, canvas.width, canvas.height);
 }
 
+// Name eines Vanilla-Capes. Dasselbe Cape hat bei Mojang und bei capes.dev verschiedene Kennungen
+const capeName = id => { const [art, h] = id.split(":"); return VANILLA.find(v => art === "vanilla" ? v.hash === h : art === "capes" && h.startsWith(v.datei))?.name; };
+export const gleichesCape = (a, b) => a === b || !!capeName(a) && capeName(a) === capeName(b);
+
+function capeKnopf(id, bild, texte, gedrueckt, beiWahl){
+  const b = document.createElement("button");
+  b.type = "button"; b.dataset.id = id; b.setAttribute("aria-pressed", gedrueckt); b.onclick = () => beiWahl(b.dataset.id);
+  b.append(bild, ...texte.map(t => Object.assign(document.createElement("span"), { textContent: t })));
+  return b;
+}
+const leeresCape = name => { const e = Object.assign(document.createElement("span"), { className: "leer" }); e.append(icon(name)); return e; };
+
 // Zeigt alle Capes als Knöpfe. beiWahl(id) wird beim Anklicken aufgerufen, "" heißt ohne Cape.
 export function zeigeCapes(ziel, daten, gewaehlt, beiWahl){
   const wahl = id => {
     for (const b of ziel.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.id === id);
     beiWahl(id);
   };
-  const knopf = (id, bild, ...texte) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.dataset.id = id; b.setAttribute("aria-pressed", id === gewaehlt); b.onclick = () => wahl(id);
-    b.append(bild, ...texte.map(t => Object.assign(document.createElement("span"), { textContent: t })));
-    return b;
-  };
+  const knopf = (id, bild, ...texte) => capeKnopf(id, bild, texte, id === gewaehlt, wahl);
   const hinweis = t => Object.assign(document.createElement("p"), { className: "hinweis", textContent: t });
-  const leer = Object.assign(document.createElement("span"), { className: "leer" }); leer.append(icon("kein"));
-  ziel.replaceChildren(knopf("", leer, "Ohne Cape"));
+  ziel.replaceChildren(knopf("", leeresCape("kein"), "Ohne Cape"));
   const offen = [];
-  const capes = [...daten.capes];         // das gespeicherte Cape bleibt wählbar, auch wenn es niemand mehr meldet
-  if (gewaehlt && !capes.some(c => c.id === gewaehlt)) capes.push({ id: gewaehlt, quelle: ({ nrc: "NoRisk Client", laby: "Vanilla", vanilla: "Vanilla", optifine: "OptiFine" })[gewaehlt.split(":")[0]] || "Dein Cape" });
+  const capes = daten.capes.map(c => gleichesCape(c.id, gewaehlt) ? { ...c, id: gewaehlt } : c);         // das gespeicherte Cape bleibt wählbar, auch wenn es niemand mehr meldet
+  if (gewaehlt && !capes.some(c => c.id === gewaehlt)) capes.push({ id: gewaehlt, quelle: ({ nrc: "NoRisk Client", laby: "Vanilla", vanilla: "Vanilla", optifine: "OptiFine" })[gewaehlt.split(":")[0]] || "Dein Cape", zusatz: capeName(gewaehlt) && "Vanilla" });
   for (const c of capes){
     const canvas = document.createElement("canvas");
     offen.push([canvas, c.id]);
-    ziel.append(knopf(c.id, canvas, c.quelle, c.aktuell ? "gerade an" : "früher"));
+    ziel.append(knopf(c.id, canvas, c.quelle.replace("Vanilla", capeName(c.id) || "Vanilla"), c.zusatz || (c.aktuell ? "gerade an" : "früher")));
   }
   if (!capes.length && !daten.fehlt?.length) ziel.append(hinweis("Zu diesem Minecraft-Namen wurde kein Cape gefunden."));
   if (daten.fehlt?.length) ziel.append(hinweis("Gerade nicht erreichbar: " + new Intl.ListFormat("de").format(daten.fehlt) + "."));
@@ -151,4 +158,23 @@ export function zeigeCapes(ziel, daten, gewaehlt, beiWahl){
       else if (!gleich) bilder.set(bild, b);
     }
   })();
+}
+
+// Alle Vanilla-Capes zum Aussuchen. ziel liegt in einem <details>, die Bilder kommen erst beim Aufklappen und höchstens vier zugleich.
+export function zeigeVanilla(ziel, beiWahl){
+  const klapp = ziel.closest("details");
+  let laedt = false;
+  ziel.replaceChildren(...VANILLA.map(v => capeKnopf("vanilla:" + v.hash, leeresCape("umhang"), [v.name], false, beiWahl)));
+  klapp.ontoggle = async () => {
+    if (!klapp.open || laedt) return;
+    laedt = true;
+    const offen = [...ziel.querySelectorAll(".leer")];       // was beim letzten Mal nicht geklappt hat, ist wieder dabei
+    await Promise.all([1, 2, 3, 4].map(async () => {
+      for (let leer; klapp.open && (leer = offen.shift());){
+        const canvas = document.createElement("canvas");
+        try { vorschau(canvas, await ladeBild(capeBild(leer.parentElement.dataset.id))); leer.replaceWith(canvas); } catch (e){ console.warn(e); }
+      }
+    }));
+    laedt = false;
+  };
 }

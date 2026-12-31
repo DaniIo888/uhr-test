@@ -88,9 +88,12 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:0}
 
 /* Minecraft: rechts die Figur, am Handy zwischen Name und Capes */
 .mc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0 24px;grid-template-rows:auto 1fr}
-.mc .figur{grid-column:2;grid-row:1/3;height:400px}
+.mc .figur{grid-column:2;grid-row:1/3;height:400px;position:sticky;top:16px}        /* bleibt bei der langen Cape-Liste im Blick */
 .mc:has(#figur[hidden]){grid-template-columns:minmax(0,1fr)}
 .block .mc .capes{margin:10px -7px 0}.mc .capes:empty{display:none}.mc .capes .hinweis{margin:4px 0;opacity:1;color:#bcc4d3}
+#vanillaFeld{margin:10px 0}#vanillaFeld p{margin-top:6px}
+#vanilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}#vanilla button{width:auto;line-height:1.25}
+#vanilla .leer .icon{opacity:.4}
 
 .link{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 0 18px;margin:0 0 18px;border-bottom:3px solid #14161d}
 @media (max-width:400px){.link{grid-template-columns:minmax(0,1fr)}}
@@ -139,8 +142,13 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:0}
   .kacheln.breit .taste{flex-direction:row}
   #knopfWahl .bild{width:60%;flex:none}.kacheln.breit .taste{justify-content:space-between;padding:8px 12px 8px 8px}
   .mc,.mc:has(#figur[hidden]){display:block}
-  .mc .figur{height:320px}
+  .mc .figur{height:320px;position:static}
+  @media (min-height:600px){
+    .mc:has(#vanillaFeld[open]:not([hidden])) .figur{position:sticky;top:0;z-index:2;height:220px;background:#23262f}
+    .mc:has(#vanillaFeld[open]) button{scroll-margin-top:230px}
+  }
   .block .mc .capes{margin:10px 0 0}
+  #vanilla{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}.block #vanilla{padding:3px}
   #ablage{padding:16px 10px}
   #modelle>div{grid-template-columns:96px minmax(0,1fr);gap:14px}
   #modelle .felder{grid-template-columns:minmax(0,1fr)}

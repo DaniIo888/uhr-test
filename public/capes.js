@@ -1,0 +1,32 @@
+// Alle bekannten Vanilla-Capes, die Minecon-Reihe am Ende.
+// hash: Bild bei Mojang (vanilla:<hash>). datei: Anfang der SHA-512-Summe des Bildes, damit capes.dev sie wiedererkennt (capes:<Summe>)
+export const VANILLA = [
+  { name: "Builder", hash: "2c579968c64c1719740fd8c2a451461879b238002574fce48f7d1a7c36a1c7d4", datei: "b0b772e95a60786c" },
+  { name: "Crafter", hash: "479eacefa3cdd7aca94207f36c0dd449653ddf259daf40544a5866baf05eee22", datei: "33760f7e75574d0e" },
+  { name: "Birthday", hash: "2056f2eebd759cce93460907186ef44e9192954ae12b227d817eb4b55627a7fc", datei: "1b73d1a4978edb23" },
+  { name: "Snow Golem", hash: "8ceca07cadf7ab8ece2cb9506f440ea3c69c28f6e0aec1c01b7c0e995ab40295", datei: "9201c222b9c307d7" },
+  { name: "Aurora", hash: "7c418dfbd37412a55e9f1425c9807a591ad10cf71b1edb576a587be9114c277f", datei: "9e2cf988cb30bf5f" },
+  { name: "Twisted", hash: "24aafc451aa2cc34ddc7265211678585c0ef4da4d32edb75ecec1bd8b5408381", datei: "9cd789fc0321dd9b" },
+  { name: "Hero", hash: "bb384a1079b9a6f2811520c7991b6e8150d02e5a96457e44509e30822f72f38e", datei: "1c1ceeba651a8de3" },
+  { name: "Copper", hash: "5e6f3193e74cd16cdd6637d9bae5484e3a37ff2a14c2d157c659a07810b1bdca", datei: "239a2fe2d1ddf550" },
+  { name: "Founders", hash: "99aba02ef05ec6aa4d42db8ee43796d6cd50e4b2954ab29f0caeb85f96bf52a1", datei: "0cb092e01e740442" },
+  { name: "Pan", hash: "28de4a81688ad18b49e735a273e086c18f1e3966956123ccb574034c06f5d336", datei: "44ef0667ff9b2d05" },
+  { name: "Common", hash: "5ec930cdd2629c8771655c60eebeb867b4b6559b0e6d3bc71c40c96347fa03f0", datei: "31052738447e5d63" },
+  { name: "Yearn", hash: "308b32a9e303155a0b4262f9e5483ad4a22e3412e84fe8385a0bdd73dc41fa89", datei: "d8b5a36036ca2f13" },
+  { name: "Office", hash: "5c29410057e32abec02d870ecb52ec25fb45ea81e785a7854ae8429d7236ca26", datei: "8607320540f26b5d" },
+  { name: "Experience", hash: "7658c5025c77cfac7574aab3af94a46a8886e3b7722a895255fbf22ab8652434", datei: "23eaec7a5dacf26d" },
+  { name: "MCC 15", hash: "56c35628fe1c4d59dd52561a3d03bfa4e1a76d397c8b9c476c2f77cb6aebb1df", datei: "47f61256a7f6494b" },
+  { name: "Home", hash: "1de21419009db483900da6298a1e6cbf9f1bc1523a0dcdc16263fab150693edd", datei: "7ab8bb89089eafd1" },
+  { name: "Menace", hash: "dbc21e222528e30dc88445314f7be6ff12d3aeebc3c192054fba7e3b3f8c77b1", datei: "6e4c0f1610e33ae7" },
+  { name: "15th Anniversary", hash: "cd9d82ab17fd92022dbd4a86cde4c382a7540e117fae7b9a2853658505a80625", datei: "335dd1a5a470d249" },
+  { name: "Followers", hash: "569b7f2a1d00d26f30efe3f9ab9ac817b1e6d35f4f3cfb0324ef2d328223d350", datei: "fef88fff4223c964" },
+  { name: "Purple Heart", hash: "cb40a92e32b57fd732a00fc325e7afb00a7ca74936ad50d8e860152e482cfbde", datei: "42db632514c59d46" },
+  { name: "Cherry", hash: "afd553b39358a24edfe3b8a9a939fa5fa4faa4d9a9c3d6af8eafb377fa05c2bb", datei: "31d2de35d0602863" },
+  { name: "Vanilla", hash: "f9a76537647989f9a0b6d001e320dac591c359e9e61a31f4ce11c88f207f0ad4", datei: "4027b9f3419ccecc" },
+  { name: "Migrator", hash: "2340c0e03dd24a11b15a8b33c2a7e9e32abb2051b2481d0ba7defd635ca7a933", datei: "ba433b76e5f4a0e8" },
+  { name: "Minecon 2016", hash: "e7dfea16dc83c97df01a12fabbd1216359c0cd0ea42f9999b6e97c584963e980", datei: "2d0fb61c6c169e74" },
+  { name: "Minecon 2015", hash: "b0cc08840700447322d953a02b965f1d65a13a603bf64b17c803c21446fe1635", datei: "a03fd85696b73699" },
+  { name: "Minecon 2013", hash: "153b1a0dfcbae953cdeb6f2c2bf6bf79943239b1372780da44bcbb29273131da", datei: "66cedf68ee65bca8" },
+  { name: "Minecon 2012", hash: "a2e8d97ec79100e90a75d369d1b3ba81273c4f82bc1b737e934eed4a854be1b6", datei: "821d17d740836856" },
+  { name: "Minecon 2011", hash: "953cac8b779fe41383e675ee2b86071a71658f2180f56fbce8aa315ea70e2ed6", datei: "4f1b4286994683dd" }
+];

@@ -93,7 +93,12 @@
           </div>
           <div id="figur" class="figur" hidden></div>
           <div>
-            <div id="capes" class="capes"></div>
+            <div id="capes" class="capes" role="group" aria-label="Deine Capes"></div>
+            <details id="vanillaFeld" hidden>
+              <summary>Alle Vanilla-Capes</summary>
+              <p>Mojang verrät nur das Cape, das du gerade trägst. Deine anderen kannst du hier selbst aussuchen.</p>
+              <div id="vanilla" class="capes" role="group" aria-label="Alle Vanilla-Capes"></div>
+            </details>
             <label id="elytraFeld" class="haken" hidden><input id="elytra" type="checkbox"> Als Elytra zeigen</label>
           </div>
         </div>

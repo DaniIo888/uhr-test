@@ -127,6 +127,11 @@ function format(bild){
   canvas.getContext("2d").drawImage(bild, 0, 0, canvas.width, canvas.height);
   return { bild: canvas, breite: 22, s };
 }
+// Ein Cape für den Film: auf das Format 64x32 gebracht. elytra: Es gibt auch Flügel in diesem Design
+export async function ladeCape(id){
+  const { bild, breite, s } = format(await ladeBild(capeBild(id))), c = Object.assign(document.createElement("canvas"), { width: 64 * s, height: 32 * s });
+  c.getContext("2d").drawImage(bild, 0, 0); return { bild: c, elytra: breite !== 22 };
+}
 // Vorderseite des Capes ausschneiden
 function vorschau(canvas, original){
   const { bild, s } = format(original);

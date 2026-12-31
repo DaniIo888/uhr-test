@@ -15,7 +15,7 @@ const welt = baueBlockwelt({ boden: $("tiefe"), hoehlen: document.querySelectorA
 
 // Beim Herunterscrollen gleiten die Höhlen sanft herein (siehe film.css)
 if (bewegt){
-  if (scrollY < innerHeight * 5) document.documentElement.classList.add("im-film");      // solange fehlt die Leiste unten
+  if (scrollY < innerHeight * 7) document.documentElement.classList.add("im-film");      // solange fehlt die Leiste unten
   const wache = new IntersectionObserver(alle => { for (const e of alle) if (e.isIntersecting || e.boundingClientRect.top < 0){ e.target.classList.remove("warte"); wache.unobserve(e.target); } }, { rootMargin: "0px 0px -12% 0px" });
   for (const h of document.querySelectorAll(".hoehle")) if (h.getBoundingClientRect().top > innerHeight){ h.classList.add("warte"); wache.observe(h); }
 }
@@ -27,7 +27,8 @@ let auftrag = 0, spieler = null, cape = "", elytra = false;
 let nurUnten = false;                                  // das Beispiel gehört nur in die Höhle, nicht zur Figur ganz oben
 // Ganz oben läuft der Film. Ohne 3D bleiben dort nur Himmel und Text
 const film = $("film");
-const held = import("/film.js").then(m => m.starteFilm(film, { datei: "/skin.png", schmal: true }));
+const CAPE = "vanilla:2340c0e03dd24a11b15a8b33c2a7e9e32abb2051b2481d0ba7defd635ca7a933";       // trägt die Figur, bis der Besucher seinen Namen eintippt
+const held = import("/film/film.js").then(m => m.starteFilm(film, { datei: "/skin.png", schmal: true, cape: CAPE }));
 held.then(f => { f.winken(); film.addEventListener("click", e => { if (!e.target.closest("a,button,input,label")) f.winken(); }); })
   .catch(e => { console.warn(e); film.classList.add("ohne"); document.documentElement.classList.remove("im-film"); if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView(); });
 let laeufer = null;                                    // der kleine, der herumläuft

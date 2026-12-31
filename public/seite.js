@@ -91,7 +91,7 @@ function zeige(p){
   });
 }
 async function start(){
-  const antwort = await fetch("/api/profile/" + encodeURIComponent(name)).catch(() => null);
+  const antwort = await fetch("/api/profile/" + encodeURIComponent(name), { signal: AbortSignal.timeout(12000) }).catch(() => null);
   let p = antwort?.ok ? (await antwort.json().catch(() => null))?.profil : null;
   if (!p && istDanilo) p = VORLAGE;
   if (!p) return keineSeite(antwort?.status === 404);
@@ -103,8 +103,8 @@ async function start(){
   $("figur").hidden = !mitFigur; $("uhr").hidden = $("datum").hidden = $("uhrKnopf").hidden = !p.uhr;      // der Platz ist damit schon frei
   $("modellHoehle").hidden = !p.modelle.length;
   zeige(p);
-  if (p.uhr) import("/uhren.js").then(m => m.starteUhr(p.uhr)).catch(e => console.warn(e));
-  if (mitFigur) figur(p).catch(e => { console.warn(e); $("figur").replaceChildren(); });
+  if (p.uhr) import("/uhren.js").then(m => m.starteUhr(p.uhr)).catch(e => { console.warn(e); $("uhr").hidden = $("datum").hidden = $("uhrKnopf").hidden = true; });
+  if (mitFigur) figur(p).catch(e => { console.warn(e); $("figur").hidden = true; document.body.classList.add("ohne-figur"); });
   $("modellReihe").addEventListener("leer", () => { $("modellHoehle").hidden = true; });      // keins ließ sich laden
   if (p.modelle.length) sobaldNah($("modellHoehle"), () => import("/modelle.js").then(m => { m.zeigeModelle(p.modelle, $("modellReihe")); if (!$("modellReihe").childElementCount) $("modellHoehle").hidden = true; }).catch(e => console.warn(e)));
   if (p.truthaehne) import("/truthaehne.js").then(m => m.zeigeTruthaehne($("szene"), [$("worte"), $("capeHoehle"), $("modellHoehle")])).catch(e => console.warn(e));
@@ -118,7 +118,7 @@ function ausweg(text, ziel, klasse = ""){
 }
 async function keineSeite(unbekannt){
   const gueltig = /^[a-z0-9_-]{3,20}$/.test(name);
-  const frei = unbekannt && gueltig && await fetch("/api/available/" + name).then(a => a.json()).then(d => d.frei !== false).catch(() => true);
+  const frei = unbekannt && gueltig && await fetch("/api/available/" + name).then(a => a.json()).then(d => d.frei === true).catch(() => false);
   titel(frei ? "Diese Seite gibt es noch nicht" : unbekannt ? "Diese Seite gibt es nicht" : "Die Seite lädt gerade nicht");
   $("kurztext").textContent = !unbekannt ? "Versuch es in einer Minute noch einmal." : frei ? `${location.host}/${name} ist noch frei. Willst du sie haben?` : "Vielleicht ist die Adresse falsch geschrieben.";
   $("kurztext").hidden = $("auswege").hidden = false;

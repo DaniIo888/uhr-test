@@ -1,6 +1,6 @@
 // Liest eine Blockbench-Datei (.bbmodel) und macht daraus das Format, das die Seite speichert:
 // nur Würfel, Flächen und Texturen. Pfade, Namen und alles andere aus der Datei bleiben draußen.
-const GRENZE = { datei: 20e6, modell: 400_000, wuerfel: 1500, texturen: 8, pixel: 512, zahl: 2000, uv: 4096 };
+const GRENZE = { datei: 20e6, modell: 400_000, wuerfel: 1500, texturen: 8, pixel: 512, zahl: 2000, uv: 4096, gruppen: 32 };
 const SEITEN = ["north", "east", "south", "west", "up", "down"];
 // Diese Blockbench-Formate kennen nur eine Textur für alles und nur eine gemeinsame Texturgröße
 const NUR_EINE = ["bedrock", "bedrock_old", "bedrock_block", "modded_entity", "skin"];
@@ -35,6 +35,7 @@ export const nameAus = datei => [...String(datei).normalize().replace(/\.[^.]*$/
 export function liesText(text, datei = ""){
   let m;
   try { m = JSON.parse(text); } catch { throw fehler(/\.bbmodel$/i.test(datei) ? KAPUTT : FALSCH); }
+  if (m?.meta && m.skin_model && !m.elements) throw fehler("Das ist ein Skin-Projekt, darin sind keine Würfel gespeichert. Deinen Skin zeigt die Seite über deinen Minecraft-Namen.");
   if (!m?.meta || !Array.isArray(m.elements || m.cubes)) throw fehler(FALSCH);
   return m;
 }
@@ -79,7 +80,8 @@ export function wandle(m){
     const { from, to, inflate } = grenzen(e), neu = { from: punkt(from), to: punkt(to) }, rotation = drei(e.rotation);
     if (gedreht(rotation)){ neu.origin = punkt(drei(e.origin)); neu.rotation = punkt(rotation); }
     if (rund(inflate)) neu.inflate = punkt([inflate])[0];
-    const drehungen = gruppen.map(g => ({ origin: punkt(drei(g.origin)), rotation: punkt(drei(g.rotation)) })).filter(g => gedreht(g.rotation));
+    const drehungen = gruppen.filter(g => gedreht(drei(g.rotation))).map(g => ({ origin: punkt(drei(g.origin)), rotation: punkt(drei(g.rotation)) }));
+    if (drehungen.length > GRENZE.gruppen) throw fehler(`In dem Modell stecken mehr als ${GRENZE.gruppen} gedrehte Gruppen ineinander. Lös in Blockbench ein paar davon auf.`);
     if (drehungen.length) neu.gruppen = drehungen;
     elements.push({ ...neu, faces });
   }
@@ -91,9 +93,11 @@ export function wandle(m){
   if (nummern.size > GRENZE.texturen) throw fehler(`Das Modell hat ${nummern.size} Texturen, höchstens ${GRENZE.texturen} gehen. Leg in Blockbench mehrere Texturen zu einer zusammen.`);
   if (zuWeit) throw fehler("Das Modell ist zu groß oder ein Teil liegt sehr weit weg. Schieb in Blockbench alles in die Mitte und speichere noch einmal.");
 
+  if (Math.max(breit, hoch) > GRENZE.uv) throw fehler(`Die Texturgröße im Projekt ist zu groß, höchstens ${GRENZE.uv} gehen. Ändere sie in Blockbench in den Projekt-Einstellungen.`);
+
   const alt = [...nummern.keys()].sort((a, b) => a - b);        // Reihenfolge wie in der Datei
   for (const e of elements) for (const f of Object.values(e.faces)) f.texture = alt.indexOf(f.texture);
-  const eigeneGroesse = !nurEine || m.multi_file_ruleset;
+  const eigeneGroesse = ["free", "optifine_entity"].includes(m.meta?.model_format) || m.multi_file_ruleset;      // sonst zählt nur die Projektgröße
   const textures = alt.map(nr => ({ uv_width: rund(eigeneGroesse && Number(bilder[nr].uv_width) || breit), uv_height: rund(eigeneGroesse && Number(bilder[nr].uv_height) || hoch), source: bilder[nr].source }));
   return { resolution: { width: breit, height: hoch }, textures, elements };
 }

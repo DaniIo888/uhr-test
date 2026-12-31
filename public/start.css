@@ -84,7 +84,6 @@ main{display:flow-root}                      /* sonst zählt der Rand ganz unten
 #adressForm label{font-family:Pixel,system-ui,sans-serif;font-size:1.6rem}
 #adressForm p{margin-inline:auto}
 #address{margin-bottom:190px}
-header nav a:not(.taste){padding:12px 8px}
 .block footer a{display:inline-block;padding:11px 18px}
 footer p{box-sizing:border-box;width:fit-content;max-width:calc(100% - 24px);margin:12px auto 0;padding:8px 16px;background:#0c0d12;color:#cfd5e2;font-size:.9rem}
 @media (max-width:760px){
@@ -105,5 +104,6 @@ footer p{box-sizing:border-box;width:fit-content;max-width:calc(100% - 24px);mar
   #adressForm .feld{flex-wrap:wrap;justify-content:center}
   #adressForm .taste{width:100%}
 }
+@media (min-width:761px) and (max-width:900px){#knopfWahl{gap:4px}}
 @media (max-width:340px){#knopfWahl{gap:4px}#cape-demo>:first-child{min-height:690px}#models{min-height:940px}}
 @media (prefers-reduced-motion:reduce){#probeLinks span{animation:none}}

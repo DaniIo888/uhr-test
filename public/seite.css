@@ -116,6 +116,7 @@ footer p span{display:inline-block;background:#0c0d12;padding:8px 14px;max-width
 
 /* Handy quer */
 @media (min-width:761px) and (max-height:500px){
+  #uhr .dreid.standuhr{height:var(--uhr)}
   #worte{padding:6px 0 40px}
   #titel{font-size:clamp(2rem,100cqi/(var(--zeichen)*.47),3.6rem);margin-bottom:8px}
   #kurztext{font-size:1.05rem;margin-bottom:16px}
@@ -172,6 +173,11 @@ footer p span{display:inline-block;background:#0c0d12;padding:8px 14px;max-width
   #uhren{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}
   #uhren button{font-size:1.1rem}
 }
-@media (max-width:400px){header #uhrKnopf{width:50px;padding:0}header #uhrKnopf .icon{display:block}header #uhrKnopf span{display:none}}
-@media (max-width:350px){header{padding-inline:12px}.marke{font-size:1.6rem}header nav{gap:8px}}
+@media (max-width:480px){header #uhrKnopf{width:50px;padding:0}header #uhrKnopf .icon{display:block}header #uhrKnopf span{display:none}}
+@media (max-width:350px){header{padding-inline:12px}.marke{font-size:1.6rem;line-height:44px}header nav{gap:8px}}
 @media (prefers-reduced-motion:reduce){.truthahn,.truthahn *{animation:none!important}}
+@media print{
+  #welt,#himmel,.tipp,.truthahn,.brett,#capeHoehle,#modellHoehle,header nav{display:none!important}
+  html,body.block,body.block :is(.taste,.taste *,#datum,footer *){background:#fff!important}
+  body.block *{color:#000!important;text-shadow:none!important}
+}

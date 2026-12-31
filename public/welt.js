@@ -133,8 +133,8 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
   const licht = document.createElement("canvas"), l = licht.getContext("2d");     // nur die Dunkelheit, ein Pixel je Block, wird weich vergrößert
   const feuer = schein("rgba(255,170,70,.42)", "rgba(255,130,40,.15)", "rgba(255,110,30,0)"), glut = schein("rgba(255,150,50,.13)", "rgba(255,110,30,.06)", "rgba(255,90,20,0)");
   const weg = new Set(), teilchen = [];
-  let S, BC, breite, hoehe, oben, spalten, reihen, luft = new Set(), fackeln = [], feld = [], lava = [], lage = 0, von = 0, bis = 0;
-  let neu = true, neuesLicht = true, schatten = null, dunkel = null, himmelVorher = "";       // neu: Blöcke neu malen, neuesLicht: nur die Helligkeit
+  let S, BC, breite, hoehe, oben, spalten, reihen, luft = new Set(), texte = [], fackeln = [], feld = [], lava = [], lage = 0, von = 0, bis = 0;
+  let messen = false, neu = true, neuesLicht = true, schatten = null, dunkel = null, himmelVorher = "";       // neu: Blöcke neu malen, neuesLicht: nur die Helligkeit
   let maus = null, graebt = false, begann = false, letzterAbbau = 0, letztesBild = 0, vorher = 0;
   const schluessel = (x, y) => x + "," + y;
 
@@ -149,6 +149,9 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     if (canvas.height !== h) canvas.height = h;
     canvas.style.width = canvas.width * S + "px"; canvas.style.height = canvas.height * S + "px";
     luft = new Set(); fackeln = [];
+    // Texte, die direkt auf dem Himmel stehen: Sonne und Mond machen ihnen Platz
+    texte = [...document.querySelectorAll("#titel,#kurztext,.worte>:is(h1,p),.kopf h1,.auf-himmel>.marke,.auf-himmel nav a:not(.taste)")].map(e => e.getBoundingClientRect()).filter(r => r.height)
+      .map(r => [r.left / S, (r.top + hier) / S, r.right / S, (r.bottom + hier) / S]);
     let davor = null;
     for (const e of hoehlen()){
       const r = e.getBoundingClientRect();
@@ -208,13 +211,16 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
       const h = t.getHours() + t.getMinutes() / 60, weg = nacht ? ((h + 3) % 24) / 9 : (h - 6) / 15, bogen = Math.sin(Math.PI * weg);      // weg: 0 = geht links auf, 1 = geht rechts unter
       const [vonLinks, vonOben] = S === 2 ? [.87, .76]              // am Handy rechts neben der Figur, sonst wäre sie dahinter oder hinter dem Text
         : himmelWahl === "auto" ? [.54 + .42 * weg, .62 - .5 * bogen] : SONNE[art];
-      const x = Math.round(vonLinks * b), y = Math.round(vonOben * boden);
-      c.fillStyle = nacht ? "#dfe6f5" : "#ffe9a3"; c.fillRect(x - 11, y - 11, 22, 22);
-      c.fillStyle = nacht ? "#c3cde3" : "#fff7d6";
-      if (nacht) for (const [a, d, g] of [[-7,-6,5],[2,1,6],[-5,5,3],[5,-8,3]]) c.fillRect(x + a, y + d, g, g);
-      else c.fillRect(x - 7, y - 7, 14, 14);
+      const y = Math.round(vonOben * boden), stoert = x => texte.some(([l, o, r, u]) => x + 13 > l && x - 13 < r && y + 13 > o && y - 13 < u);
+      const x = [vonLinks, .94, .06].map(v => Math.round(v * b)).find(x => !stoert(x));      // steht überall Text, bleibt sie weg
+      if (x !== undefined){
+        c.fillStyle = nacht ? "#dfe6f5" : "#ffe9a3"; c.fillRect(x - 11, y - 11, 22, 22);
+        c.fillStyle = nacht ? "#c3cde3" : "#fff7d6";
+        if (nacht) for (const [a, d, g] of [[-7,-6,5],[2,1,6],[-5,5,3],[5,-8,3]]) c.fillRect(x + a, y + d, g, g);
+        else c.fillRect(x - 7, y - 7, 14, 14);
+      }
     }
-    c.fillStyle = "#fff";
+    c.fillStyle = art === "farbe" && !hell ? "#000" : "#fff";        // dunkle Wolken, sonst wird helle Schrift darauf blass
     if (welt !== "nether" && welt !== "ende"){                      // Wolken
       c.globalAlpha = { tag: .8, nacht: .07, morgen: .15, abend: .12, farbe: hell ? .45 : .06 }[art];
       for (let i = 0; i < 6; i++){
@@ -223,6 +229,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
         c.fillRect(Math.round(lauf), cy, w, 8); c.fillRect(Math.round(lauf) + 8, cy - 6, w * .5, 6); c.fillRect(Math.round(lauf) + 14, cy + 8, w * .55, 4);
       }
     }
+    c.fillStyle = "#fff";
     const zahl = welt === "schnee" ? 110 : welt === "nether" ? 60 : 0;      // Schneeflocken fallen, Funken steigen auf
     for (let i = 0; i < Math.min(zahl, b * boden / 1000); i++){
       const p = (streu(i, 2, 50) + zeit / 1000 * (.04 + .05 * streu(i, 3, 50))) % 1, gross = 1 + (i % 4 === 0);
@@ -381,13 +388,14 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
   const istFrei = e => e.target instanceof Element && !e.target.closest("a,button,input,select,label,h1,h2,h3,p,li,figure,canvas,form,[data-fest]");
   addEventListener("pointermove", e => {
     if (e.pointerType === "touch") return;
+    if (!(e.buttons & 1)) graebt = false;                           // Loslassen kommt nicht immer an
     maus = { x: e.clientX, y: e.clientY, frei: istFrei(e) }; neuesLicht = true;
   }, { passive: true });
   document.documentElement.addEventListener("pointerleave", () => { maus = null; graebt = false; neuesLicht = true; });
   addEventListener("mousedown", e => {
     begann = !e.button && istFrei(e);
     if (!begann) return;
-    e.preventDefault(); getSelection().removeAllRanges();           // sonst wird beim Ziehen Text markiert
+    e.preventDefault(); getSelection().removeAllRanges(); document.activeElement?.blur();           // sonst wird beim Ziehen Text markiert
     graebt = maus && zelle(maus)[1] >= 0;
   });
   addEventListener("pointerup", () => { graebt = false; });
@@ -404,6 +412,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
   function schleife(jetzt){
     requestAnimationFrame(schleife);
     const dt = Math.min(.05, (jetzt - vorher) / 1000); vorher = jetzt;
+    if (messen){ messen = false; vermessen(); }                     // nicht gleich im ResizeObserver, sonst ist die Welt ein Bild lang leer
     // Die Zeichenfläche ist zwei Bildschirme hoch und rückt beim Scrollen nach. So bleibt alles fest am Text.
     const spiel = canvas.height * S - innerHeight, ende = Math.floor((hoehe - canvas.height * S) / S) * S;
     if (lage < 0 || (scrollY < lage + spiel * .15 && lage > 0) || (scrollY > lage + spiel * .85 && lage < ende)){
@@ -417,11 +426,12 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     if (neu || neuesLicht || bewegt || lebt){ male(jetzt); neu = neuesLicht = false; letztesBild = jetzt; }
   }
   vermessen(); geladen.then(() => { neu = true; });
-  new ResizeObserver(vermessen).observe(canvas.parentElement);
+  new ResizeObserver(() => { messen = true; }).observe(canvas.parentElement);
   addEventListener("resize", vermessen);
   requestAnimationFrame(schleife);
   return {
     feuerwerk,
-    aendere(d){ welt = d.welt ?? welt; himmelWahl = d.himmel ?? himmelWahl; vermessen(); }
+    male(){ neuesLicht = true; },
+    aendere(d){ welt = d.welt ?? welt; himmelWahl = d.himmel ?? himmelWahl; messen = true; }
   };
 }

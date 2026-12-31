@@ -46,7 +46,7 @@ async function zeigeSpieler(name, beispiel = false){
   nurUnten = beispiel;
   antwort("Sucht " + name + " …");
   let d;
-  try { d = await holeSpieler(name); } catch (e){ if (nr === auftrag) antwort(e.message, "schlecht"); return; }
+  try { d = await holeSpieler(name); } catch (e){ if (nr === auftrag){ antwort(e.message, "schlecht"); $("capes").replaceChildren(); $("elytraKnopf").hidden = true; } return; }
   if (nr !== auftrag) return;
   spieler = d; cape = ""; setzeCape();                  // das alte Cape sofort abnehmen
   if (!beispiel){
@@ -68,7 +68,7 @@ async function zeigeSpieler(name, beispiel = false){
   setzeCape();
 }
 // Handy-Tastaturen hängen gern ein Leerzeichen an, in Namen gibt es aber keine
-for (const i of document.querySelectorAll("input")) i.addEventListener("input", () => { if (/\s/.test(i.value)) i.value = i.value.replace(/\s/g, ""); });
+for (const i of document.querySelectorAll("input:not([type=file])")) i.addEventListener("input", () => { if (/\s/.test(i.value)) i.value = i.value.replace(/\s/g, ""); });
 for (const f of document.querySelectorAll("[data-spieler]")) f.onsubmit = e => {
   e.preventDefault();
   const name = f.elements.spieler.value.trim();
@@ -195,22 +195,25 @@ async function zeigeModell(eigenes){
   $("modellText").hidden = !!eigenes; $("modellEigen").hidden = !eigenes;
 }
 function modellAntwort(text, art = ""){ $("modellAntwort").textContent = text; $("modellAntwort").className = "antwort " + art; }
+let modellNr = 0;                                      // es zählt immer die letzte Datei
 async function probiereModell(datei){
   if (!datei) return;
+  const nr = ++modellNr;
   modellAntwort("Öffnet " + datei.name + " …");
   const helfer = await Promise.all([import("/modell-datei.js"), import("/modelle.js")]).catch(e => console.warn(e));
   if (!helfer) return modellAntwort("Das hat gerade nicht geladen. Versuch es bitte noch einmal.", "schlecht");
   try {
     const { name, modell } = await helfer[0].leseModell(datei);
+    if (nr !== modellNr) return;
     await zeigeModell({ id: "eigenes", name, groesse: "gross", daten: modell });
     const da = $("modellReihe").childElementCount;
     modellAntwort(da ? "Da ist es! Dreh es mit der Maus oder dem Finger." : "Dein Browser kann hier leider kein 3D zeigen.", da ? "gut" : "schlecht");
-  } catch (e){ modellAntwort(e.message, "schlecht"); }
+  } catch (e){ if (nr === modellNr) modellAntwort(e.message, "schlecht"); }
 }
 if (matchMedia("(pointer:coarse)").matches) $("modellDatei").removeAttribute("accept");           // Handys kennen .bbmodel nicht und zeigen die Datei sonst vielleicht grau
 $("modellKnopf").onclick = () => $("modellDatei").click();
 $("modellDatei").onchange = e => { probiereModell(e.target.files[0]); e.target.value = ""; };   // leeren, damit dieselbe Datei noch einmal geht
-$("modellZurueck").onclick = () => { modellAntwort(""); zeigeModell().catch(e => console.warn(e)); $("modellKnopf").focus(); };
+$("modellZurueck").onclick = () => { modellNr++; modellAntwort(""); zeigeModell().catch(e => console.warn(e)); $("modellKnopf").focus(); };
 // Fallenlassen klappt auf der ganzen Seite, sonst würde der Browser die Datei öffnen
 const mitDatei = e => e.dataTransfer?.types.includes("Files");
 addEventListener("dragover", e => { if (mitDatei(e)){ e.preventDefault(); $("ablage").classList.add("nah"); } });
@@ -240,21 +243,25 @@ $("ausserdem").append(...AUSSERDEM.map(zeile));
 // ---------- Eigene Adresse ----------
 let warte;
 function wunschAntwort(text, art = ""){ $("wunschAntwort").textContent = text; $("wunschAntwort").className = "antwort " + art; }
+const BELEGT = "Dieser Name ist leider nicht frei.";
+const istFrei = name => fetch("/api/available/" + name, { signal: AbortSignal.timeout(10000) }).then(a => a.json()).then(d => d.frei).catch(() => {});      // undefined: Server antwortet nicht
 function pruefeWunsch(){
   clearTimeout(warte);
   const name = $("wunsch").value.trim().toLowerCase();
   if (!/^[a-z0-9_-]{3,20}$/.test(name)) return wunschAntwort("3 bis 20 Zeichen: a–z, Zahlen, _ und -", name.length > 2 ? "schlecht" : "");
   wunschAntwort("Schaut nach …");
   warte = setTimeout(async () => {
-    const a = await fetch("/api/available/" + name, { signal: AbortSignal.timeout(10000) }).catch(() => null), d = a?.ok ? await a.json().catch(() => null) : null;
+    const frei = await istFrei(name);
     if ($("wunsch").value.trim().toLowerCase() !== name) return;
-    if (!d) return wunschAntwort("");
-    wunschAntwort(d.frei ? `${location.host}/${name} ist noch frei.` : "Dieser Name ist leider nicht frei.", d.frei ? "gut" : "schlecht");
+    if (frei === undefined) return wunschAntwort("");
+    wunschAntwort(frei ? `${location.host}/${name} ist noch frei.` : BELEGT, frei ? "gut" : "schlecht");
   }, 350);
 }
 $("wunsch").oninput = pruefeWunsch;
-$("adressForm").onsubmit = e => {
+$("adressForm").onsubmit = async e => {
   e.preventDefault();
+  const name = $("wunsch").value.trim().toLowerCase();
   if ($("wunschAntwort").classList.contains("schlecht")) return $("wunsch").focus();
-  location.href = "/account#name=" + encodeURIComponent($("wunsch").value.trim().toLowerCase());
+  if (!$("wunschAntwort").classList.contains("gut") && await istFrei(name) === false){ clearTimeout(warte); wunschAntwort(BELEGT, "schlecht"); return $("wunsch").focus(); }      // Enter, bevor die Antwort da war
+  location.href = "/account#name=" + encodeURIComponent(name);
 };

@@ -139,5 +139,6 @@ export function starteUhr(start){
   knopf.onclick = () => schalte(menu.hidden);
   document.getElementById("uhrZu").onclick = () => { schalte(false); knopf.focus({ preventScroll: true }); };
   addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden){ schalte(false); knopf.focus({ preventScroll: true }); } });
+  menu.addEventListener("focusout", e => { if (e.relatedTarget && !e.relatedTarget.closest("#uhrMenu,#uhrKnopf")) schalte(false); });      // sonst verdeckt es, wo man ist
   addEventListener("click", e => { if (!menu.hidden && !e.target.closest("#uhrMenu,#uhrKnopf")) schalte(false); });
 }

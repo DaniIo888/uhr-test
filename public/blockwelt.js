@@ -35,11 +35,12 @@ export function baueBlockwelt({ boden, hoehlen, welt = "wiese", himmel = "auto",
     wurzel.toggleAttribute("data-hell", art === "tag" || (art === "farbe" && schriftAuf(lage.farbe) === "#000"));
     $("himmel").style.height = wert(boden).getBoundingClientRect().bottom + scrollY + "px";
   }
-  maleHimmel(); setInterval(maleHimmel, 60000); new ResizeObserver(maleHimmel).observe(document.querySelector("main"));
+  maleHimmel(); new ResizeObserver(maleHimmel).observe(document.querySelector("main"));
   const bild = starteWelt({
     canvas: $("welt").firstElementChild, boden: () => wert(boden), hoehlen: () => wert(hoehlen), welt, himmel,
     ziel: () => ({ x: innerWidth / 2, y: innerHeight - 24 }), beiPunkt: punkt
   });
+  setInterval(() => { maleHimmel(); bild.male(); }, 60000);
   return {
     feuerwerk: bild.feuerwerk,
     aendere(neu){ Object.assign(lage, neu); maleHimmel(); bild.aendere(neu); }      // zum Beispiel aendere({ welt: "nether" })

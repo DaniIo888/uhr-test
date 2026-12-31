@@ -99,7 +99,7 @@ export function zeigeModelle(liste, ziel){
         weiter = true;
       }
       const g = Math.max(1, Math.min(1024, Math.round(k.breite * Math.min(2, devicePixelRatio))));
-      if (k.bild.width !== g) k.bild.width = k.bild.height = g;
+      if (k.bild.height !== g) k.bild.width = k.bild.height = g;      // die Höhe zählt: neue Canvas sind 300x150
       if (flaeche.width < g || flaeche.height < g) flaeche.width = flaeche.height = g;
       gl.viewport(0, flaeche.height - g, g, g);      // oben links in der gemeinsamen Fläche
       programm(k);

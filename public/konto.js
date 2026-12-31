@@ -50,10 +50,11 @@ function beimSenden(form, meldung, tun){
   $(form).onsubmit = async e => {
     e.preventDefault();
     const knopf = $(form).querySelector("button:not([type=button])");
+    const fokus = document.activeElement === knopf;
     knopf.disabled = true; melde(meldung, "Moment …", true);
     try { melde(meldung, await tun() || "", true); }
     catch (f){ melde(meldung, form === "zugangForm" ? f.message : abgemeldet(f)); }
-    knopf.disabled = false;
+    knopf.disabled = false; if (fokus && document.activeElement === document.body) knopf.focus({ preventScroll: true });      // beim Sperren geht er verloren
   };
 }
 
@@ -104,8 +105,9 @@ function auswahl(liste, gewaehlt){
 function linkPlatz(){ $("linkVoll").hidden = !($("linkNeu").disabled = $("linkListe").childElementCount >= 20); }
 function linkZeile(l = { name: "", url: "", icon: "link" }){
   const zeile = bau("div", "link");
-  zeile.setAttribute("role", "group"); zeile.setAttribute("aria-label", "Link");
+  zeile.setAttribute("role", "group");
   const name = Object.assign(document.createElement("input"), { value: l.name, maxLength: 40, required: true, placeholder: "Mein YouTube" });
+  (name.oninput = () => zeile.setAttribute("aria-label", "Link " + name.value))();
   const url = Object.assign(document.createElement("input"), { value: l.url, maxLength: 1000, required: true, placeholder: "https://…", inputMode: "url", autocapitalize: "none", spellcheck: false });
   const wahl = auswahl(LINK_ICONS, l.icon);
   // "youtube.com/…" ohne https:// automatisch ergänzen
@@ -164,6 +166,7 @@ async function ladeMinecraft(neuerName){
     }
   } catch (e){ if (nr === mcAuftrag){ $("figur").hidden = true; melde("mcMeldung", e.message); } }
 }
+for (const id of ["mc", "neuName"]) $(id).addEventListener("input", () => { if (/\s/.test($(id).value)) $(id).value = $(id).value.replace(/\s/g, ""); });      // hängen Handy-Tastaturen gern an
 $("mcLaden").onclick = () => $("mc").reportValidity() && ladeMinecraft(false);
 $("mc").onchange = () => $("mc").checkValidity() && ladeMinecraft(true);
 $("mc").onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); $("mc").blur(); } };
@@ -237,7 +240,7 @@ function modellPlatz(){
   const frei = MAX_EIGENE - eigene().length;
   for (const z of zeilen()) z.stelle();
   $("modellPlatz").textContent = frei > 0 ? `Noch ${frei} frei.` : "Alle Plätze sind belegt. Lösch erst ein Modell.";
-  $("modellDatei").disabled = frei <= 0;
+  $("modellDatei").disabled = laedtHoch || frei <= 0;
   $("modellVoll").hidden = gezeigte().length < MAX_GEZEIGT;
   $("modellSpeichern").hidden = !zeilen().length;
 }
@@ -257,10 +260,9 @@ async function ladeHoch(dateien){
   const liste = [...dateien], fertig = [], fehler = [];
   if (!liste.length || $("modellDatei").disabled) return;
   const passt = MAX_EIGENE - eigene().length;
-  $("modellDatei").disabled = true; melde("modellMeldung", "Liest die Datei …", true);
+  laedtHoch = $("modellDatei").disabled = true; melde("modellMeldung", "Liest die Datei …", true);
   if (liste.length > passt) fehler.push(`Nur ${passt} ${passt === 1 ? "Modell passt" : "Modelle passen"} noch dazu.`);
   const neue = [];
-  laedtHoch = true;
   try {
     await gleichesKonto();
     const { leseModell } = await import("/modell-datei.js");
@@ -271,7 +273,7 @@ async function ladeHoch(dateien){
       } catch (f){ fehler.push(`${datei.name}: ${f.message}`); }
     }
   } catch (f){ fehler.push(f instanceof TypeError ? "Keine Verbindung zum Server." : abgemeldet(f)); }
-  if (neue.length){ modellPlatz(); $("modellDatei").disabled = true; zeichneModelle(); }
+  if (neue.length){ modellPlatz(); zeichneModelle(); }
   for (const zeile of neue){
     const m = zeile.modell;
     melde("modellMeldung", `Lädt „${m.vorgabe}“ hoch …`, true);
@@ -283,7 +285,7 @@ async function ladeHoch(dateien){
   const was = fertig.length > 1 ? fertig.length + " Modelle sind" : fertig.length ? `„${fertig[0].vorgabe}“ ist` : "";
   melde("modellMeldung", "", true);
   if (was) $("modellMeldung").append(bau("span", "gut", was + (fertig.some(m => m.an)
-    ? " hochgeladen. Klick jetzt auf „Speichern“, damit deine Besucher das sehen." : " hochgeladen. Auf deiner Seite ist aber kein Platz mehr frei.")));
+    ? " hochgeladen. Klick jetzt auf „Speichern“, damit deine Besucher das sehen." : " hochgeladen." + (gezeigte().length >= MAX_GEZEIGT ? " Auf deiner Seite ist aber kein Platz mehr frei." : ""))));
   $("modellMeldung").append(...fehler.map(f => bau("span", "schlecht", f)));
 }
 async function loescheModell(zeile){
@@ -325,11 +327,13 @@ beimSenden("profilForm", "meldung", async () => {
     welt: gewaehlt.welt.value, himmel: gewaehlt.himmel.value, knoepfe: gewaehlt.knoepfe.value,
     modelle: gesendet.map(({ modell: { id, name, groesse, eigen, vorgabe } }) => ({ id, name: name || (eigen ? vorgabe : ""), groesse })) })
     .catch(e => { ungespeichert = true; throw e; });
-  konto.profil = profil; melde("modellMeldung", "", true);
+  konto.profil = profil;
   const weg = gesendet.filter(z => !profil.modelle.some(m => m.id === z.modell.id));      // in einem anderen Tab gelöscht
   if (weg.length){ weg.forEach(z => z.remove()); modellPlatz(); }
-  const falsch = await mcSuche?.then(() => false, e => /gibt es nicht/.test(e.message));
+  const suche = mcSuche?.then(() => false, e => /gibt es nicht/.test(e.message));
+  const falsch = await Promise.race([suche, new Promise(r => setTimeout(r, 2000))]);      // die Suche dauert manchmal lange
   if (ungespeichert) return OFFEN;                         // inzwischen wieder etwas geändert
+  melde("modellMeldung", "", true);
   if (falsch) return "Gespeichert. Diesen Minecraft-Namen gibt es aber nicht, deshalb fehlt deine Figur.";
   return "Gespeichert. Jeder mit deinem Link sieht es jetzt.";
 });

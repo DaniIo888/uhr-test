@@ -17,7 +17,7 @@ export async function holeCapes(id){
 let bibliothek;
 const ladeBibliothek = () => bibliothek ??= new Promise((fertig, fehler) => {
   const s = document.createElement("script");
-  s.src = "/skinview3d/skinview3d.js"; s.onload = () => fertig(window.skinview3d); s.onerror = fehler;
+  s.src = "/skinview3d/skinview3d.js"; s.onload = () => fertig(window.skinview3d); s.onerror = e => { bibliothek = null; s.remove(); fehler(e); };
   document.head.append(s);
 });
 

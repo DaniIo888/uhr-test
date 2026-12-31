@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin – Danilo888</title>
+<link rel="preload" href="/schrift/jersey-15.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/block.css">
+<link rel="stylesheet" href="/konto.css">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body class="block">
+<noscript><p class="ohne-js">Diese Seite braucht JavaScript. Schalte es bitte in deinem Browser ein.</p></noscript>
+<div id="himmel" aria-hidden="true"></div>
+<div id="welt" aria-hidden="true"><canvas></canvas></div>
+
+<header class="auf-himmel">
+  <a class="marke" href="/">Danilo888</a>
+  <nav aria-label="Seite"><a class="taste" href="/account" data-icon="konto">Deine Seite</a></nav>
+</header>
+
+<main>
+  <div class="kopf auf-himmel">
+    <h1>Admin</h1>
+    <p id="laden" role="status">Lädt …</p>
+  </div>
+  <section class="hoehle" id="uebersicht" hidden>
+    <h2>Übersicht</h2>
+    <dl id="zahlen"></dl>
+  </section>
+  <section class="hoehle" id="kontenHoehle" hidden>
+    <h2>Konten</h2>
+    <div class="tafel">
+      <form id="filter" role="search">
+        <label>Suche <input id="suche" type="search" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Name oder E-Mail"></label>
+        <label>Sortieren <select id="sortieren"><option value="neu">Neue zuerst</option><option value="alt">Alte zuerst</option><option value="name">Nach Name</option></select></label>
+      </form>
+      <p id="kontenMeldung" class="antwort" role="status"></p>
+      <div id="konten"></div>
+      <button id="kontenMehr" class="taste" type="button" hidden>Mehr anzeigen</button>
+    </div>
+  </section>
+  <section class="hoehle" id="protokollHoehle" hidden>
+    <h2>Protokoll</h2>
+    <div class="tafel">
+      <p id="protokollLeer">Hier steht bald, was du auf dieser Seite gemacht hast.</p>
+      <ol id="protokoll"></ol>
+      <button id="protokollMehr" class="taste" type="button" hidden>Mehr anzeigen</button>
+    </div>
+  </section>
+</main>
+<div id="xp" aria-hidden="true"><b></b><div><i></i></div></div>
+<footer><a href="/privacy">Datenschutz</a></footer>
+
+<script type="module" src="/admin.js"></script>
+</body>
+</html>

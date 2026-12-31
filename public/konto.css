@@ -3,6 +3,7 @@ html{scroll-padding-bottom:110px}                       /* sonst verdeckt die Sp
 main{min-height:calc(100svh - 150px)}
 .kopf{width:min(900px,100%);box-sizing:border-box;margin:0 auto;padding:18px 36px 42px}
 .block .kopf h1{font-size:clamp(3rem,5vw,4.2rem);margin:0 0 16px}
+#ausgeblendet{margin:16px 0 0;font-weight:600}
 #ansehen{max-width:100%;overflow-wrap:anywhere}            /* lange Namen am Handy */
 .block .hoehle{width:min(900px,100% - 24px);margin-top:170px;padding:34px 36px 44px}
 .block .kopf+.hoehle,.block .kopf+form>.hoehle:first-child{margin-top:104px}

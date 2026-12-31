@@ -53,6 +53,8 @@ main{flex:1}
 /* ---------- Höhlen ---------- */
 .tipp{font-size:.95rem}
 .tipp .icon{margin-right:6px}
+.tipp span{transition:scale .4s ease-in,opacity .4s,visibility .4s}
+.tipp.zu span{scale:1 0;opacity:0;visibility:hidden}              /* der Platz bleibt frei, sonst springt die Seite */
 #capeHoehle{margin-top:170px}
 #capeHoehle[hidden]+#modellHoehle{margin-top:170px}
 main{padding-bottom:190px}

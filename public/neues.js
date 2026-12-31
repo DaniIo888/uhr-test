@@ -19,6 +19,6 @@ export const NEUES = [
 export const AUSSERDEM = [
   { icon: "fluegel", titel: "Elytra", text: "Viele Capes lassen sich auch als Elytra zeigen." },
   { icon: "truthahn", titel: "Truthähne", text: "Wer mag, stellt ein paar Truthähne auf seine Seite. Sie laufen herum und lassen sich werfen." },
-  { icon: "geheim", titel: "Keine Werbung, kein Tracking", text: "Deine E-Mail wird nirgends angezeigt." },
+  { icon: "geheim", titel: "Keine Werbung, kein Tracking", text: "Deine E-Mail wird nicht öffentlich angezeigt." },
   { icon: "weg", titel: "Jederzeit löschbar", text: "Dein Konto kannst du selbst löschen, mit allen Daten." }
 ];

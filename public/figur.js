@@ -113,16 +113,23 @@ export function zeigeCapes(ziel, daten, gewaehlt, beiWahl){
   ziel.replaceChildren(knopf("", leer, "Ohne Cape"));
   const offen = [];
   const capes = [...daten.capes];         // das gespeicherte Cape bleibt wählbar, auch wenn es niemand mehr meldet
-  if (gewaehlt && !capes.some(c => c.id === gewaehlt)) capes.push({ id: gewaehlt, quelle: gewaehlt.startsWith("nrc:") ? "NoRisk Client" : "Dein Cape" });
+  if (gewaehlt && !capes.some(c => c.id === gewaehlt)) capes.push({ id: gewaehlt, quelle: ({ nrc: "NoRisk Client", laby: "Vanilla", vanilla: "Vanilla", optifine: "OptiFine" })[gewaehlt.split(":")[0]] || "Dein Cape" });
   for (const c of capes){
     const canvas = document.createElement("canvas");
     offen.push([canvas, c.id]);
     ziel.append(knopf(c.id, canvas, c.quelle, c.aktuell ? "gerade an" : "früher"));
   }
   if (!capes.length && !daten.fehlt?.length) ziel.append(hinweis("Zu diesem Minecraft-Namen wurde kein Cape gefunden."));
-  if (daten.fehlt?.length) ziel.append(hinweis("Gerade nicht erreichbar: " + daten.fehlt.join(" und ") + "."));
+  if (daten.fehlt?.length) ziel.append(hinweis("Gerade nicht erreichbar: " + new Intl.ListFormat("de").format(daten.fehlt) + "."));
   (async () => {                          // nacheinander, damit die Cape-Dienste nicht bremsen
-    for (const [canvas, id] of offen) try { vorschau(canvas, await ladeBild(capeBild(id))); }
-      catch { canvas.closest("button").remove(); }        // Bild gibt es nicht mehr
+    const bilder = new Map();
+    for (const [canvas, id] of offen){
+      const b = canvas.closest("button");
+      try { vorschau(canvas, await ladeBild(capeBild(id))); } catch { b.remove(); continue; }        // Bild gibt es nicht mehr
+      const bild = canvas.toDataURL(), gleich = bilder.get(bild);
+      // Das gespeicherte Cape kann unter einer alten Kennung noch einmal dabei sein: Dann bleibt der Knopf mit der richtigen Beschriftung
+      if (gleich && id === gewaehlt){ gleich.dataset.id = id; gleich.setAttribute("aria-pressed", b.getAttribute("aria-pressed")); b.remove(); }
+      else if (!gleich) bilder.set(bild, b);
+    }
   })();
 }

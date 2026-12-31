@@ -21,7 +21,7 @@ export const NEUES_PROFIL = {
   welt: "wiese", himmel: "auto", knoepfe: "stein", modelle: []
 };
 // Cape: nrc:<Hash> oder capes:<Hash>
-const CAPE_REGEL = /^(nrc:[0-9a-f]{32}|capes:[0-9a-f]{40,128})$/;
+const CAPE_REGEL = /^((nrc|laby):[0-9a-f]{32}|vanilla:[0-9a-f]{40,64}|capes:[0-9a-f]{40,128}|optifine:\w{1,16})$/;
 
 export const text = (wert, laenge) => (typeof wert === "string" ? wert : "").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, laenge).toWellFormed();
 const farbe = wert => { if (!/^#[0-9a-f]{6}$/i.test(wert)) throw new Error("Eine Farbe ist ungültig."); return wert.toLowerCase(); };

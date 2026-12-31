@@ -79,7 +79,7 @@ sobaldNah($("cape-demo"), () => {
 sobaldNah($("walker"), () => {
   import("/uhren.js").then(m => m.kleineUhr($("laufuhr"))).catch(e => { console.warn(e); $("laufuhr").remove(); });
   laeufer = Promise.all([import("/leben.js"), import("/laeufer.js")]).then(([leben, m]) => {
-    leben.starteLeben(welt.bild, "#laufuhr,#walker h2,#walker p,#walker .taste");
+    leben.starteLeben(welt.bild, "#laufuhr,#walker .taste");
     return m.zeigeVorfuehrung($("lauf"), box => kleineFigur(box, auftrag && !nurUnten && spieler || { datei: "/skin.png", schmal: true }));
   });
   laeufer.then(w => { for (const b of document.querySelectorAll("[data-tu]")){ b.disabled = false; b.onclick = () => w.befiehl(b.dataset.tu); } }).catch(e => console.warn(e));

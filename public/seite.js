@@ -96,7 +96,7 @@ async function start(){
   if (p.modelle.length) sobaldNah($("modellHoehle"), () => import("/modelle.js").then(m => { m.zeigeModelle(p.modelle, $("modellReihe")); if (!$("modellReihe").childElementCount) $("modellHoehle").hidden = true; }).catch(e => console.warn(e)), 400);
   // Was oben herumläuft: der Skin und die Truthähne
   const laeufer = mitFigur || p.truthaehne ? import("/leben.js").then(m => {
-    m.starteLeben(blockwelt.bild, "#uhr canvas,#datum,#titel,#kurztext,#linkliste .taste");
+    m.starteLeben(blockwelt.bild, "#uhr canvas,#linkliste .taste");
     if (p.truthaehne) m.zeigeTruthaehne([$("worte"), $("capeHoehle"), $("modellHoehle")]);
     if (mitFigur) return import("/laeufer.js").then(l => l.zeigeSkin(async box => kleineFigur(box, await spieler, p.cape, p.elytra)));
   }).catch(e => console.warn(e)) : null;

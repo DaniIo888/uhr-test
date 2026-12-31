@@ -2,11 +2,11 @@
 import { bau } from "/blockwelt.js";
 import { wesen, welt, ebene, gehalten, kisten, ruhig, handy, zufall, eins, FALL, spalte, neues, neuerTruthahn, stelle, gehe, landung, messe, steige, unterbrich, legeBretter } from "/leben.js";
 
-const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], NASS = ["#5fa8e8", "#2f6fc0", "#bfe4ff"], GOLD = ["#ffd66b", "#f0a92e", "#c98bff"];
+const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], NASS = ["#5fa8e8", "#2f6fc0", "#bfe4ff"], GOLD = ["#ffd66b", "#f0a92e", "#c98bff"], FEUER = ["#ffb13d", "#ff7a2e", "#fff2c4", "#8d93a3"];
 // Kurze Emotes an Ort und Stelle, mit ihrer Dauer in Sekunden. Die Haltung dazu steht in male()
 const EMOTES = { laptop: 5.8, winken: 2.8, ducken: 1.8, huepfen: 1.6, umsehen: 2.4, tanzen: 4.4, sitzen: 5, verbeugen: 2, klatschen: 2.2, schwert: 2.4, jubeln: 1.3 };
 // Lange Auftritte, bei denen er sich bewegt: Generatoren, siehe fuehreAuf() in leben.js. yield antwortet mit der vergangenen Zeit
-const AUFTRITTE = { klettern, wasser, salto, schlafen, feuerwerk, perle };
+const AUFTRITTE = { klettern, wasser, salto, schlafen, feuerwerk, perle, elytra };
 const HIER = ["laptop", "winken", "winken", "ducken", "huepfen", "umsehen", "tanzen", "sitzen", "verbeugen", "klatschen", "schwert", "salto", "schlafen", "feuerwerk"];
 
 function* warte(sekunden){ while (sekunden > 0) sekunden -= yield; }
@@ -46,7 +46,7 @@ function schacht(w, s, von, r, durch){
   for (let i = von - 1; i >= r - 2; i--) if (welt.fest(s, i)) return false;
   return durch || !kisten.some(k => k.r > s * B - 2 && k.l < (s + 1) * B + 2 && k.u > (r - 1.9) * B && k.o < von * B - 2);
 }
-// Wo er hochklettern kann: am liebsten auf die Uhr, sonst auf Titel oder Links
+// Wo er hochklettern kann: am liebsten auf die Uhr, sonst auf die Links
 function kletterziel(w){
   const B = welt.block, von = Math.round(w.y / B), hoch = k => w.y - k.o > 1.6 * B && k.o + welt.oben > 1.9 * B;
   const alle = [...new Set(kisten.filter(k => hoch(k) && k.element !== w.auf?.element).map(k => k.element))];
@@ -209,6 +209,89 @@ function* perle(w){
   yield* mache(w, "winken");
 }
 
+// ---------- Flug mit der Elytra ----------
+// Erst wird der ganze Weg geplant (Punkte für seine Mitte), dann fliegt er ihn ab: Start, Loopings, vielleicht eine Wende, Landung.
+function flugplan(w){
+  const B = welt.block, H = w.hoch * B / 2, grund = w.boden ?? 0, links = Math.max(0, w.von ?? 0) + B, rechts = Math.min(welt.breite, w.bis ?? Infinity) - B;
+  const decke = Math.max(Math.max(0, scrollY) - welt.oben + 1.4 * B, grund - (w.boden === undefined ? 13 : 8) * B), tief = grund - 1.8 * B;
+  const R = Math.min(2.2 * B, (tief - decke) / 2, (rechts - links) * .2);
+  if (w.y > grund + 2 || R < .9 * B) return null;
+  const d = rechts - w.x > w.x - links ? 1 : -1, weite = d > 0 ? rechts - w.x : w.x - links, hoehe = tief - Math.random() * (tief - decke - 2 * R);
+  const zahl = ruhig.matches ? 0 : eins([2, 2, 3]), anlauf = Math.max(1.2 * B, Math.min(3.2 * B, weite - R)), abstand = Math.max(0, Math.min(3.6 * B, (weite - anlauf - R) / Math.max(1, zahl - 1)));
+  const punkte = [{ x: w.x, y: w.y - H }], ende = () => punkte.at(-1);
+  const bogen = (a, b, c, schub) => {                  // Bézierkurve vom letzten Punkt nach c
+    const p = ende();
+    for (let i = 1; i <= 40; i++){ const t = i / 40, u = 1 - t, m = k => u * u * u * p[k] + 3 * u * u * t * a[k] + 3 * u * t * t * b[k] + t * t * t * c[k]; punkte.push({ x: m("x"), y: m("y"), schub: schub && t < schub }); }
+  };
+  const kreis = (r, teil) => {                         // nach oben herum. teil: 1 ist ein ganzer Looping
+    const p = ende();
+    for (let i = 1; i <= 60 * teil; i++){ const a = i / 60 * 2 * Math.PI; punkte.push({ x: p.x + d * r * Math.sin(a), y: p.y - r * (1 - Math.cos(a)), schub: i < 22 }); }
+  };
+  const x1 = w.x + d * anlauf;
+  bogen({ x: w.x + d * .3 * B, y: w.y - H - 2.4 * B }, { x: x1 - d * 1.6 * B, y: hoehe }, { x: x1, y: hoehe }, .7);
+  for (let i = 0; i < zahl; i++){
+    if (i && abstand > 4) punkte.push({ x: ende().x + d * abstand, y: hoehe });
+    kreis(R * (i % 2 ? .8 : 1), 1);
+  }
+  // Landen: weiter geradeaus, oder nach einem halben Looping auf dem Rückweg
+  const suche = (nach, von) => {
+    const orte = [];
+    for (let s = 0; s * B < welt.breite; s++){
+      const x = (s + .5) * B, y = landung(w, x, Math.min(w.y, grund) - 1, true), weit = (x - von) * nach;
+      if (imFeld(w, x) && weit > 4 * B && weit < 13 * B && y <= grund + 2 && !kisten.some(k => k.l < x + .4 * B && k.r > x - .4 * B && k.u > y - 1.9 * B && k.o < y - 2)) orte.push({ x, y });
+    }
+    return eins(orte);
+  };
+  let nach = d, ort = Math.random() < .5 && suche(d, ende().x);
+  if (!ort && !ruhig.matches && (ort = suche(-d, ende().x))){ kreis(R * .9, .5); ende().rolle = true; nach = -d; }
+  ort ||= suche(d, ende().x);
+  if (!ort) return null;
+  const weit = Math.abs(ort.x - ende().x), ziel = { x: ort.x, y: ort.y - H };
+  bogen({ x: ende().x + nach * weit * .45, y: ende().y }, { x: ort.x - nach * weit * .4, y: ziel.y - .15 * B }, ziel);
+  return { d, punkte, y: ort.y };
+}
+function* elytra(w){
+  const B = welt.block, oben = welt.oben, plan = flugplan(w);
+  if (!plan) return yield* mache(w, "umsehen");
+  const { punkte } = plan, schief = w.hoch - w.breit, laenge = punkte.map((p, i) => i ? Math.hypot(p.x - punkte[i - 1].x, p.y - punkte[i - 1].y) : 0), ganz = laenge.reduce((a, b) => a + b);
+  w.richtung = plan.d;
+  const vorne = bau("div"), zurueck = w.element.parentNode;
+  vorne.className = "vorne"; vorne.setAttribute("aria-hidden", "true");
+  try {
+    w.fluegel = true; welt.funken(w.x, w.y - B, LILA, 14);
+    yield* mache(w, "breitet", .8);
+    yield* mache(w, "zuendet", .35);
+    w.tut = "fliegt"; w.schwebt = w.geist = true;
+    zurueck.after(vorne); vorne.append(w.element);
+    let i = 1, rest = 0, weg = 0, tempo = 7 * B, funke = 0;
+    while (i < punkte.length){
+      const dt = yield;
+      if (B !== welt.block || oben !== welt.oben) return;       // das Fenster hat sich geändert
+      const p = punkte[i], q = punkte[i - 1], nx = (p.x - q.x) / (laenge[i] || 1), ny = (p.y - q.y) / (laenge[i] || 1), bleibt = (ganz - weg) / B;
+      w.schub = !!p.schub;
+      tempo += (B * Math.min(9.5 + 3.5 * ny + (p.schub ? 3 : 0), 3.5 + bleibt * 1.6) - tempo) * Math.min(1, 6 * dt);
+      let schritt = tempo * dt; weg += schritt;
+      while (i < punkte.length && rest + schritt >= laenge[i]){
+        schritt -= laenge[i] - rest; rest = 0;
+        if (punkte[i].rolle) w.richtung *= -1;         // rollt sich wieder auf den Bauch
+        i++;
+      }
+      rest += i < punkte.length ? schritt : 0;
+      const a = punkte[Math.min(i, punkte.length - 1)], v = punkte[i - 1], t = i < punkte.length ? rest / (laenge[i] || 1) : 0, x = v.x + (a.x - v.x) * t, y = v.y + (a.y - v.y) * t;
+      // Der Kopf zeigt in Flugrichtung, kurz vor dem Boden richtet er sich auf
+      const soll = bleibt < 1.3 ? 0 : Math.atan2(nx, -ny) * 180 / Math.PI;
+      w.dreh += (((soll - w.dreh) % 360 + 540) % 360 - 180) * Math.min(1, 14 * dt);
+      const winkel = w.dreh * Math.PI / 180;
+      w.x = x; w.y = y + w.hoch * B / 2 - Math.abs(Math.sin(winkel)) * schief * B / 2;
+      if (w.schub && (funke += dt) > .035){ funke = 0; welt.funken(x - Math.sin(winkel) * B * .9, y + Math.cos(winkel) * B * .9 + B * .2, FEUER, 5); }
+    }
+    Object.assign(w, { y: plan.y, dreh: 0, vx: 0, vy: 0, auf: null, schwebt: false, geist: false, schub: false });
+    welt.staub(w.x, w.y);
+    yield* mache(w, "jubeln");
+    welt.funken(w.x, w.y - B, LILA, 14);
+  } finally { w.fluegel = w.schub = false; if (vorne.isConnected){ zurueck.append(w.element); vorne.remove(); } }
+}
+
 // ---------- Die Figur ----------
 // baue(box): antwortet mit der Figur, siehe kleineFigur() in figur.js
 export async function zeigeSkin(baue){
@@ -253,9 +336,26 @@ export async function zeigeSkin(baue){
   };
   const apfel = gegenstand(0, 11, [0, -12.5, 2], true), voll = gegenstand(1, 9, [0, -13, 1]), leer = gegenstand(2, 9, [0, -13, 1]), schwert = gegenstand(3, 15, [0, -13, 2]), kugel = gegenstand(4, 7, [0, -12, 1]), rakete = gegenstand(5, 9, [0, -14, 1]);
   const dinge = [apfel, voll, leer, schwert, kugel, rakete];
+  // Die Elytra: Trägt er keine eigene, bekommt er für den Flug eine graue
+  const spieler = figur.playerObject, elytren = new Bild(maleFluegel());
+  elytren.magFilter = elytren.minFilter = haut.magFilter; elytren.generateMipmaps = false; elytren.colorSpace = haut.colorSpace; elytren.needsUpdate = true;
+  let vorher = null, auf = 0;
+  const zeigeFluegel = () => {
+    const e = spieler.elytra;
+    if (w.fluegel){
+      if (e.map !== elytren && spieler.backEquipment !== "elytra"){ vorher = { art: spieler.backEquipment, bild: e.map }; e.map = elytren; spieler.backEquipment = "elytra"; }
+    } else if (vorher){
+      if (e.map === elytren){ e.map = vorher.bild; spieler.backEquipment = vorher.art; }      // sonst hat er inzwischen etwas anderes an
+      vorher = null;
+    }
+    if (!w.fluegel && !auf) return;
+    auf = w.fluegel ? auf + ((w.tut === "jubeln" ? .3 : 1) - auf) * .16 : 0;
+    const l = e.leftWing.rotation; l.x = .26 + .1 * auf; l.y = .01 + .12 * auf; l.z = .26 + 1.15 * auf + (w.tut === "fliegt" && !ruhig.matches ? Math.sin(performance.now() / 90) * .04 : 0);
+    e.updateRightWing();
+  };
   const inDerHand = () => {                            // Laptop und Holz sind keine Bilder
     const t = w.tut;
-    return t === "fuettert" || (w.ziel && t === "geht") ? apfel : t === "zielt" ? voll : t === "wasser" || t === "schoepft" ? (w.eimer === "voll" ? voll : leer) : t === "schwert" ? schwert : t === "wirft" ? kugel : t === "feuerwerk" ? rakete : null;
+    return t === "fuettert" || (w.ziel && t === "geht") ? apfel : t === "zielt" ? voll : t === "wasser" || t === "schoepft" ? (w.eimer === "voll" ? voll : leer) : t === "schwert" ? schwert : t === "wirft" ? kugel : t === "feuerwerk" || t === "zuendet" || (t === "fliegt" && w.schub) ? rakete : null;
   };
 
   const beginne = (tut, rest) => { w.tut = tut; w.rest = w.dauer = rest; w.vx = 0; };
@@ -294,14 +394,14 @@ export async function zeigeSkin(baue){
     if (w.tut !== "steht") return beginne("steht", zufall(.4, 1.2));
     if (!w.gegruesst){ w.gegruesst = true; return starte("winken"); }
     const nah = hungrig(), wuerfel = Math.random();
-    if (w.auf && wuerfel < .6) starte("wasser");
+    if (w.auf && wuerfel < .65) starte(eins(["wasser", "wasser", "elytra", "perle"]));
     else if (nah.length && wuerfel < .25) fuettere(eins(nah));
-    else if (!w.auf && wuerfel < .4) starte(eins(["klettern", "klettern", "wasser", "perle"]));
-    else if (wuerfel < .75) starte(eins(HIER));
+    else if (!w.auf && wuerfel < .5) starte(eins(["klettern", "klettern", "wasser", "perle", "perle", "elytra"]));
+    else if (wuerfel < .8) starte(eins(HIER));
     else { w.tut = "geht"; w.richtung = eins([-1, 1]); w.rest = zufall(2, 6); }
   };
 
-  const SEITLICH = { geht: 1.15, springt: 1.15, fuettert: 1.15, wirft: 1.15, wasser: .8, zielt: .9, schoepft: .8, laptop: .95, schwert: .8, verbeugen: .75, baut: .7, duckt: 1.15, salto: 1.15 };
+  const SEITLICH = { geht: 1.15, springt: 1.15, fuettert: 1.15, wirft: 1.15, wasser: .8, zielt: .9, schoepft: .8, laptop: .95, schwert: .8, verbeugen: .75, baut: .7, duckt: 1.15, salto: 1.15, breitet: 2.5, zuendet: 1.3, fliegt: 1.9 };
   const VORNE = new Set(["winken", "tanzen", "sitzen", "klatschen", "jubeln", "schlaeft"]);      // schaut den Besucher an
   let blick = .4;
   w.male = () => {
@@ -319,6 +419,7 @@ export async function zeigeSkin(baue){
     const ding = inDerHand();
     for (const d of dinge) d.visible = d === ding;
     ding?.male(t);
+    zeigeFluegel();
     if (w.liegt > 0) return;
     const zeigeVor = winkel => { rechts.rotation.x = winkel; };
     if (tut === "geht"){
@@ -343,6 +444,12 @@ export async function zeigeSkin(baue){
     else if (tut === "zielt"){ zeigeVor(-1); head.rotation.x = .6; }
     else if (tut === "wasser"){ zeigeVor(-.8); links.rotation.z = 1.9; head.rotation.x = .6; beinL.rotation.x = -.35; beinR.rotation.x = .3; }
     else if (tut === "wirft"){ const s = 1 - w.rest / w.dauer; zeigeVor(s < .6 ? -2.8 * s / .6 : -2.8 + (s - .6) * 4); }
+    else if (tut === "breitet"){ links.rotation.z = .5; rechts.rotation.z = -.5; }
+    else if (tut === "zuendet"){ hocke(); zeigeVor(-2.4); }
+    else if (tut === "fliegt"){                                                  // liegt in der Luft und schaut nach vorn
+      head.rotation.x = -.75; links.rotation.z = .3; rechts.rotation.z = -.3; beinL.rotation.x = .08; beinR.rotation.x = -.04;
+      if (ding) zeigeVor(-2.5);
+    }
     else if (tut === "feuerwerk"){ zeigeVor(-2.7); head.rotation.x = -.35; }
     else if (tut === "salto"){ beinL.rotation.x = beinR.rotation.x = -1.1; links.rotation.x = rechts.rotation.x = -1; }
     else if (tut === "schlaeft"){ links.rotation.z = .1; rechts.rotation.z = -.1; head.rotation.x = .1 + Math.sin(t * 2) * .04; }
@@ -376,6 +483,20 @@ export async function zeigeSkin(baue){
   };
   w.kleide = figur.kleide; w.haenge = figur.haenge;
   return w;
+}
+// Flügel selbst gemalt, im Format von Minecraft: vorne ab (24, 2), hinten ab (36, 2), je 10x20 Pixel, dazu die schmalen Kanten
+function maleFluegel(){
+  const c = document.createElement("canvas").getContext("2d"), farben = ["#8f8fa8", "#a3a3bd", "#b6b6cf", "#c8c8dc"];
+  c.canvas.width = 64; c.canvas.height = 32;
+  c.fillStyle = "#6d6d86"; c.fillRect(24, 0, 10, 2);
+  for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++){                     // x = 9 ist die Kante vorne am Flügel
+    const ab = y < 7 ? 0 : (y - 7) * .55 + (y % 4 === 3 ? 1 : 0);                // unten laufen die Federn spitz zu
+    if (x < ab) continue;
+    c.fillStyle = x > 7 ? "#6d6d86" : y % 4 === 3 || x < ab + 1 ? "#77778f" : farben[(x + (y >> 2)) % 4];
+    c.fillRect(24 + x, 2 + y, 1, 1); c.fillRect(45 - x, 2 + y, 1, 1);
+    if (x === 9) c.fillRect(34, 2 + y, 2, 1);
+  }
+  return c.canvas;
 }
 // Vorführung auf der Startseite: Skin und Truthahn auf einem Boden aus Brettern
 export async function zeigeVorfuehrung(eltern, baue){

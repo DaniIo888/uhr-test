@@ -443,7 +443,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     legeBrett(x, y, beiAbbau){ bretter.set(schluessel(x, y), beiAbbau); },
     nimmBrett(x, y){ bretter.delete(schluessel(x, y)); },
     staub(x, y){ splitter(x / S, (oben + y) / S - 4, () => "#b8a999", 10); },
-    funken(x, y, farben){ if (!ruhig.matches) for (let i = 0; i < 26; i++) dazu({ x: x / S + Math.random() * 14 - 7, y: (oben + y) / S + Math.random() * 24 - 12, vx: Math.random() * 40 - 20, vy: Math.random() * 40 - 20, leben: .5 + Math.random() * .6, farbe: farben[i % farben.length] }); },
+    funken(x, y, farben, zahl = 26){ if (!ruhig.matches) for (let i = 0; i < zahl; i++) dazu({ x: x / S + Math.random() * 14 - 7, y: (oben + y) / S + Math.random() * 24 - 12, vx: Math.random() * 40 - 20, vy: Math.random() * 40 - 20, leben: .5 + Math.random() * .6, farbe: farben[i % farben.length] }); },
     male(){ neuesLicht = true; },
     aendere(d){ welt = d.welt ?? welt; himmelWahl = d.himmel ?? himmelWahl; messen = true; }
   };

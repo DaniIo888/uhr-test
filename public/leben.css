@@ -21,7 +21,14 @@ html.haelt,html.haelt *{cursor:grabbing!important;user-select:none;-webkit-user-
 .mit-brett{position:relative}
 .wasser{position:absolute;overflow:hidden;opacity:.82;filter:saturate(1.7) brightness(1.1)}
 .wasser::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--b)*8);background:url(/figuren/wasser.png) 0 0/100% 100%;image-rendering:pixelated;animation:fliessen .9s steps(8) infinite}
-.perle{position:absolute;left:-12px;top:-12px;width:24px;height:24px;background:url(/figuren/gegenstaende.png) 57.1429% 0/800% 100%;image-rendering:pixelated}
+.perle{position:absolute;left:-12px;top:-12px;width:24px;height:24px;background:url(/figuren/gegenstaende.png) 40% 0/1100% 100%;image-rendering:pixelated}
+.schlag{position:fixed;left:0;top:0;z-index:5;pointer-events:none;image-rendering:pixelated}      /* TNT, Rauch und Trümmer (kanone.js) */
+.kaputt{opacity:0!important;pointer-events:none!important}
+.kaputt:focus-visible{opacity:1!important}
+.heil{animation:zusammen .55s steps(5) both}
+@keyframes zusammen{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}
+html.bebt :is(#welt,#leben){animation:beben .16s linear infinite}
+@keyframes beben{0%,100%{transform:none}25%{transform:translate(5px,-4px)}50%{transform:translate(-5px,3px)}75%{transform:translate(3px,5px)}}
 .riss{position:absolute;image-rendering:pixelated}                            /* Block, den der Skin gerade abbaut */
 .druckwelle{position:absolute;width:calc(var(--b)*5);height:calc(var(--b)*1.6);margin:calc(var(--b)*-.8) 0 0 calc(var(--b)*-2.5);border:4px solid #fff;border-radius:50%;animation:druck .45s ease-out forwards}      /* Treffer mit dem Mace */
 @keyframes druck{from{transform:scale(.1);opacity:.9}to{transform:none;opacity:0}}
@@ -32,4 +39,4 @@ html.haelt,html.haelt *{cursor:grabbing!important;user-select:none;-webkit-user-
 @keyframes blinzeln{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 @keyframes huepfen{0%,88%,96%,100%{transform:none}90%{transform:scaleY(.93)}93%{transform:translateY(-12px)}}
 @keyframes aufsteigen{to{transform:translateY(-46px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.truthahn,.truthahn *,.herzchen,.wasser::before{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.truthahn,.truthahn *,.herzchen,.wasser::before,.heil{animation:none!important}}

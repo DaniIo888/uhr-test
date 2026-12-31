@@ -1,7 +1,7 @@
 // Was in einem Profil stehen darf. Alles andere wird abgelehnt oder weggelassen.
 export const NAME_REGEL = /^[a-z0-9_-]{3,20}$/;
 export const VERBOTENE_NAMEN = new Set(["api", "konto", "datenschutz", "impressum", "index", "admin", "login", "uhren",
-  "modelle", "skin", "links", "profil", "seite", "static", "assets", "www", "test", "hilfe", "support", "danilo",
+  "modelle", "skin", "links", "profil", "seite", "static", "assets", "www", "test", "hilfe", "support", "danilo", "danilo888",
   "account", "privacy", "profile", "me", "register", "logout", "settings", "home", "about", "news", "help", "imprint", "terms",
   "models", "model", "bloecke", "schrift", "skinview3d"]);
 const UHREN = ["spieluhr", "klapptafel", "wanduhr", "lampen", "schild", "erfahrung", "schnellleiste"];
@@ -10,8 +10,8 @@ const ALTE_UHREN = ["wecker", "standuhr", "kaminuhr", "navy", "gold", "blush", "
 const neueUhr = id => ALTE_UHREN.includes(id) ? "spieluhr" : id;
 const WELTEN = ["wiese", "wueste", "schnee", "nether", "ende"], HIMMEL = ["auto", "morgen", "tag", "abend", "nacht", "farbe"];
 const KNOEPFE = ["stein", "holz", "farbe"], GROESSEN = ["klein", "mittel", "gross"];
-// Danilos eigene Modelle dürfen nur auf seinen Seiten stehen
-export const DANILOS_SEITEN = ["danilo888", "_danilo"];
+// Danilos Konto: Nur hier gibt es seine eigenen Modelle und die Admin-Seite
+export const DANILO = "_danilo";
 const DANILOS_MODELLE = ["anarchy", "xp", "briefkasten", "hut", "figur"];
 const ICONS = ["link", "web", "youtube", "twitch", "instagram", "video", "chat", "github", "twitter", "reddit",
   "steam", "spotify", "minecraft", "musik", "email", "spiel", "herz", "shop"];
@@ -29,7 +29,7 @@ const farbe = wert => { if (!/^#[0-9a-f]{6}$/i.test(wert)) throw new Error("Eine
 const eins = (liste, wert, was) => { if (!liste.includes(wert)) throw new Error(was + " gibt es nicht. Lade die Seite neu."); return wert; };
 
 // Welche Modelle auf dieser Seite stehen dürfen. eigene = Nummern der hochgeladenen Modelle dieses Kontos
-export const erlaubteModelle = (name, eigene) => DANILOS_SEITEN.includes(name) ? [...DANILOS_MODELLE, ...eigene] : eigene;
+export const erlaubteModelle = (name, eigene) => name === DANILO ? [...DANILOS_MODELLE, ...eigene] : eigene;
 
 // Macht aus dem gespeicherten Text ein Profil. Alte Profile kennen welt, himmel und knoepfe noch nicht,
 // ihre Modelle sind nur eine Liste von Kürzeln, und ihre Uhr gibt es vielleicht nicht mehr. In der Datenbank bleibt alles, wie es ist.

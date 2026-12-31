@@ -1,5 +1,5 @@
 // Alles, was auf der Blockwelt herumläuft: die Truthähne und der Skin der Seite (laeufer.js). Sie fallen, wenn man unter ihnen abbaut,
-// und man kann sie mit der Maus oder dem Finger hochheben und werfen. Uhr, Titel und Knöpfe sind für sie fest (siehe kisten).
+// und man kann sie mit der Maus oder dem Finger hochheben und werfen. Uhr und Knöpfe sind für sie fest (siehe kisten), Texte nicht.
 // x: Mitte, y: Füße, beides in Bildpunkten. y zählt ab der Oberfläche, darüber ist es negativ.
 import { bau } from "/blockwelt.js";
 import { istFrei } from "/welt.js";
@@ -43,20 +43,14 @@ function streifen(bild){                              // [von, bis, oben, unten]
 export function messe(){
   const neu = [], hier = scrollY - welt.oben;
   for (const element of auswahl ? document.querySelectorAll(auswahl) : []){
-    let r = element.getBoundingClientRect(), o = r.top;
+    const r = element.getBoundingClientRect();
     if (!r.width || !r.height) continue;
     if (element instanceof HTMLCanvasElement){
       const mal = r.width / element.width;
       for (const s of streifen(element)) neu.push({ element, l: r.left + s[0] * mal, r: r.left + s[1] * mal, o: r.top + s[2] * mal + hier, u: r.top + s[3] * mal + hier });
       continue;
     }
-    if (!element.textContent.trim()) continue;
-    if (/^(H\d|P)$/.test(element.tagName)){             // nur der Text selbst zählt, nicht die ganze Zeile
-      const bereich = document.createRange(); bereich.selectNodeContents(element); r = bereich.getBoundingClientRect();
-      probe.font = getComputedStyle(element).font;
-      const m = probe.measureText(element.textContent); o = r.top + Math.max(0, m.fontBoundingBoxAscent - m.actualBoundingBoxAscent);
-    }
-    neu.push({ element, l: r.left, r: r.right, o: o + hier, u: r.bottom + hier });
+    neu.push({ element, l: r.left, r: r.right, o: r.top + hier, u: r.bottom + hier });
   }
   kisten = neu;
 }
@@ -189,7 +183,7 @@ function zeichne(w){
 function schleife(jetzt){
   requestAnimationFrame(schleife);
   const dt = Math.min(.05, (jetzt - vorher) / 1000); vorher = jetzt;
-  if (jetzt - gemessen > 400){ gemessen = jetzt; messe(); }      // Uhr, Schrift und Fenster können sich ändern
+  if (jetzt - gemessen > 400){ gemessen = jetzt; messe(); }      // Uhr und Fenster können sich ändern
   for (const w of wesen){
     w.phase += dt * (w.vx ? Math.abs(w.vx) / welt.block * 5 : 0);
     if (w === gehalten){

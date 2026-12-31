@@ -1,5 +1,6 @@
 /* Was auf der Blockwelt herumläuft: Truthähne und der Skin (leben.js) */
 #leben{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;overflow-anchor:none}
+.vorne{position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none}      /* beim Fliegen: vor den Links, Klicks gehen durch */
 .wesen{position:absolute;left:0;top:0;will-change:transform}
 .wesen.skin{image-rendering:pixelated}
 .wesen canvas{display:block}

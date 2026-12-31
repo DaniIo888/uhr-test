@@ -1,8 +1,9 @@
 // Neuigkeiten auf der Startseite. Bei jeder neuen Funktion oben einen Eintrag ergänzen (siehe CLAUDE.md).
 // icon: ein Name aus icons.js, ort: wohin ein Klick führt (darf fehlen)
 export const NEUES = [
+  { datum: "2026-12-31", icon: "elytra", titel: "Dein Skin fliegt Loopings", text: "Ab und zu zieht er eine Elytra an und startet mit Raketen. Enderperlen wirft er jetzt auch öfter.", ort: "#walker" },
   { datum: "2026-12-31", icon: "treppe", titel: "Dein Skin kann viel mehr", text: "Er baut sich zur Uhr hoch, springt herunter und landet im Wasser. Er winkt dir zu, tanzt, schläft und kann noch mehr. Truthähne bekommen jetzt einen OP-Gap.", ort: "#walker" },
-  { datum: "2026-12-31", icon: "uhr", titel: "Uhr, Titel und Links sind fest", text: "Wirf deinen Skin oder einen Truthahn dagegen: Sie prallen ab oder bleiben oben stehen.", ort: "#walker" },
+  { datum: "2026-12-31", icon: "uhr", titel: "Uhr und Links sind fest", text: "Wirf deinen Skin oder einen Truthahn dagegen: Sie prallen ab oder bleiben oben stehen.", ort: "#walker" },
   { datum: "2026-12-31", icon: "laufen", titel: "Dein Skin läuft herum", text: "Statt groß unter der Uhr zu stehen, füttert er Truthähne, holt den Laptop raus und fällt, wenn du unter ihm gräbst. Du kannst ihn auch werfen.", ort: "#walker" },
   { datum: "2026-12-31", icon: "uhr", titel: "Deine Uhr, deine Wahl", text: "Welche Uhr auf deiner Seite steht, bestimmst jetzt nur noch du.", ort: "/account" },
   { datum: "2026-12-31", icon: "umhang", titel: "OptiFine-Capes", text: "Sie kommen jetzt direkt von OptiFine und werden zuverlässig gefunden.", ort: "#cape-demo" },

@@ -11,7 +11,7 @@ const BLOECKE = {
   redstone: "#815c59", lapis: "#70727d", smaragd: "#747a68", diamant: "#7a7d7f", quarz: "#854036", nethergold: "#8e472a", "t-kohle": "#3f3c3b", "t-kupfer": "#534743",
   "t-eisen": "#585350", "t-gold": "#574e41", "t-redstone": "#5a3d3c", "t-lapis": "#3f4b5b", "t-smaragd": "#405248", "t-diamant": "#4b5d65", lava: "#b32d11"      // danach sieben weitere Bilder für die Lava
 };
-const NR = Object.fromEntries(Object.keys(BLOECKE).map((name, i) => [name, i]));
+export const NR = Object.fromEntries(Object.keys(BLOECKE).map((name, i) => [name, i]));
 const KIPPBAR = new Set(["erde", "stein", "kies", "schnee", "netherrack", "seelensand", "schwarzstein", "endstein"]);      // dürfen auch auf dem Kopf stehen
 const FEST = new Set(["purpur", "sand", "sandstein"]);                 // werden gar nicht gespiegelt
 const PUNKTE = { kohle: 2, kupfer: 2, eisen: 3, quarz: 3, nethergold: 3, glowstone: 3, obsidian: 3, lapis: 4, redstone: 4, purpur: 4, gold: 5, diamant: 8, smaragd: 10 };      // alles andere 1
@@ -22,7 +22,7 @@ const HACKE = { gras: "hacke-erde", erde: "hacke-erde", sand: "schritt-sand", ki
 const FEUERWERK = ["#ffd66b", "#ff7d86", "#7fe3ff", "#b79bff", "#8be0a4", "#ffffff"];
 
 // Immer dieselbe Zufallszahl (0 bis 1) für dieselbe Stelle, damit die Welt beim Neuzeichnen gleich bleibt
-function streu(x, y, z = 0){
+export function streu(x, y, z = 0){
   let h = Math.imul(x + 101, 374761393) ^ Math.imul(y + 211, 668265263) ^ Math.imul(z + 307, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;

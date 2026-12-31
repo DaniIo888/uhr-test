@@ -17,6 +17,7 @@ Im Mineclonia-Ordner `mcl_core` steht noch der alte Satz, die Texturen seien aus
   - Gras: graue Halme grün eingefärbt (Mitte `#7fb84f`) und auf die Erde gelegt.
   - Kupfer-Erz: auf den Stein gelegt. Eis: war halb durchsichtig, liegt jetzt auf Hellblau.
   - Lava: acht der 16 Bilder der Bewegung (jedes zweite).
+- `film.png`: vier Bilder für den Film auf der Startseite (`film.js`): Gras von oben, Stamm, Stamm von oben, Laub. Gras und Laub sind grau und wurden grün eingefärbt (Mitte `#7fb84f` und `#5f983c`), auf 64 Farben verkleinert.
 - `stein.png`, `bretter.png`, `erde.png`: unverändert, nur kleiner gespeichert.
 - `welt-*.png`: aus den Blöcken zusammengesetzt. Himmel, Sonne, Wolken, Schnee, Funken und Sterne sind selbst gemalt.
 
@@ -37,4 +38,5 @@ Ordner in Mineclonia: `mods/ITEMS/`
 | endstein, purpur | `mcl_end/textures/mcl_end_end_stone.png`, `mcl_end_purpur_block.png` |
 | fackel | `mcl_torches/textures/default_torch_on_floor.png` |
 | lava | `mcl_core/textures/default_lava_source_animated.png` |
+| `film.png` | `mcl_core/textures/mcl_core_grass_block_top.png`, `default_tree.png`, `default_tree_top.png`, `default_leaves.png` |
 | `bretter.png` | `mcl_core/textures/default_wood.png` |

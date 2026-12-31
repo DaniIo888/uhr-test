@@ -67,9 +67,9 @@ export async function baueFigur(box, { folgen = false, drehen = !folgen } = {}){
 }
 
 // Kleine Figur für leben.js, dort bekommt sie auch ihre Bewegungen. d: Antwort von holeSpieler()
-export async function kleineFigur(box, d, cape, elytra){
+export async function kleineFigur(box, d, cape, elytra, canvas = document.createElement("canvas")){
   const { SkinViewer } = await ladeBibliothek(), skin = await ladeBild(d.datei || "/api/image/" + d.skin);
-  const canvas = document.createElement("canvas"); box.replaceChildren(canvas);
+  if (!canvas.isConnected) box.replaceChildren(canvas);
   const v = new SkinViewer({ canvas, width: 126, height: 126, zoom: .74 });
   v.controls.enabled = false;
   v.kleide = async (bild, schmal, cape, elytra) => {
@@ -79,10 +79,28 @@ export async function kleineFigur(box, d, cape, elytra){
   let auftrag = 0;
   v.haenge = async (cape, elytra) => {
     const nr = ++auftrag, c = cape && await ladeBild(capeBild(cape)).then(format).catch(e => console.warn(e));
-    if (nr === auftrag) v.loadCape(c ? c.bild : null, { backEquipment: elytra && c.breite !== 22 ? "elytra" : "cape" });
+    if (nr !== auftrag) return;                      // inzwischen wurde ein anderes gewählt
+    const geht = !!c && c.breite !== 22;             // gibt es das Cape auch als Elytra?
+    v.loadCape(c ? c.bild : null, { backEquipment: elytra && geht ? "elytra" : "cape" });
+    return geht;
   };
   v.kleide(skin, d.schmal, cape, elytra);
   return v;
+}
+
+// Flügel selbst gemalt, im Format von Minecraft: vorne ab (24, 2), hinten ab (36, 2), je 10x20 Pixel, dazu die schmalen Kanten
+export function maleFluegel(){
+  const c = document.createElement("canvas").getContext("2d"), farben = ["#8f8fa8", "#a3a3bd", "#b6b6cf", "#c8c8dc"];
+  c.canvas.width = 64; c.canvas.height = 32;
+  c.fillStyle = "#6d6d86"; c.fillRect(24, 0, 10, 2);
+  for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++){                     // x = 9 ist die Kante vorne am Flügel
+    const ab = y < 7 ? 0 : (y - 7) * .55 + (y % 4 === 3 ? 1 : 0);                // unten laufen die Federn spitz zu
+    if (x < ab) continue;
+    c.fillStyle = x > 7 ? "#6d6d86" : y % 4 === 3 || x < ab + 1 ? "#77778f" : farben[(x + (y >> 2)) % 4];
+    c.fillRect(24 + x, 2 + y, 1, 1); c.fillRect(45 - x, 2 + y, 1, 1);
+    if (x === 9) c.fillRect(34, 2 + y, 2, 1);
+  }
+  return c.canvas;
 }
 
 export async function ladeBild(url){

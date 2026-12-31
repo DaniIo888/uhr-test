@@ -1,0 +1,63 @@
+/* Der Film ganz oben auf der Startseite (film.js). Die Bühne bleibt beim Scrollen stehen, der Text darüber scrollt normal weg */
+header{position:absolute;inset:0 0 auto;z-index:2}
+#film{position:relative}
+.buehne{position:absolute;inset:0;overflow:hidden;contain:strict}
+.buehne canvas{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0;transition:opacity .5s}
+.buehne.bereit canvas{opacity:1}
+.buehne.bereit.los canvas{transition:none}
+#oben{position:relative;z-index:1;box-sizing:border-box;max-width:1120px;min-height:100svh;margin:0 auto;padding:96px 20px 40px;display:grid;align-content:center;pointer-events:none}
+#oben .worte{width:min(56%,600px)}
+#oben :is(a,form){pointer-events:auto}
+#oben .worte{color:#fff}                                   /* steht vor Hügeln und Bäumen, deshalb immer hell mit dunklem Rand */
+#oben h1{text-shadow:4px 4px 0 #0c0d12b3,0 0 26px #0c0d1280}
+#oben .worte>p{text-shadow:0 1px 2px #000c,0 0 8px #000c,0 0 20px #000a}
+#oben .worte>p{font-size:1.2rem;max-width:33em;margin:0 0 24px}
+#tiefe{position:absolute;inset:auto 0 0;height:0}             /* hier fängt die Erde der Blockwelt an */
+
+.szene{position:absolute;left:max(24px,calc(50% - 540px));bottom:92px;box-sizing:border-box;width:min(400px,100% - 48px);margin:0;padding:20px 22px 22px;opacity:0;background:#0c0d12e0;color:#f2f4f8;border:3px solid #0c0d12;box-shadow:inset 3px 3px 0 #ffffff26,inset -3px -3px 0 #00000059;pointer-events:none}
+.szene.rechts{left:auto;right:max(24px,calc(50% - 540px))}
+.szene h2{font-size:clamp(2.1rem,3.6vw,2.9rem);margin:0 0 8px}
+.szene p{margin:0}
+.szene.gross{inset:20% 0 auto;width:auto;padding:0 20px;background:none;border:0;box-shadow:none;text-align:center;font:400 clamp(2.6rem,7vw,5.4rem)/.95 Pixel,system-ui,sans-serif;text-shadow:4px 4px 0 #0a0a12,0 0 24px #0a0a12;text-wrap:balance}
+.blitz{position:absolute;inset:0;background:#fff6dc;opacity:0;pointer-events:none}
+.los-gehts{position:absolute;inset:auto 0 22px;margin:0;text-align:center;transition:opacity .3s;pointer-events:none}
+.los-gehts span{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:#0c0d12d9;color:#fff;font-weight:600;animation:wippt 1.8s ease-in-out infinite}
+@keyframes wippt{50%{translate:0 7px}}
+.los .los-gehts{opacity:0}
+/* Höhe wie die Punkteleiste im Spiel */
+.hoehe{position:absolute;left:50%;bottom:18px;translate:-50%;width:min(420px,100% - 210px);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+.hoehe b{font:400 1.6rem/1 Pixel,system-ui,sans-serif;color:#a4ec4c;text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000;font-variant-numeric:tabular-nums}
+.hoehe div{height:9px;margin-top:4px;border:3px solid #0c0d12;background:#2b3020}
+.hoehe i{display:block;height:100%;width:0;background:linear-gradient(#b8f56a 50%,#7cc13a 50%)}
+.weiter{position:absolute;right:16px;bottom:10px;padding:11px 14px;background:#0c0d12d9;color:#fff;font-weight:600;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.los :is(.hoehe,.weiter){opacity:1;visibility:visible}
+.vorbei :is(.hoehe,.weiter){opacity:0;visibility:hidden}
+.buehne.vorbei{pointer-events:none}
+.im-film #leiste{opacity:0;visibility:hidden}
+#leiste{transition:opacity .3s,visibility .3s}
+
+@media (max-width:760px){
+  #oben{display:block;padding:78px 16px 0}
+  #oben .worte{width:auto}
+  #oben .worte>p{font-size:1.05rem;margin-bottom:16px}
+  #oben .schild{margin-top:max(330px,52svh)}                   /* davor steht der Skin */
+  .szene,.szene.rechts{inset:auto 12px 76px;width:auto;padding:14px 16px 16px}
+  .hoehe{left:16px;translate:none;width:calc(100% - 168px)}
+}
+@media (max-width:345px){#oben{padding-top:122px}}             /* dort ist der Kopf der Seite zwei Zeilen hoch */
+@media (max-height:560px){
+  .los-gehts{display:none}
+  .szene:not(.gross){width:min(310px,100% - 24px);padding:12px 16px 14px;bottom:70px}
+}
+/* Nur wer Bewegung mag, bekommt den langen Film. Sonst ist es ein stehendes Bild */
+@media (prefers-reduced-motion:no-preference){
+  #film:not(.ohne){height:650svh}
+  #film:not(.ohne) .buehne{position:sticky;inset:0 auto auto;height:100svh}
+  #film:not(.ohne) #oben{margin-top:-100svh}
+  #film:not(.ohne) #tiefe{inset:505svh 0 auto}                 /* erreicht die Oberkante, kurz bevor die Bühne durchsichtig wird */
+  .warte>:not(#lauf){opacity:0;translate:0 60px}
+  .hoehle>:not(#lauf){transition:opacity .9s cubic-bezier(.2,.7,.2,1),translate .9s cubic-bezier(.2,.7,.2,1)}
+}
+@media (prefers-reduced-motion:reduce){.szene,.los-gehts,.hoehe,.weiter{display:none}}
+.ohne .buehne{display:none}
+@media print{#film{height:auto!important}.buehne{display:none!important}}

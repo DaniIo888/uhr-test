@@ -11,16 +11,25 @@ for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.datas
 $("domain").textContent = location.host;
 
 // ---------- Blockwelt ----------
-const welt = baueBlockwelt({ boden: $("oben"), hoehlen: document.querySelectorAll(".hoehle") });
+const welt = baueBlockwelt({ boden: $("tiefe"), hoehlen: document.querySelectorAll(".hoehle") });
+
+// Beim Herunterscrollen gleiten die Höhlen sanft herein (siehe film.css)
+if (bewegt){
+  if (scrollY < innerHeight * 5) document.documentElement.classList.add("im-film");      // solange fehlt die Leiste unten
+  const wache = new IntersectionObserver(alle => { for (const e of alle) if (e.isIntersecting || e.boundingClientRect.top < 0){ e.target.classList.remove("warte"); wache.unobserve(e.target); } }, { rootMargin: "0px 0px -12% 0px" });
+  for (const h of document.querySelectorAll(".hoehle")) if (h.getBoundingClientRect().top > innerHeight){ h.classList.add("warte"); wache.observe(h); }
+}
 
 // ---------- Skin und Capes ----------
 const BEISPIEL = "jeb_";                              // bis der Besucher selbst einen Namen eintippt
 let vorschlag = "";                                    // Wunschadresse, solange der Besucher selbst nichts eingetippt hat
 let auftrag = 0, spieler = null, cape = "", elytra = false;
 let nurUnten = false;                                  // das Beispiel gehört nur in die Höhle, nicht zur Figur ganz oben
-const held = baueFigur($("held"), { folgen: true });
-held.then(async f => { await f.skin({ datei: "/skin.png", schmal: true }); f.winken(); $("held").onclick = () => f.winken(); })
-  .catch(e => { console.warn(e); $("held").replaceChildren(); });
+// Ganz oben läuft der Film. Ohne 3D bleiben dort nur Himmel und Text
+const film = $("film");
+const held = import("/film.js").then(m => m.starteFilm(film, { datei: "/skin.png", schmal: true }));
+held.then(f => { f.winken(); film.addEventListener("click", e => { if (!e.target.closest("a,button,input,label")) f.winken(); }); })
+  .catch(e => { console.warn(e); film.classList.add("ohne"); document.documentElement.classList.remove("im-film"); if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView(); });
 let laeufer = null;                                    // der kleine, der herumläuft
 let hinten = null;                                     // zweite Figur, sie zeigt das Cape
 
@@ -151,7 +160,7 @@ for (const [id, [name]] of Object.entries(HIMMEL)){
 }
 function verwandle(knopf){
   if (knopf && bewegt) zerfalle(knopf);
-  welt.aendere(lage);
+  welt.aendere(lage); held.then(f => f.aendere(lage)).catch(() => {});
   $("probe").dataset.welt = lage.welt; probeBoden(lage.welt).catch(e => console.warn(e));
   const fest = lage.welt === "nether" || lage.welt === "ende";       // die haben ihren eigenen Himmel
   for (const b of $("himmelWahl").children) b.disabled = fest;
@@ -171,7 +180,7 @@ function zerfalle(knopf){
   alt.width = bild.width; alt.height = bild.height; alt.getContext("2d").drawImage(bild, 0, 0); c.drawImage(alt, 0, 0);
   $("welt").append(zerfall);
   const gross = parseFloat(bild.style.width) / bild.width, seite = zerfall.getBoundingClientRect(), k = knopf.getBoundingClientRect();
-  const versatz = (($("oben").getBoundingClientRect().bottom - seite.top) / gross) % 16 - 16, bloecke = [];
+  const versatz = (($("tiefe").getBoundingClientRect().bottom - seite.top) / gross) % 16 - 16, bloecke = [];
   for (let y = versatz; y < alt.height; y += 16) for (let x = 0; x < alt.width; x += 16){
     const px = seite.left + x * gross, py = seite.top + y * gross;
     if (py < -16 * gross || py > innerHeight) c.clearRect(x, y, 16, 16);

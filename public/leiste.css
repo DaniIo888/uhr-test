@@ -2,7 +2,6 @@
 #leiste{--fach:min(46px,calc((100vw - 34px)/10));position:sticky;bottom:10px;z-index:5;display:flex;justify-content:center;gap:8px;width:max-content;height:calc(var(--fach) + 6px);margin:calc(var(--fach)*-1 - 16px) auto 10px;user-select:none;-webkit-user-select:none}
 .mit-leiste #xp{bottom:calc(min(46px,(100vw - 34px)/10) + 22px);margin:-128px auto 82px}
 .mit-leiste main{padding-bottom:72px}
-body.mit-leiste #oben{min-height:calc(100svh - 82px - 172px)}
 .faecher{display:flex;border:3px solid #0c0d12;background:#0c0d12}
 .fach{position:relative;box-sizing:border-box;min-height:0;display:grid;place-items:center;width:var(--fach);height:var(--fach);margin:0;padding:0;border:0;border-radius:0;background:#5b606dd9;color:#fff;box-shadow:inset 2px 2px 0 #0000008c,inset -2px -2px 0 #ffffff3d;font:inherit}
 button.fach{cursor:pointer;touch-action:manipulation}

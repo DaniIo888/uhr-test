@@ -29,6 +29,6 @@ export function keineSeite(html, url, name, art){
     "#titel": { text: titel, style: "--zeichen:" + zeichen(titel) },
     "#kurztext": { hidden: false, text: { frei: `${url.host}/${name} ist noch frei. Willst du sie haben?`, unbekannt: "Vielleicht ist die Adresse falsch geschrieben.", gestoert: "Versuch es in einer Minute noch einmal." }[art] },
     "#auswege": { hidden: false, innen: { frei: taste("Diese Adresse nehmen", "/account#name=" + name, "gold"), unbekannt: taste("Eigene Seite erstellen", "/account#new", "gold"),
-      gestoert: taste("Noch einmal laden", url.pathname, "gold") }[art] + taste("Zur Startseite", "/") }
+      gestoert: taste("Noch einmal laden", "/" + name, "gold") }[art] + taste("Zur Startseite", "/") }
   }, art === "gestoert" ? 503 : 404, { "cache-control": "no-cache" });
 }

@@ -3,7 +3,7 @@
 // 1 Block = 1. Der Skin ist 1,88 hoch und schaut bei DREH 0 nach +z.
 //
 // 0–.055 Wiese · .055–.1 Anlauf · .1–.145 Tiefflug · .145–.21 steil hoch durch die Wolken · .21–.27 Gleiten über den Wolken · .29–.45 Links
-// .45–.555 Rakete · .56–.72 Inseln · .72–.84 Sturz mit dem Mace · .84 Aufprall · .872–1 Fall durch den Schacht
+// .45–.555 Rakete · .56–.72 Inseln · .72–.84 Sturz mit dem Hammer · .84 Aufprall · .872–1 Fall durch den Schacht
 export const KNALL = .84, ENDE = .92;
 const PI = Math.PI, GRAD = PI / 180;
 export const misch = (a, b, t) => a + (b - a) * t, klemme = (w, von = 0, bis = 1) => Math.max(von, Math.min(bis, w));
@@ -64,7 +64,7 @@ const POSEN = [
   { p: .563, kopf: [-6, 0],    rumpf: 0,   armR: [-30, -46, -12],  armL: [-6, 46, -14],    beinR: [-30, -5, 44],  beinL: [12, 5, 18],   fl: [6, 0, 78, 20, -1.2] },             // bremst mit den Flügeln
   { p: .6,   kopf: [4, -20],   rumpf: 0,   armR: [-8, -18, -16],   armL: [-4, 20, -14],    beinR: [-20, -4, 36],  beinL: [6, 4, 14],    fl: [12, 4, 58, 16, -.8] },             // schwebt und schaut sich die Inseln an
   { p: .645, kopf: [2, 20],    rumpf: 0,   armR: [-14, -14, -20],  armL: [-4, 20, -14],    beinR: [-16, -4, 32],  beinL: [8, 4, 16],    fl: [12, 4, 62, 16, -.8] },
-  { p: .69,  kopf: [-16, 0],   rumpf: -5,  armR: [-158, -24, -14], armL: [6, 26, -24],     beinR: [-34, -4, 56],  beinL: [8, 4, 16],    fl: [8, 2, 80, 20, -1.2] },             // hebt den Mace hoch
+  { p: .69,  kopf: [-16, 0],   rumpf: -5,  armR: [-158, -24, -14], armL: [6, 26, -24],     beinR: [-34, -4, 56],  beinL: [8, 4, 16],    fl: [8, 2, 80, 20, -1.2] },             // hebt den Hammer hoch
   { p: .71,  kopf: [-20, 0],   rumpf: -12, armR: [-168, -30, -30], armL: [-150, 6, -44],   beinR: [-24, -4, 60],  beinL: [18, 4, 40],   fl: [10, 2, 84, 22, -1.4] },            // holt weit aus
   { p: .742, kopf: [-40, 0],   rumpf: -8,  armR: [-150, -12, -48], armL: [-70, 26, -20],   beinR: [-28, -4, 60],  beinL: [14, 4, 30],   fl: [18, 4, 22, -8, 0] },               // Sturz, Kopf voraus
   { p: .82,  kopf: [-40, 0],   rumpf: -8,  armR: [-150, -12, -48], armL: [-70, 26, -20],   beinR: [-28, -4, 60],  beinL: [14, 4, 30],   fl: [18, 4, 22, -8, 0] },

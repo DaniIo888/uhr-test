@@ -20,8 +20,10 @@ export function baueLeiste(bereit = async () => {}){
   };
   const ding = nr => { const i = bau("i", "ding"); i.style.backgroundPositionX = nr * 10 + "%"; return i; };       // aus gegenstaende.png
 
+  const schwertbild = () => bau("i", "ding schwertbild");
+
   // ---------- Schwert ----------
-  const klinge = bau("div", "klinge", ding(3)); klinge.setAttribute("aria-hidden", "true");
+  const klinge = bau("div", "klinge", schwertbild()); klinge.setAttribute("aria-hidden", "true");
   const folge = e => { klinge.style.translate = `${e.clientX}px ${e.clientY}px`; };
   function ziehe(an){
     if (schwert.an === an) return;
@@ -54,7 +56,7 @@ export function baueLeiste(bereit = async () => {}){
 
   const tun = [() => ziehe(!schwert.an), , , , , , , heile, schlag];
   const faecher = Array.from({ length: 9 }, (_, i) => {
-    if (i === 0) return knopf(1, "Schwert", ding(3), tun[0]);
+    if (i === 0) return knopf(1, "Schwert", schwertbild(), tun[0]);
     if (i === 7) return knopf(8, "Alles wieder heil machen", icon("zurueck"), heile);
     if (i === 8) return knopf(9, "Orbital-Schlag", ding(10), schlag);
     const leer = bau("span", "fach leer"); leer.setAttribute("aria-hidden", "true"); leer.onclick = () => ziehe(false);

@@ -2,6 +2,7 @@
 // Gerechnet wird in Skin-Pixeln: y nach oben, z+ nach vorne (Gesicht), x- ist seine rechte Seite, Füße bei 0, Scheitel bei 32.
 import { mal, stelle } from "/film/motor.js";
 import { klemme, misch, weich } from "/film/drehbuch.js";
+import { hammer, HAMMER_GRIFF } from "/formen.js";
 
 const P = .9375 / 16;                                  // so groß ist ein Skin-Pixel in Blöcken
 const ORT = (x, y, z) => stelle([x, y, z]), dreheX = w => stelle([0, 0, 0], [w, 0, 0]);
@@ -90,15 +91,15 @@ function baueKoerper(bild, schmal){
   return { form: s.fertig, lid: augen.lid };
 }
 
-// ---------- Rakete und Mace aus kleinen Klötzen ----------
+// ---------- Rakete und Hammer aus kleinen Klötzen ----------
 const feldVon = (blatt, nr) => { const d = pixelVon(blatt, blatt.width, blatt.height).getImageData(nr * 16, 0, 16, 16).data; return (x, y) => { const o = (y * 16 + x) * 4; return x >= 0 && y >= 0 && x < 16 && y < 16 && d[o + 3] > 25 ? [d[o], d[o + 1], d[o + 2]] : null; }; };
-// kloetze: "x,y,z" → Farbe. dreh: So viel muss man das Bild drehen, damit der Gegenstand nach vorne (z) zeigt. art: 1 wird im Sturzflug glühend
+// kloetze: "x,y,z" → Farbe. dreh: So viel muss man das Bild drehen, damit der Gegenstand nach vorne (z) zeigt. art: 1 leuchtet, über alles dazwischen springen im Sturzflug Blitze
 function baueDing(kloetze, [gx, gy], gross, dreh, art = () => 0){
   const s = new Sammler(), c = Math.cos(dreh), i = Math.sin(dreh), O = ([x, y, z]) => { const a = (x - gx) * gross, b = (gy - y) * gross; return [z * gross, a * i + b * c, a * c - b * i]; }, R = ([x, y, z]) => [z, x * i - y * c, x * c + y * i];
   for (const [name, farbe] of kloetze){
     const m = name.split(",").map(Number);
     for (const [a, r] of RICHTUNGEN){ const g = [...m]; g[a] += r; if (kloetze.has(g.join())) continue; const n = [0, 0, 0], b = (a + 1) % 3, e = (a + 2) % 3; n[a] = r;
-      s.flaeche([[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => { const o = [...m]; o[a] += r > 0 ? 1 : 0; o[b] += x; o[e] += y; o[2] -= .5; return O(o); }), R(n), farbe, [1, 1, 1, 1], 0, art(m[0], m[1])); }
+      s.flaeche([[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => { const o = [...m]; o[a] += r > 0 ? 1 : 0; o[b] += x; o[e] += y; o[2] -= .5; return O(o); }), R(n), farbe, [1, 1, 1, 1], 0, art(name)); }
   }
   return s.fertig;
 }
@@ -106,13 +107,6 @@ function baueDing(kloetze, [gx, gy], gross, dreh, art = () => 0){
 function raketenKloetze(px){
   const k = new Map();
   for (let y = 0; y < 16; y++){ const x = [...Array(16).keys()].filter(x => px(x, y)); if (!x.length) continue; const mitte = 8, r = Math.max(...x.map(q => Math.abs(q - mitte))); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (r < 2 || Math.abs(a) + Math.abs(b) < r * 2){ const f = px(mitte + (Math.abs(b) > Math.abs(a) ? b : a), y) || px(mitte, y); if (f) k.set([mitte + a, y, b].join(), f); } }
-  return k;
-}
-// Der Kopf vom Mace wird zur Mitte hin dicker, der Stiel bleibt dünn
-function maceKloetze(px){
-  const k = new Map(), tief = (x, y) => { if (!px(x, y)) return -1; let t = 0; while (t < 3 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => { for (let q = 1; q <= t + 1; q++) if (!px(x + a * q, y + b * q)) return false; return true; })) t++; return t; }; let dick = 0, wo = null;
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++){ const t = tief(x, y); if (t > dick || t === dick && wo && x + 15 - y > wo[0] + 15 - wo[1] && t > 1){ dick = t; wo = [x, y]; } for (let z = -t; z <= t; z++) k.set([x, y, z].join(), px(x, y)); }
-  if (wo) for (const z of [-dick - 1, dick + 1]) k.set([...wo, z].join(), [226, 226, 230]);                                                          // Zacken nach vorne und hinten
   return k;
 }
 
@@ -174,9 +168,13 @@ const DING_V = `flat out vec4 vFarbe; out vec3 vStelle; void form(inout vec3 p, 
 const DING_F = `flat in vec4 vFarbe; in vec3 vStelle; uniform float uGlut, uMetall; ${HELD}
 void stoff(inout Stoff s){
   s.farbe = zahm(pow(vFarbe.rgb, vec3(2.2))); s.rau = mix(.8, .38, uMetall); s.metall = uMetall * .35; s.mit = 1.; held(s, 1.2);
-  // Zauberschimmer: helle Streifen laufen darüber
-  float z = sin(dot(vStelle, vec3(.5, .9, .7)) * .55 - uZeit * 1.9), hell = dot(uLichtOben + uLichtUnten, vec3(.4)); s.leuchten += uMetall * vec3(.42, .12, .9) * pow(max(z, 0.), 10.) * (hell + .02) * 1.6 * (1. - uGlut);
-  float heiss = uGlut * vFarbe.a; vec3 q = floor(vStelle * .8 + .5); heiss *= .55 + .45 * sin(uZeit * 9. + zufall(q) * 6.28); s.leuchten += mix(vec3(2., .18, .01), vec3(6.5, 2.1, .3), heiss * heiss) * heiss * uGlut;
+  // Zauberschimmer: helle Streifen laufen über das Metall
+  float z = sin(dot(vStelle, vec3(.5, .9, .7)) * .55 - uZeit * 1.9), hell = dot(uLichtOben + uLichtUnten, vec3(.4)), rune = step(.9, vFarbe.a), metall = step(.3, vFarbe.a) - rune;
+  s.leuchten += uMetall * metall * vec3(.1, .3, .75) * pow(max(z, 0.), 10.) * (hell + .02) * .9;
+  // Die Runen leuchten immer, im Sturzflug gleißend hell. Dann zucken auch kleine Blitze über den Kopf
+  s.leuchten += rune * vec3(.32, 1.25, 2.1) * (.22 + hell * .5 + uGlut * (2.4 + 1.1 * sin(uZeit * 23.) * sin(uZeit * 9.)));
+  vec3 q = floor(vStelle / .66 + .5); float takt = floor(uZeit * 15.), ader = abs(sin(q.z * .9 + q.y * .55 + zufall(vec3(takt)) * 30.) + .7 * sin(q.y * 1.3 - q.x + takt * 2.1));
+  s.leuchten += metall * uGlut * vec3(.8, 2.6, 5.) * (.05 + 1.5 * smoothstep(.16, .02, ader) * step(.35, zufall(floor(q / 4.) + takt)));
 }`;
 // uTuch: Winkel oben, Bogen, Wind, Schwung zur Seite. uSchwinge: Bogen, Wölbung, Wind. uWandel: 0 Cape, 1 Elytra
 const TUCH_V = `uniform mat4 uFluegel[2], uRuecken; uniform vec4 uTuch, uSchwinge; uniform float uWandel; out float vLaengs; flat out float vArt;
@@ -217,7 +215,8 @@ export function baueSkin(motor, { blatt, fluegel }){
   const bildCape = motor.textur(mitRand(fluegel), { mips: true }), bildFluegel = motor.textur(mitRand(fluegel), { mips: true });
   const tuch = motor.netz({ form: baueTuch(null, fluegel), vertex: TUCH_V, stoff: TUCH_F, sichtbar: false, werte: { ...licht, uCapeBild: bildCape, uFluegelBild: bildFluegel, uFluegel: new Float32Array(32), uTuch: [0, 0, 0, 0], uSchwinge: [0, 0, 0, 0], uWandel: 0 } });
   const ding = (form, uMetall) => motor.netz({ form, vertex: DING_V, stoff: DING_F, sichtbar: false, werte: { ...licht, uGlut: 0, uMetall } });
-  const rakete = ding(baueDing(raketenKloetze(feldVon(blatt, 5)), [8.5, 12.6], .82, -Math.PI / 2), 0), mace = ding(baueDing(maceKloetze(feldVon(blatt, 6)), [3.6, 12.4], 1.3, -Math.PI / 4, (x, y) => x - y > -1 ? 1 : 0), 1);
+  const rakete = ding(baueDing(raketenKloetze(feldVon(blatt, 5)), [8.5, 12.6], .82, -Math.PI / 2), 0), thor = hammer(), dunkel = new Map([...thor.form].map(([wo, f]) => [wo, thor.licht.has(wo) || Math.max(...f) - Math.min(...f) > 45 ? f : f.map(q => q * .66)])),      // der Stahl ist hier dunkler, die Sonne bleicht ihn sonst aus
+    mace = ding(baueDing(dunkel, HAMMER_GRIFF, .66, -Math.PI / 2, wo => thor.licht.has(wo) ? 1 : .5), 1);
   // Was nachschwingt, merkt sich die letzte Stelle
   let alt = null, schwung = [0, 0], tempo = [0, 0];
 
@@ -253,13 +252,13 @@ export function baueSkin(motor, { blatt, fluegel }){
     const fx = Math.max(fx0, misch(platz, 0, klemme(f.offen * 1.6))), schlag = .02 * Math.sin(s.zeit * 2.3) * f.offen;
     t.uFluegel.set(mal(oben, lage([5, -.1, -2.7], [fx, fy, fz + schlag])), 0); t.uFluegel.set(mal(oben, lage([-5, -.1, -2.7], [fx, -fy, -fz - schlag])), 16); t.uSchwinge = [bogen + schwung[0] * .3 + .1 * (1 - f.offen), woelbung, wind * misch(.35, 1, f.offen), 0];
 
-    // In der rechten Hand. Mit dem Arm nach oben zeigt der Gegenstand voraus, holt er weiter aus, liegt das Mace hinter dem Kopf
+    // In der rechten Hand. Mit dem Arm nach oben zeigt der Gegenstand voraus, holt er weiter aus, liegt der Hammer hinter dem Kopf
     const hand = mal(mal(armR, stelle([schmal ? -.5 : -1, -4, 0], [g.ellbogenR, 0, 0])), ORT(0, -5.2, 0)), ax = g.armR[0], voraus = weich(-1.6, -2.7, ax) * (1 - weich(-3.05, -3.4, ax)), inHand = (von, bis, vor) => mal(dreheX(misch(von, bis, voraus)), ORT(0, 0, vor * voraus));      // nach vorne geschoben, sonst steckt das Ende im Arm
     const rz2 = f.rakete * weich(-1.2, -2.2, ax); rakete.sichtbar = rz2 > .01; if (rakete.sichtbar) rakete.werte.uModell = mal(mal(hand, inHand(1.1, 1.56, 1.5)), stelle([0, 0, 0], [0, 0, 0], rz2));
-    mace.sichtbar = f.mace > .01; if (mace.sichtbar){ mace.werte.uModell = mal(mal(hand, inHand(.12, 1.5, 3.6)), stelle([0, 0, 0], [0, 0, 0], f.mace)); mace.werte.uGlut = f.glut; }
-    // Für Funken und Licht: Wo sind die Rakete, der Kopf vom Mace und die Flügelspitzen?
+    mace.sichtbar = f.mace > .01; if (mace.sichtbar){ mace.werte.uModell = mal(mal(hand, inHand(.12, 1.5, 3.6)), stelle([0, 0, 0], [0, 0, 68], f.mace)); mace.werte.uGlut = f.glut; }
+    // Für Funken und Licht: Wo sind die Rakete, der Kopf vom Hammer und die Flügelspitzen?
     f.orte = { rakete: punktIn(mal(hand, inHand(1.1, 1.56, 1.5)), [0, 0, -1.5]), mace: punktIn(mal(hand, inHand(.12, 1.5, 3.6)), [0, 0, 13]), spitzen: [0, 1].map(i => punktIn(t.uFluegel.subarray(i * 16, i * 16 + 16), [i ? 7 : -7, -19 * Math.cos(bogen * .5), -19 * Math.sin(bogen * .5)])) };
-    if (f.glut > .05 && s.lampen.length < 4) s.lampen.push({ ort: f.orte.mace, weit: 7, farbe: [7 * f.glut, 2.3 * f.glut, .5 * f.glut] });
+    if (f.glut > .05 && s.lampen.length < 4) s.lampen.push({ ort: f.orte.mace, weit: 7, farbe: [1.4 * f.glut, 4 * f.glut, 8 * f.glut] });
     const kante = misch(misch(.62, .5, s.all), .8, s.unten), fuell = misch(.4, .9, s.all) + s.unten * .8; for (const x of [koerper, tuch, rakete, mace]){ x.werte.uKante = kante; x.werte.uFuell = fuell; }
   }
   const neuesTuch = elytra => { tuch.tausche(baueTuch(capeBild, elytra && capeBild ? capeBild : fluegel)); motor.textur(mitRand(elytra && capeBild ? capeBild : fluegel), { mips: true, alt: bildFluegel }); if (capeBild) motor.textur(mitRand(capeBild), { mips: true, alt: bildCape }); };

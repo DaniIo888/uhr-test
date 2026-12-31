@@ -1,5 +1,5 @@
 // Der Film ganz oben auf der Startseite: Das Scrollrad spult ihn vor und zurück.
-// Der Skin hebt ab, fliegt durch die Wolken bis zu den Sternen, stürzt mit dem Mace zurück und fällt durch das Loch in die Blockwelt der Seite.
+// Der Skin hebt ab, fliegt durch die Wolken bis zu den Sternen, stürzt mit dem Hammer zurück und fällt durch das Loch in die Blockwelt der Seite.
 // drehbuch.js sagt, was passiert. land.js, krater.js, inseln.js, skin.js und funken.js bauen, was man sieht. motor.js, licht.js, himmel.js und nach.js malen es.
 import { ladeBild, ladeCape, maleFluegel } from "/figur.js";
 import { himmelArt } from "/welt.js";

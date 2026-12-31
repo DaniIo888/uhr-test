@@ -42,7 +42,9 @@ export const BLOCK_STOFF = `flat in float vKachel; in vec4 vDaten; in vec4 vLich
 vec2 pixel(vec2 uv){ vec2 t = uv * 16., n = floor(t + .5); return (n + clamp((t - n) / max(fwidth(t), 1e-5), -.5, .5)) / 16.; }
 vec3 knicke(vec3 n, vec2 k){ vec3 dx = dFdx(vOrt), dy = dFdy(vOrt); vec2 ux = dFdx(vUv), uy = dFdy(vUv); float d = ux.x * uy.y - ux.y * uy.x; if (abs(d) < 1e-12) return n; vec3 t = normalize((dx * uy.y - dy * ux.y) * sign(d)), b = normalize((dy * ux.x - dx * uy.x) * sign(d)); return normalize(n * sqrt(max(1. - dot(k, k), .05)) + t * k.x + b * k.y); }
 void block(inout Stoff s){
-  vec2 p = pixel(vUv), dx = dFdx(vUv), dy = dFdy(vUv); vec4 t = textureGrad(uKacheln, vec3(p, vKachel), dx, dy), a = textureGrad(uArten, vec3(p, vKachel), dx, dy);
+  vec2 p = pixel(vUv), dx = dFdx(vUv), dy = dFdy(vUv), w = abs(dx) + abs(dy), h = clamp(w * .5, 1. / 32., .5);
+  if (all(lessThan(abs(vUv - .5), .5 + w))) p = clamp(p, h, 1. - h);      // am Rand nicht die Pixel von gegenüber nehmen, sonst schweben Striche über den Pflanzen
+  vec4 t = textureGrad(uKacheln, vec3(p, vKachel), dx, dy), a = textureGrad(uArten, vec3(p, vKachel), dx, dy);
   s.farbe = t.rgb * uTon.rgb; s.deck = t.a; s.rau = a.b; s.leuchten = t.rgb * a.a * a.a * 7.; s.normale = knicke(s.flach, a.rg * 2. - 1.); s.ecke = vDaten.x; s.frei = vDaten.y; s.warm = vLicht.rgb * vLicht.rgb * 6.; s.durch = vDaten.z > 0. ? .8 : 0.;
 }
 `;

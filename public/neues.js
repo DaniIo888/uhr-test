@@ -5,7 +5,7 @@ export const NEUES = [
   { datum: "2026-12-31", icon: "uhr", titel: "Deine Uhr, deine Wahl", text: "Welche Uhr auf deiner Seite steht, bestimmst jetzt nur noch du.", ort: "/account" },
   { datum: "2026-12-31", icon: "umhang", titel: "OptiFine-Capes", text: "Sie kommen jetzt direkt von OptiFine und werden zuverlässig gefunden.", ort: "#cape-demo" },
   { datum: "2026-12-31", icon: "uhr", titel: "Uhren wie im Spiel", text: "Sieben neue Uhren aus Pixeln, auch die goldene Uhr aus Minecraft. Die alten Uhren sind weg, nur die Klapptafel ist noch da, ganz neu gemacht.", ort: "#clocks" },
-  { datum: "2026-12-30", icon: "landschaft", titel: "Deine Seite als Blockwelt", text: "Sie sieht jetzt aus wie diese hier: oben Himmel, unten Blöcke zum Abbauen.", ort: "/danilo888" },
+  { datum: "2026-12-30", icon: "landschaft", titel: "Deine Seite als Blockwelt", text: "Sie sieht jetzt aus wie diese hier: oben Himmel, unten Blöcke zum Abbauen.", ort: "/_danilo" },
   { datum: "2026-12-30", icon: "web", titel: "Fünf Welten", text: "Wiese, Wüste, Schnee, Nether und das Ende. Such dir aus, wo deine Seite steht.", ort: "#worlds" },
   { datum: "2026-12-30", icon: "link", titel: "Himmel und Knöpfe", text: "Morgen, Tag, Abend, Nacht oder deine eigene Farbe. Und deine Links aus Stein, aus Holz oder bunt.", ort: "#builder" },
   { datum: "2026-12-30", icon: "wuerfel", titel: "Eigene 3D-Modelle", text: "Lade deine Modelle aus Blockbench hoch und stell sie auf deine Seite.", ort: "#models" },

@@ -1,7 +1,7 @@
 // Alles, was die Admin-Seite kann. Ob jemand Admin ist, prüft server.js vor jedem Aufruf.
 // Prüfwert und Salz der Passwörter und die Sitzungen werden hier nie ausgelesen.
 import { Fehler } from "./fehler.js";
-import { DANILOS_SEITEN } from "./profil.js";
+import { DANILO } from "./profil.js";
 
 const JE_SEITE = 25, PROTOKOLL = 30, TAG = 864e5;
 const SORTIERT = { neu: "k.erstellt DESC, k.name", alt: "k.erstellt, k.name", name: "k.name" };
@@ -36,7 +36,7 @@ export const ADMIN = {
       (SELECT COUNT(*) FROM modelle m WHERE m.konto_id = k.id) AS modelle, EXISTS (SELECT 1 FROM ausgeblendet a WHERE a.konto_id = k.id) AS ausgeblendet
       FROM konten k WHERE ?1 = '' OR instr(k.name, ?1) OR instr(k.email, ?1)
       ORDER BY ${Object.hasOwn(SORTIERT, d.sortieren) ? SORTIERT[d.sortieren] : SORTIERT.neu} LIMIT ?2 OFFSET ?3`).bind(suche, JE_SEITE + 1, ab).all();
-    return { konten: results.slice(0, JE_SEITE).map(k => ({ ...k, ausgeblendet: !!k.ausgeblendet, eigen: DANILOS_SEITEN.includes(k.name) })), mehr: results.length > JE_SEITE };
+    return { konten: results.slice(0, JE_SEITE).map(k => ({ ...k, ausgeblendet: !!k.ausgeblendet, eigen: k.name === DANILO })), mehr: results.length > JE_SEITE };
   },
   async "POST account"(env, d){
     const konto = await finde(env, d);
@@ -53,7 +53,7 @@ export const ADMIN = {
   },
   async "POST hide"(env, d){
     const konto = await finde(env, d);
-    if (DANILOS_SEITEN.includes(konto.name)) throw new Fehler(403, "Deine eigenen Seiten kannst du hier nicht ausblenden.");
+    if (konto.name === DANILO) throw new Fehler(403, "Deine eigene Seite kannst du hier nicht ausblenden.");
     await env.DB.batch([env.DB.prepare("INSERT INTO ausgeblendet (konto_id, seit) VALUES (?, ?) ON CONFLICT DO NOTHING").bind(konto.id, Date.now()), merke(env, "ausgeblendet", konto)]);
     return {};
   },
@@ -93,7 +93,7 @@ export const ADMIN = {
   },
   async "POST delete"(env, d, ich, vergiss){
     const konto = await finde(env, d);
-    if (DANILOS_SEITEN.includes(konto.name)) throw new Fehler(403, "Deine eigenen Konten kannst du hier nicht löschen.");
+    if (konto.name === DANILO) throw new Fehler(403, "Dein eigenes Konto kannst du hier nicht löschen.");
     if (d.bestaetigung !== konto.name) throw new Fehler(400, "Der Name stimmt nicht. Tipp ihn genau so ein, wie er oben steht.");
     const [modelle] = await env.DB.batch([
       env.DB.prepare("DELETE FROM modelle WHERE konto_id = ? RETURNING id").bind(konto.id),

@@ -3,12 +3,10 @@ import { icon } from "/icons.js";
 import { baueBlockwelt, bau, sobaldNah, rgb, helligkeit, schriftAuf } from "/blockwelt.js";
 import { baueFigur, kleineFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
 
-// Steht auf Danilos Seite, solange es dort noch kein Konto gibt
-const VORLAGE = { titel: "Danilo888", bio: "", mc: "", cape: "", elytra: false, links: [], akzent: "#ffd66b", hintergrund: "#10141c",
-  uhr: "spieluhr", truthaehne: true, welt: "wiese", himmel: "auto", knoepfe: "stein",
-  modelle: ["anarchy", "xp", "briefkasten", "hut"].map(id => ({ id })) };
+// Aussehen, wenn es die Seite nicht gibt
+const LEER = { uhr: "", akzent: "#ffd66b", hintergrund: "#10141c", welt: "wiese", himmel: "auto", knoepfe: "stein" };
 const $ = id => document.getElementById(id);
-const name = location.pathname.slice(1).toLowerCase(), istDanilo = name === "danilo888";
+const name = location.pathname.slice(1).toLowerCase();
 const handy = matchMedia("(max-width:760px)");          // wie in block.css
 for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon));
 
@@ -84,16 +82,14 @@ function zeige(p){
 async function start(){
   const antwort = await fetch("/api/profile/" + encodeURIComponent(name), { signal: AbortSignal.timeout(12000) }).catch(() => null);
   let p = antwort?.ok ? (await antwort.json().catch(() => null))?.profil : null;
-  if (!p && istDanilo) p = VORLAGE;
   if (!p) return keineSeite(antwort?.status === 404);
-  p.eigenerSkin = istDanilo && !p.mc;
   document.title = p.titel; titel(p.titel);
   $("kurztext").textContent = p.bio; $("kurztext").hidden = !p.bio;
   links(p);
-  const mitFigur = p.mc || p.eigenerSkin;
+  const mitFigur = !!p.mc;
   $("uhr").hidden = $("datum").hidden = !p.uhr;      // der Platz ist damit schon frei
   $("modellHoehle").hidden = !p.modelle.length;
-  const blockwelt = zeige(p), spieler = mitFigur && (p.mc ? holeSpieler(p.mc) : Promise.resolve({ id: "", datei: "/skin.png", schmal: true }));
+  const blockwelt = zeige(p), spieler = mitFigur && holeSpieler(p.mc);
   if (p.uhr) import("/uhren.js").then(m => m.baueUhr(p.uhr)).catch(e => { console.warn(e); $("uhr").hidden = $("datum").hidden = true; });
   try { localStorage.removeItem("uhr:" + location.pathname); } catch {}       // früher konnten Besucher die Uhr wechseln
   $("modellReihe").addEventListener("leer", () => { $("modellHoehle").hidden = true; });      // keins ließ sich laden
@@ -104,7 +100,7 @@ async function start(){
     if (p.truthaehne) m.zeigeTruthaehne([$("worte"), $("capeHoehle"), $("modellHoehle")]);
     if (mitFigur) return m.zeigeSkin(async box => kleineFigur(box, await spieler, p.cape, p.elytra));
   }).catch(e => console.warn(e)) : null;
-  if (mitFigur) spieler.then(d => { if (d.id) sobaldNah(document.querySelector(".tipp"), () => capes(p, laeufer, d).catch(e => console.warn(e)), 400); }).catch(e => console.warn(e));
+  if (mitFigur) spieler.then(d => { sobaldNah(document.querySelector(".tipp"), () => capes(p, laeufer, d).catch(e => console.warn(e)), 400); }).catch(e => console.warn(e));
 }
 
 // ---------- Unbekannte Seite oder Störung ----------
@@ -120,7 +116,7 @@ async function keineSeite(unbekannt){
   $("auswege").append(!unbekannt ? ausweg("Noch einmal laden", location.href, "gold") : frei ? ausweg("Diese Adresse nehmen", "/account#name=" + name, "gold") : ausweg("Eigene Seite erstellen", "/account#new", "gold"),
     ausweg("Zur Startseite", "/"));
   document.body.classList.add("verirrt");
-  zeige({ ...VORLAGE, uhr: "" });
+  zeige(LEER);
   import("/truthaehne.js").then(m => m.zeigeVerirrten($("szene"))).catch(e => console.warn(e));
 }
 start();

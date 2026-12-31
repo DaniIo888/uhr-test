@@ -37,6 +37,11 @@ html.bebt :is(#welt,#leben){animation:beben .16s linear infinite}
 .riss{position:absolute;image-rendering:pixelated}                            /* Block, den der Skin gerade abbaut */
 .druckwelle{position:absolute;width:calc(var(--b)*5);height:calc(var(--b)*1.6);margin:calc(var(--b)*-.8) 0 0 calc(var(--b)*-2.5);border:4px solid #fff;border-radius:50%;animation:druck .45s ease-out forwards}      /* Treffer mit dem Mace */
 @keyframes druck{from{transform:scale(.1);opacity:.9}to{transform:none;opacity:0}}
+.druckwelle.strom{border-color:#8fe6ff;box-shadow:0 0 14px #6fd6ff,inset 0 0 14px #6fd6ff}
+.blitzschlag{position:absolute;image-rendering:pixelated;animation:blitzen .6s linear forwards}      /* der Hammer ruft den Blitz (blitz.js) */
+.blitzlicht{position:absolute;width:calc(var(--b)*8);height:calc(var(--b)*8);margin:calc(var(--b)*-4) 0 0 calc(var(--b)*-4);background:radial-gradient(closest-side,#e8faffb3,#6fd6ff66 35%,#3b8dff00);animation:verglimmen .6s ease-out forwards}      /* flackert nicht, das wäre zu grell */
+@keyframes blitzen{0%,14%{opacity:1}24%{opacity:.25}34%{opacity:.95}100%{opacity:0}}
+@keyframes verglimmen{0%{opacity:.8}100%{opacity:0}}
 @keyframes fliessen{to{transform:translateY(-100%)}}
 @keyframes schimmern{0%,100%{filter:drop-shadow(0 0 5px #b06bff) brightness(1.1)}50%{filter:drop-shadow(0 0 11px #ffd66b) brightness(1.35) saturate(1.3)}}
 @keyframes faecheln{50%{transform:rotate(3deg)}}
@@ -44,4 +49,4 @@ html.bebt :is(#welt,#leben){animation:beben .16s linear infinite}
 @keyframes blinzeln{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 @keyframes huepfen{0%,88%,96%,100%{transform:none}90%{transform:scaleY(.93)}93%{transform:translateY(-12px)}}
 @keyframes aufsteigen{to{transform:translateY(-46px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.truthahn,.truthahn *,.herzchen,.wasser::before,.heil,.brett.frisch{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.truthahn,.truthahn *,.herzchen,.wasser::before,.heil,.brett.frisch{animation:none!important}.blitzschlag,.blitzlicht{animation-name:verglimmen}}

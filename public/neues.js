@@ -1,6 +1,8 @@
 // Neuigkeiten auf der Startseite. Bei jeder neuen Funktion oben einen Eintrag ergänzen (siehe CLAUDE.md).
 // icon: ein Name aus icons.js, ort: wohin ein Klick führt (darf fehlen)
 export const NEUES = [
+  { datum: "2026-12-31", icon: "blitz", titel: "Ein Hammer wie von Thor", text: "Das Mace ist jetzt ein schwerer Hammer mit leuchtenden Runen. Damit ruft dein Skin Blitze vom Himmel. Auch das Schwert ist neu gezeichnet.", ort: "#walker" },
+  { datum: "2026-12-31", icon: "schlafen", titel: "Dein Skin schläft im Bett", text: "Er stellt ein Bett auf, legt sich hinein und schläft 5 Minuten, oder bis du ihn anklickst. Er hat jetzt auch Knie und Ellenbogen, und fast alle Bewegungen sind neu.", ort: "#walker" },
   { datum: "2026-12-31", icon: "fluegel", titel: "Der Film sieht jetzt aus wie mit Shadern", text: "Echte Schatten, Sonnenstrahlen, Wolken zum Durchfliegen und ein Krater, der wirklich aufbricht. Dein Cape hängt am Rücken und wird beim Abheben zur Elytra.", ort: "#top" },
   { datum: "2026-12-31", icon: "fluegel", titel: "Ein Film zum Scrollen", text: "Scroll ganz oben los: Dein Skin fliegt bis zu den Sternen, zeigt dir alle fünf Welten und stürzt mit dem Mace zurück. Gib vorher deinen Namen ein, dann fliegst du selbst.", ort: "#top" },
   { datum: "2026-12-31", icon: "schwert", titel: "Leiste mit Schwert", text: "Unten gibt es jetzt eine Leiste: vorne das Schwert, hinten der Orbital-Schlag, und der runde Pfeil macht alles wieder heil. Am Computer gehen auch die Tasten 1, 9 und 8.", ort: "#walker" },

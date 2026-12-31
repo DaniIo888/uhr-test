@@ -3,14 +3,16 @@ import { bau } from "/blockwelt.js";
 import { wesen, welt, ebene, gehalten, kisten, ruhig, handy, zufall, eins, FALL, spalte, neues, neuerTruthahn, stelle, gehe, landung, messe, steige, unterbrich, legeBretter, setzeBrett } from "/leben.js";
 import { zielpunkt, feuere, setzeSchnur, heile, lagen, uebernimm } from "/kanone.js";
 import { setzeWind } from "/sounds.js";
-import { maleFluegel } from "/figur.js";
+import { RAND, baueGestalt } from "/gestalt.js";
+import { schlageEin, welle, STROM } from "/blitz.js";
 
 const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], NASS = ["#5fa8e8", "#2f6fc0", "#bfe4ff"], GOLD = ["#ffd66b", "#f0a92e", "#c98bff"], FEUER = ["#ffb13d", "#ff7a2e", "#fff2c4", "#8d93a3"], WIND = ["#ffffff", "#cfe3ff"], BRUCH = ["#6b4a2f", "#8f6a44", "#e9ecf5"], KRIT = ["#ffffff", "#ffe08a", "#ffb13d", "#c98bff"], SPAENE = ["#a27c4d", "#7d5c36", "#b98f5b"];
-// Kurze Emotes an Ort und Stelle, mit ihrer Dauer in Sekunden. Die Haltung dazu steht in male()
-const EMOTES = { laptop: 5.8, winken: 2.8, ducken: 1.8, huepfen: 1.6, umsehen: 2.4, tanzen: 4.4, sitzen: 5, verbeugen: 2, klatschen: 2.2, schwert: 2.4, jubeln: 1.3 };
+// Kurze Emotes an Ort und Stelle, mit ihrer Dauer in Sekunden. Die Haltung dazu steht in gestalt.js
+const EMOTES = { laptop: 5.8, winken: 2.8, ducken: 1.8, huepfen: 1.6, umsehen: 2.4, tanzen: 4.4, sitzen: 7, verbeugen: 2.2, klatschen: 2.2, schwert: 2.4, jubeln: 1.3 };
 // Lange Auftritte, bei denen er sich bewegt: Generatoren, siehe fuehreAuf() in leben.js. yield antwortet mit der vergangenen Zeit
-const AUFTRITTE = { klettern, wasser, salto, schlafen, feuerwerk, perle, elytra, mace, graben, kanone, reparieren, aufstieg };
-const HIER = ["laptop", "winken", "winken", "ducken", "huepfen", "umsehen", "tanzen", "sitzen", "verbeugen", "klatschen", "schwert", "salto", "schlafen", "feuerwerk"];
+const AUFTRITTE = { klettern, wasser, salto, schlafen, blitz, feuerwerk, perle, elytra, mace, graben, kanone, reparieren, aufstieg };
+const HIER = ["laptop", "winken", "winken", "ducken", "huepfen", "umsehen", "tanzen", "sitzen", "verbeugen", "klatschen", "schwert", "salto", "blitz", "feuerwerk"];
+const NACHT = 300, WACH = 360;                         // so viele Sekunden schläft er, und so lange ist er danach mindestens wach
 
 function* warte(sekunden){ while (sekunden > 0) sekunden -= yield; }
 function* mache(w, tut, sekunden = EMOTES[tut]){ w.tut = tut; w.vx = 0; w.dauer = w.rest = sekunden; while (w.rest > 0) w.rest -= yield; }
@@ -164,7 +166,8 @@ function* stuerze(w, stelle, { hoch, dauer, klappt = true, salto: dreht, vor = e
     if (klappt){ welt.funken(w.x, w.y - B * .4, NASS); welt.klang("platsch", w.x, w.y, { laut: .8 }); }
     else {                                             // Platsch, daneben: kurz liegen bleiben
       welt.staub(w.x - B * .4, w.y); welt.staub(w.x + B * .4, w.y); welt.klang("sturz", w.x, w.y); welt.klang("weh", w.x, w.y, { laut: .7 });
-      w.dreh = 90 * w.richtung; w.tut = "platt"; yield* warte(1.5); w.dreh = 0;
+      w.dreh = 90 * w.richtung; w.tut = "platt"; yield* warte(1.4); w.tut = "duckt";
+      for (let t = 1, von = w.dreh; t > 0;){ t = Math.max(0, t - (yield) / .28); w.dreh = von * t * t * (3 - 2 * t); }
       if (see) w.richtung = Math.sign(parseFloat(see.style.left) + B / 2 - w.x) || 1;
     }
     if (see) yield* mache(w, "schoepft", .7);
@@ -182,14 +185,72 @@ function* salto(w){
   w.dreh = 0;
   yield* mache(w, "jubeln", .9);
 }
+// ---------- Schlafen ----------
+// Wo das Bett hinpasst: Dort sind zwei Blöcke nebeneinander frei, und daneben kann er stehen
+function bettplatz(w){
+  const B = welt.block, r = Math.round(w.y / B), hier = spalte(w.x);
+  const frei = s => imFeld(w, (s + .5) * B) && welt.fest(s, r) && !welt.fest(s, r - 1) && !welt.fest(s, r - 2) && !kisten.some(k => k.r > s * B + 2 && k.l < (s + 1) * B - 2 && k.u > (r - 1.7) * B && k.o < r * B - 2);
+  for (const i of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7]) for (const d of [w.richtung, -w.richtung]) if ([0, 1, 2].every(n => frei(hier + i + n * d))) return { steht: (hier + i + .5) * B, x: (hier + i + .5 + 1.5 * d) * B, d, steine: [1, 2].map(n => [hier + i + n * d, r]) };
+  return null;
+}
+// Stellt ein Bett hin und schläft darin 5 Minuten, oder bis man ihn anklickt. w.bett malt gestalt.js, w.lage: 0 steht, 1 liegt
 function* schlafen(w){
-  const nach = 90 * w.richtung, legen = function* (von, bis){ for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / .4); w.dreh = von + (bis - von) * t; } };
-  w.tut = "schlaeft";
+  if (w.auf) yield* wasser(w);                         // erst herunter von der Uhr
+  const B = welt.block, platz = !w.auf && bettplatz(w);
+  if (!platz) return yield* mache(w, "umsehen");
+  if (Math.abs(platz.steht - w.x) > .3 * B && !(yield* laufe(w, platz.steht))) return;
+  const haelt = () => B === welt.block && platz.steine.every(([s, r]) => welt.fest(s, r)), staub = () => { welt.staub(platz.x - .7 * B, w.y); welt.staub(platz.x + .7 * B, w.y); };
+  let wach = false, fertig = false;
   try {
-    yield* legen(0, nach);
-    for (let i = 0; i < 3; i++){ steige(w, "schlafen", "#bfe4ff", 1); yield* warte(1.5); }
-    yield* legen(nach, 0);
-  } finally { w.dreh = 0; }
+    w.richtung = platz.d;
+    yield* mache(w, "gaehnt", 1.7);
+    if (!haelt()) return;
+    w.tut = "bettet"; w.dauer = w.rest = 1.05;
+    while (w.rest > .52) w.rest -= yield;
+    const bett = w.bett = { x: platz.x, y: w.y, kopf: -platz.d, da: 0, decke: 1, drin: 0 };
+    welt.klang("setze-holz", platz.x, w.y); staub();
+    for (let t = 0; t < 1 || w.rest > 0;){ const dt = yield; w.rest -= dt; t += dt / .28; bett.da = t < 1 ? 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2 : 1; }      // springt auf und federt kurz
+    // Decke auf, Sprung hinein, Decke zu
+    w.wecke = () => { wach = true; }; w.flaeche = [2.1, 1.05];
+    const zieh = function* (von, bis, drin, dauer){ const d0 = bett.drin; welt.klang("decke", platz.x, w.y, { laut: .5 }); for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / dauer); const u = t * t * (3 - 2 * t); bett.decke = von + (bis - von) * u; bett.drin = d0 + (drin - d0) * u; } };
+    yield* zieh(1, .42, 0, .25);
+    w.tut = "insbett";
+    yield* springe(w, platz.x, w.y, .95 * B, .62, t => { w.lage = Math.max(0, Math.min(1, (t - .15) / .7)) ** 1.5; });
+    w.lage = 1; w.tut = "schlaeft"; welt.klang("decke", w.x, w.y);
+    yield* zieh(.42, 1, 1, .55);
+    const bis = performance.now() + NACHT * 1000;
+    for (let naechstes = 1; !wach && performance.now() < bis && haelt();) if ((naechstes -= yield) < 0){ naechstes = 2.3; steige(w, "schlafen", "#bfe4ff", 1, { x: w.x + bett.kopf * .8 * B, y: w.y - 1.1 * B }); }
+    if (!haelt()) return;
+    // Aufwachen: aufsetzen, Augen reiben, strecken, heraushüpfen, Bett einpacken
+    w.wecke = null; w.flaeche = [1.6, 1.8];
+    yield* zieh(1, .42, 0, .22);
+    yield* mache(w, "wacht", 1.7);
+    w.tut = "ausbett";
+    yield* springe(w, platz.steht, w.y, .7 * B, .5, t => { w.lage = 1 - Math.min(1, t / .75); });
+    w.lage = 0; w.flaeche = null; w.richtung = platz.d; w.tut = "steht";
+    yield* warte(.25);
+    w.tut = "bettet"; w.dauer = w.rest = 1.05; while (w.rest > .5) w.rest -= yield;
+    fertig = true;
+  } finally {
+    if (w.bett){ staub(); welt.klang("puff", platz.x, w.y, { laut: .5 }); }
+    w.bett = w.wecke = w.flaeche = null; w.lage = 0; w.muede = performance.now() + WACH * 1000;
+  }
+  if (fertig) while (w.rest > 0) w.rest -= yield;
+}
+// ---------- Der Hammer ruft den Blitz ----------
+function* blitz(w){
+  const B = welt.block;
+  yield* mache(w, "hebt", 1.15);
+  w.tut = "geladen"; w.dauer = w.rest = 1.15;
+  schlageEin(...w.punkt("hammer"));
+  for (let zwei = false; w.rest > 0;){ w.rest -= yield; if (!zwei && w.rest < .5){ zwei = true; if (!ruhig.matches) schlageEin(...w.punkt("hammer"), { laut: .6 }); } }
+  yield* mache(w, "schmettert", .54);
+  if (B !== welt.block) return;
+  const x = w.x + w.richtung * .95 * B, y = w.y;
+  welt.klang("mace", x, y); welt.klang("donner", x, y, { laut: .7, abstand: 0 }); welt.funken(x, y - .2 * B, STROM, 46); welt.staub(x - .5 * B, y); welt.staub(x + .5 * B, y); welle(x, y, ebene, "strom");
+  // Wer daneben steht, hüpft vor Schreck
+  for (const t of wesen) if (t !== w && t !== gehalten && t.steht && !t.ablauf && !t.partner && Math.abs(t.x - x) < 3.5 * B && Math.abs(t.y - y) < B){ t.steht = false; t.auf = null; t.tut = "springt"; t.vy = -zufall(6, 8) * B; t.vx = (Math.sign(t.x - x) || 1) * 1.6 * B; welt.klang("huhn-weh", t.x, t.y, { laut: .5, hoch: .8 }); }
+  yield* mache(w, "kniet", 1.5);
 }
 function* feuerwerk(w){
   w.tut = "feuerwerk";
@@ -218,12 +279,14 @@ function* perle(w){
 function* wirf(w, ort){
   const B = welt.block;
   w.richtung = Math.sign(ort.x - w.x) || 1;
-  yield* mache(w, "wirft", .5);
-  const kugel = bau("div", "perle"), x0 = w.x, y0 = w.y - 1.5 * B;
-  ebene.append(kugel); w.tut = "steht";
+  w.tut = "wirft"; w.vx = 0; w.dauer = w.rest = .5;
+  while (w.rest > .14) w.rest -= yield;
+  const kugel = bau("div", "perle"), [x0, y0] = w.punkt("perle", [0, 0, 0]);
+  ebene.append(kugel);
   try {
     for (let t = 0; t < 1;){
-      t = Math.min(1, t + (yield) / .8);
+      const dt = yield; t = Math.min(1, t + dt / .8);
+      if (w.tut === "wirft" && (w.rest -= dt) < 0) w.tut = "schaut";
       kugel.style.translate = `${x0 + (ort.x - x0) * t}px ${welt.oben + y0 + (ort.y - y0) * t - 4 * 1.6 * B * t * (1 - t)}px`;
     }
   } finally { kugel.remove(); }
@@ -353,7 +416,7 @@ function* fliege(w, punkte, landet){
   w.schub = false; w.schraube = 0;
   return { x: punkte.at(-1).x, y: punkte.at(-1).y, tempo };
 }
-// Stürzt sich mit dem Mace auf den Truthahn. Antwortet mit true, wenn er getroffen hat
+// Stürzt sich mit dem Hammer auf den Truthahn. Antwortet mit true, wenn er getroffen hat
 function* sturzflug(w, t, { x, y, tempo }){
   const B = welt.block;
   let grad = w.dreh;
@@ -375,10 +438,7 @@ function* sturzflug(w, t, { x, y, tempo }){
   Object.assign(t, { partner: null, steht: false, auf: null, tut: "faellt", geworfen: true, vx: weg * zufall(4, 8) * B, vy: -zufall(10, 13) * B, vdreh: weg * wild * zufall(380, 620) });
   welt.klang("mace", t.x, t.y); welt.klang("huhn-weh", t.x, t.y, { laut: .8, hoch: .8 });
   welt.funken(t.x, t.y - B * .7, KRIT, 40); welt.staub(t.x - B * .5, t.y); welt.staub(t.x + B * .5, t.y);
-  if (wild){
-    const ring = bau("div", "druckwelle"); Object.assign(ring.style, { left: t.x + "px", top: welt.oben + t.y - B * .4 + "px" }); ring.style.setProperty("--b", B + "px");
-    ebene.append(ring); setTimeout(() => ring.remove(), 500);
-  }
+  welle(t.x, t.y - B * .4, w.element.parentNode); if (wild) schlageEin(t.x, t.y - B * .3, { laut: .7, vor: w.element.parentNode });
   return true;
 }
 // Zieht die Elytra an, startet mit einer Rakete und führt dann tun() vor. Danach ist alles wieder wie vorher
@@ -492,7 +552,7 @@ function* kanone(w){
   if (w.schaden && !w.schaden.bereit) return yield* mache(w, "umsehen");      // es kracht noch
   const B = welt.block, ziel = zielpunkt(w), ab = [w.x, w.y];
   w.richtung = Math.sign(ziel.x - w.x) || w.richtung;
-  const spitze = () => { const zieht = w.tut === "holtein"; return { x0: w.x + w.richtung * (zieht ? .9 : 1.25) * B, y0: w.y - (zieht ? 2.45 : 2.15) * B }; };
+  const spitze = () => { const [x0, y0] = w.punkt("angel"); return { x0, y0 }; };
   // hin: von 0 (an der Rute) bis 1 (am Ziel)
   const wurf = (hin, hoch, hang) => { const { x0, y0 } = spitze(); setzeSchnur({ x0, y0, x: x0 + (ziel.x - x0) * hin, y: y0 + (ziel.y - y0) * hin - 4 * hoch * B * hin * (1 - hin), hang }); };
   let schuss = false;
@@ -586,7 +646,11 @@ function* baueUhr(w, kaputt, s, R){
     if (Math.abs(w.y - R * B) > 2 || !(yield* laufe(w, x))) yield* wirf(w, { x, y: R * B });
     w.y = R * B; w.geist = true;
     if (!(yield* baueTurm(w, turm, i, R, reihe, stufe => kaputt.filter(k => k.e.id === "datum" && stufe * B < k.o).forEach(fertig), .5))) return;
-    for (let n = 0; n < 4; n++){ yield* mache(w, "haemmert", .42); welt.klang("hacke-holz", w.x, w.y); welt.funken(w.x + w.richtung * B * .6, w.y - B * .4, SPAENE, 8); }
+    for (let n = 0; n < 4; n++){
+      w.tut = "haemmert"; w.dauer = w.rest = .46; while (w.rest > .14) w.rest -= yield;
+      welt.klang("hacke-holz", w.x, w.y); welt.funken(w.x + w.richtung * B * .8, w.y - B * 1.5, SPAENE, 8);
+      while (w.rest > 0) w.rest -= yield;
+    }
     kaputt.forEach(fertig); messe();
     yield* warte(.5);
     // Oben drauf und jubeln
@@ -666,74 +730,15 @@ function* aufstieg(w){
 }
 
 // ---------- Die Figur ----------
-const RAND = 1.75;                                     // so viel größer als die Figur ist ihre Zeichenfläche, sonst wären Flügel und Schwert abgeschnitten
 // baue(box): antwortet mit der Figur, siehe kleineFigur() in figur.js
 export async function zeigeSkin(baue){
   const w = neues("skin", .75, 1.85, { bildBreit: 2.62 * RAND, bildHoch: 2.62 * RAND, tempo: 1.7 });
   w.element.hidden = true;
   let figur;
   try { figur = await baue(w.element); } catch (e){ wesen.splice(wesen.indexOf(w), 1); w.element.remove(); throw e; }
-  const { skin } = figur.playerObject, koerper = figur.playerWrapper;
-  figur.controls.enabled = false; figur.zoom = 35.38 / (48.73 * RAND - 4.5);
-  // Die Bausteine kommen aus der Figur selbst, so braucht es keine zweite 3D-Bibliothek
-  const muster = skin.head.innerLayer, Netz = muster.constructor, Form = muster.geometry.constructor, Stoff = muster.material.constructor, haut = muster.material.map, Bild = haut.constructor;
-  const klotz = (ziel, farbe, [b, h, t], [x, y, z], leuchtet) => {
-    const m = new Netz(new Form(b, h, t), new Stoff({ color: farbe, ...(leuchtet && { emissive: leuchtet }) }));
-    m.position.set(x, y, z); ziel.add(m); return m;
-  };
-  const laptop = klotz(skin, "#9aa3b5", [9.5, .7, 6], [0, -8.4, 7.4]), deckel = klotz(laptop, "#9aa3b5", [9.5, 7, .6], [0, 3.4, 3.3]);
-  klotz(laptop, "#2b303d", [8.2, .1, 3.4], [0, .4, -.6]); klotz(deckel, "#0f1a2b", [8.5, 6, .1], [0, .1, -.35], "#12304a");
-  [[-1.4, 1.4, 3.6], [-.4, .5, 4.6], [-1.8, -.4, 2.6], [-.8, -1.3, 4]].forEach(([x, y, b], i) => klotz(deckel, "#7fe3ff", [b, .45, .1], [-x - .8, y, -.44], ["#7fe3ff", "#8be0a4", "#ffd66b"][i % 3]));
-  deckel.rotation.x = .25;
-  const holz = klotz(skin.rightArm, "#a27c4d", [5, 5, 5], [0, -12, 1.5]); klotz(holz, "#7d5c36", [5.1, .6, 5.1], [0, 0, 0]);
-  // Gegenstände aus gegenstaende.png: ein paar dünne Schichten hintereinander, das sieht aus wie im Spiel
-  const blatt = new Image(); blatt.src = "/figuren/gegenstaende.png";
-  const gegenstand = (nr, gross, [x, y, z], glanz) => {
-    const c = document.createElement("canvas").getContext("2d"); c.canvas.width = c.canvas.height = 16;
-    const bild = new Bild(c.canvas); bild.magFilter = haut.magFilter; bild.minFilter = haut.magFilter; bild.generateMipmaps = false; bild.colorSpace = haut.colorSpace;
-    const stoff = new Stoff({ map: bild, alphaTest: .5, transparent: false }), form = new Form(gross, gross, .01), dinge = [0, 1, 2, 3].map(i => { const m = new Netz(form, stoff); m.position.z = i * gross / 60; return m; });
-    dinge[0].position.set(0, 0, 0);
-    const ding = dinge[0]; ding.add(...dinge.slice(1)); ding.position.set(x, y, z); skin.rightArm.add(ding);
-    let gemalt = -1;
-    ding.male = zeit => {                              // glanz: der lila Schimmer von verzauberten Gegenständen
-      const schritt = glanz && !ruhig.matches ? Math.floor(zeit * 14) : 0;
-      if (schritt === gemalt || !blatt.complete || !blatt.naturalWidth) return;
-      gemalt = schritt;
-      c.globalCompositeOperation = "source-over"; c.clearRect(0, 0, 16, 16); c.drawImage(blatt, nr * 16, 0, 16, 16, 0, 0, 16, 16);
-      if (glanz){
-        c.globalCompositeOperation = "source-atop"; c.fillStyle = "rgba(150,70,255,.1)"; c.fillRect(0, 0, 16, 16); c.fillStyle = "rgba(200,120,255,.5)";
-        for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) if ((i + j * 2 + schritt) % 13 < 3) c.fillRect(i, j, 1, 1);
-      }
-      bild.needsUpdate = true;
-    };
-    return ding;
-  };
-  const apfel = gegenstand(0, 11, [0, -12.5, 2], true), voll = gegenstand(1, 9, [0, -13, 1]), leer = gegenstand(2, 9, [0, -13, 1]), schwert = gegenstand(3, 15, [0, -13, 2]), kugel = gegenstand(4, 7, [0, -12, 1]), rakete = gegenstand(5, 9, [0, -14, 1]), keule = gegenstand(6, 17, [0, -13, 2], true), hacke = gegenstand(7, 13, [0, -13, 2]);
-  const angel = gegenstand(8, 16, [0, -13, 2]);
-  const dinge = [apfel, voll, leer, schwert, kugel, rakete, keule, hacke, angel];
-  // Die Elytra: Trägt er keine eigene, bekommt er für den Flug eine graue
-  const spieler = figur.playerObject, elytren = new Bild(maleFluegel());
-  elytren.magFilter = elytren.minFilter = haut.magFilter; elytren.generateMipmaps = false; elytren.colorSpace = haut.colorSpace; elytren.needsUpdate = true;
-  let vorher = null, auf = 0;
-  const zeigeFluegel = () => {
-    const e = spieler.elytra;
-    if (w.fluegel){
-      if (e.map !== elytren && spieler.backEquipment !== "elytra"){ vorher = { art: spieler.backEquipment, bild: e.map }; e.map = elytren; spieler.backEquipment = "elytra"; }
-    } else if (vorher){
-      if (e.map === elytren){ e.map = vorher.bild; spieler.backEquipment = vorher.art; }      // sonst hat er inzwischen etwas anderes an
-      vorher = null;
-    }
-    if (!w.fluegel && !auf) return;
-    auf = w.fluegel ? auf + ((w.tut === "jubeln" ? .3 : 1) - auf) * .16 : 0;
-    const l = e.leftWing.rotation; l.x = .26 + .1 * auf; l.y = .01 + .12 * auf; l.z = .26 + 1.15 * auf + ((w.tut === "fliegt" || w.tut === "stuerzt") && !ruhig.matches ? Math.sin(performance.now() / 90) * .04 : 0);
-    e.updateRightWing();
-  };
-  const inDerHand = () => {                            // Laptop und Holz sind keine Bilder
-    const t = w.tut;
-    if (t === "holtaus" || t === "angelt" || t === "holtein") return angel;
-    return t === "fuettert" || (w.ziel && t === "geht") ? apfel : t === "zielt" ? voll : t === "wasser" || t === "schoepft" ? (w.eimer === "voll" ? voll : leer) : t === "schwert" ? schwert : t === "wirft" ? kugel : t === "feuerwerk" || t === "zuendet" || (t === "fliegt" && w.schub) ? rakete : t === "stuerzt" ? keule : t === "graebt" ? hacke : null;
-  };
+  baueGestalt(w, figur);
 
+  w.muede = performance.now() + 150000;                // so lange ist er auf jeden Fall wach
   const beginne = (tut, rest) => { w.tut = tut; w.rest = w.dauer = rest; w.vx = 0; };
   const starte = tut => {
     w.ziel = null; w.vx = 0; w.dreh = 0;
@@ -790,6 +795,7 @@ export async function zeigeSkin(baue){
     if (w.ziel) return fuettern();
     if (w.rest > 0 || w.tut === "geht") return;
     if (w.tut !== "steht") return beginne("steht", zufall(.4, 1.2));
+    if (performance.now() > w.muede && Math.random() < .12) return starte("schlafen");
     if (!w.gegruesst){ w.gegruesst = true; return starte("winken"); }
     const nah = hungrig(), wuerfel = Math.random();
     if (w.auf && wuerfel < .65) starte(eins(["wasser", "wasser", "elytra", "perle"]));
@@ -799,106 +805,18 @@ export async function zeigeSkin(baue){
     else { w.tut = "geht"; w.richtung = eins([-1, 1]); w.rest = zufall(2, 6); }
   };
 
-  const SEITLICH = { geht: 1.15, springt: 1.15, fuettert: 1.15, wirft: 1.15, wasser: .8, zielt: .9, schoepft: .8, laptop: .95, schwert: .8, verbeugen: .75, baut: .7, setzt: 1.05, haemmert: .8, duckt: 1.15, salto: 1.15, breitet: 2.5, zuendet: 1.3, fliegt: 1.9, stuerzt: 1.4, graebt: .95, holtaus: 1.15, angelt: 1.15, holtein: 1.15, schaut: .5 };
-  const VORNE = new Set(["winken", "tanzen", "sitzen", "klatschen", "jubeln", "schlaeft", "pfeift"]);      // schaut den Besucher an
-  let blick = .4;
-  w.male = () => {
-    const { head, leftArm: links, rightArm: rechts, leftLeg: beinL, rightLeg: beinR } = skin, t = performance.now() / 1000, tut = w.tut;
-    const sichtbar = welt.oben + w.y > scrollY - 200 && welt.oben + w.y < scrollY + innerHeight + 300;
-    figur.renderPaused = !sichtbar;
-    if (!sichtbar) return;
-    if (figur.width !== w.element.clientWidth) figur.setSize(w.element.clientWidth, w.element.clientWidth);
-    for (const teil of [head, links, rechts, beinL, beinR, skin]) teil.rotation.set(0, 0, 0);
-    skin.position.y = 8; skin.position.z = 0; skin.body.rotation.x = 0;
-    links.rotation.z = .05; rechts.rotation.z = -.05;
-    const seite = VORNE.has(tut) ? 0 : w.richtung * (SEITLICH[tut] ?? .35);
-    blick += (seite - blick) * .18;
-    const dreh = blick + (w.schraube || 0); koerper.rotation.y = dreh;
-    laptop.visible = tut === "laptop"; holz.visible = tut === "baut" || (tut === "setzt" && w.rest > .4);
-    const ding = inDerHand();
-    for (const d of dinge) d.visible = d === ding;
-    ding?.male(t);
-    zeigeFluegel();
-    if (w.liegt > 0) return;
-    const zeigeVor = winkel => { rechts.rotation.x = winkel; };
-    if (tut === "geht"){
-      const s = Math.sin(w.phase) * .7;
-      beinL.rotation.x = s; beinR.rotation.x = -s; links.rotation.x = -s * .8; rechts.rotation.x = ding ? -.9 : s * .8;
-    } else if (tut === "springt"){ beinL.rotation.x = -.6; beinR.rotation.x = .5; links.rotation.x = .7; rechts.rotation.x = -.7; }
-    else if (tut === "faellt" || tut === "gehalten"){                            // rudert mit Armen und Beinen
-      const r = ruhig.matches ? 0 : Math.sin(t * (tut === "faellt" ? 22 : 11));
-      links.rotation.z = 2.3 + r * .5; rechts.rotation.z = -2.3 + r * .5; beinL.rotation.x = r * .6; beinR.rotation.x = -r * .6; beinL.rotation.z = .15; beinR.rotation.z = -.15;
-    } else if (tut === "laptop"){
-      const auf = Math.min(1, (w.dauer - w.rest) / .4, w.rest / .4), tippt = auf === 1;       // herausholen, 5 Sekunden tippen, wegstecken
-      laptop.scale.setScalar(Math.max(.01, auf)); head.rotation.x = .38 * auf;
-      links.rotation.x = -1.15 * auf + (tippt ? Math.sin(t * 23) * .1 : 0); rechts.rotation.x = -1.15 * auf + (tippt ? Math.sin(t * 19 + 1) * .1 : 0);
-      links.rotation.z = -.2 * auf; rechts.rotation.z = .2 * auf;
-    } else if (tut === "fuettert"){ zeigeVor(-1.1 + Math.sin(t * 5) * .15); head.rotation.x = .3; }
-    else if (tut === "winken"){ rechts.rotation.z = -2.6 + Math.sin(t * 9) * .35; head.rotation.z = Math.sin(t * 4.5) * .1; }
-    else if (tut === "ducken"){ if (Math.sin(t * 9) > 0) hocke(); }
-    else if (tut === "duckt" || tut === "schoepft"){ hocke(); if (ding) zeigeVor(-.7); }
-    else if (tut === "huepfen"){ skin.position.y = 8 + Math.abs(Math.sin(t * 7)) * 4; links.rotation.z = 2.5; rechts.rotation.z = -2.5; }
-    else if (tut === "jubeln"){ const s = Math.abs(Math.sin(t * 8)); skin.position.y = 8 + s * 3; links.rotation.z = 2.4 + s * .4; rechts.rotation.z = -2.4 - s * .4; }
-    else if (tut === "baut"){ zeigeVor(-.55 + Math.sin(t * 20) * .35); head.rotation.x = .55; beinL.rotation.x = .15; beinR.rotation.x = -.15; }
-    else if (tut === "setzt"){                                                   // geduckt an der Kante, dann schnellt der Arm nach vorn
-      const s = w.rest > .4 ? 0 : 1 - w.rest / .4; hocke(); head.rotation.x = .6; links.rotation.x = -.25; zeigeVor(-.75 - Math.sin(s * Math.PI) * 1.1);
-    }
-    else if (tut === "haemmert"){ zeigeVor(-2.5 + Math.sin(Math.min(1, (1 - w.rest / w.dauer) * 1.3) * Math.PI / 2) * 1.6); head.rotation.x = .35; }
-    else if (tut === "pfeift"){ rechts.rotation.x = -2.3; rechts.rotation.z = .75; head.rotation.x = -.15; }
-    else if (tut === "zielt"){ zeigeVor(-1); head.rotation.x = .6; }
-    else if (tut === "wasser"){ zeigeVor(-.8); links.rotation.z = 1.9; head.rotation.x = .6; beinL.rotation.x = -.35; beinR.rotation.x = .3; }
-    else if (tut === "wirft"){ const s = 1 - w.rest / w.dauer; zeigeVor(s < .6 ? -2.8 * s / .6 : -2.8 + (s - .6) * 4); }
-    else if (tut === "holtaus"){ const s = 1 - w.rest / w.dauer; zeigeVor(s < .6 ? -1.2 - 1.7 * s / .6 : -2.9 + (s - .6) * 4); }
-    else if (tut === "angelt"){ zeigeVor(-1.25); head.rotation.x = .1; }
-    else if (tut === "holtein"){ zeigeVor(-1.7 + Math.sin(t * 40) * .15); links.rotation.x = -1.1 + Math.sin(t * 30) * .3; beinR.rotation.x = .3; beinL.rotation.x = -.3; }
-    else if (tut === "schaut"){ head.rotation.x = -.6; links.rotation.z = .3; rechts.rotation.z = -.3; }
-    else if (tut === "breitet"){ links.rotation.z = .5; rechts.rotation.z = -.5; }
-    else if (tut === "zuendet"){ hocke(); zeigeVor(-2.4); }
-    else if (tut === "fliegt"){                                                  // liegt in der Luft und schaut nach vorn
-      head.rotation.x = -.75; links.rotation.z = .3; rechts.rotation.z = -.3; beinL.rotation.x = .08; beinR.rotation.x = -.04;
-      if (ding) zeigeVor(-2.5);
-    }
-    else if (tut === "stuerzt"){                                                 // holt weit aus und schlägt zu
-      head.rotation.x = -.6; links.rotation.z = 1.2; beinL.rotation.x = .3; beinR.rotation.x = -.2; zeigeVor(-2.9 + 1.7 * (w.schlag || 0));
-    }
-    else if (tut === "platt"){ links.rotation.z = 1.4; rechts.rotation.z = -1.4; beinL.rotation.z = .3; beinR.rotation.z = -.3; }
-    else if (tut === "graebt"){ zeigeVor(-1.5 + Math.sin(t * 17) * .55 + (w.tiefer > 0 ? .5 : 0)); head.rotation.x = .25 + .2 * w.tiefer; links.rotation.x = .2; beinL.rotation.x = -.2; beinR.rotation.x = .2; }
-    else if (tut === "feuerwerk"){ zeigeVor(-2.7); head.rotation.x = -.35; }
-    else if (tut === "salto"){ beinL.rotation.x = beinR.rotation.x = -1.1; links.rotation.x = rechts.rotation.x = -1; }
-    else if (tut === "schlaeft"){ links.rotation.z = .1; rechts.rotation.z = -.1; head.rotation.x = .1 + Math.sin(t * 2) * .04; }
-    else if (tut === "schwert"){
-      const s = (t * 2.6) % 1, hieb = s < .35 ? s / .35 : 1 - (s - .35) / .65;
-      zeigeVor(-2.3 + hieb * 1.7); links.rotation.x = .4; beinL.rotation.x = -.35; beinR.rotation.x = .35;
-    } else if (tut === "klatschen"){ const s = Math.abs(Math.sin(t * 10)) * .4; links.rotation.x = rechts.rotation.x = -1.35; links.rotation.z = -.42 + s; rechts.rotation.z = .42 - s; }
-    else if (tut === "verbeugen"){                                              // dreht sich um die Hüfte, die Beine bleiben stehen
-      const tief = Math.min(1, (w.dauer - w.rest) / .5, w.rest / .5), a = .95 * Math.max(0, tief);
-      skin.rotation.x = a; skin.position.y = 8 - 12 + 12 * Math.cos(a); skin.position.z = 12 * Math.sin(a); beinL.rotation.x = beinR.rotation.x = -a; rechts.rotation.x = -.9 * tief; rechts.rotation.z = .35 * tief;
-    } else if (tut === "sitzen"){
-      const tief = Math.max(0, Math.min(1, (w.dauer - w.rest) / .3, w.rest / .3));
-      skin.position.y = 8 - (w.auf ? 9.5 : 8) * tief; beinL.rotation.x = -1.4 * tief + Math.sin(t * 3) * .14 * tief; beinR.rotation.x = -1.4 * tief - Math.sin(t * 3) * .14 * tief; beinL.rotation.z = .18; beinR.rotation.z = -.18;
-      links.rotation.x = rechts.rotation.x = -.35 * tief; head.rotation.y = Math.sin(t * .9) * .35;
-    } else if (tut === "tanzen"){
-      const s = Math.sin(t * 7.5), auf = Math.sin(t * 1.9) > 0;
-      koerper.rotation.y = s * .45; skin.position.y = 8 + Math.abs(s) * 1.6; beinL.rotation.x = s * .45; beinR.rotation.x = -s * .45; head.rotation.z = -s * .16;
-      if (auf){ links.rotation.z = 2.5 + s * .5; rechts.rotation.z = -2.5 + s * .5; } else { links.rotation.x = -1.3 + s * .7; rechts.rotation.x = -1.3 - s * .7; }
-    } else if (!ruhig.matches){
-      head.rotation.y = Math.sin(t * (tut === "umsehen" ? 2.6 : .7)) * (tut === "umsehen" ? .9 : .25);
-      links.rotation.x = Math.sin(t * 1.6) * .05; rechts.rotation.x = -links.rotation.x;
-    }
-    // Der Gegenstand zeigt immer flach zum Besucher, egal wie der Arm steht
-    if (ding) ding.rotation.set(-rechts.rotation.x, -dreh, ding === schwert || ding === keule || ding === hacke || ding === angel ? (w.richtung > 0 ? -1 : 1) * (.9 + rechts.rotation.x * .8) + (w.richtung > 0 ? 0 : 1.57) : 0);
-    if (ding === keule || ding === hacke || ding === angel) ding.position.set(1, 1, 0).multiplyScalar(ding === hacke ? 4 : 6).applyEuler(ding.rotation).add({ x: 0, y: -11, z: 1 });      // am Stiel festhalten
-    function hocke(){ skin.position.y = 7.6; skin.body.rotation.x = .3; beinL.rotation.x = beinR.rotation.x = -.25; head.rotation.x = .1; }
-  };
-  // Was man dabei hört. TAKT: immer wieder nach so vielen Sekunden, EINMAL: wenn es losgeht
-  const TAKT = { laptop: ["tippen", .11, .3], klatschen: ["klatsch", .314, .6], schwert: ["hieb", .385, .45], tanzen: ["tanz", .21, .5], schlaeft: ["schnarch", 2.4, .4], fuettert: ["essen", .7, .6], huepfen: ["", .449, .4], ducken: ["", .7, .15], wasser: ["", 9, 0] };
+  // Was man dabei hört. TAKT: immer wieder [Geräusch, Abstand, laut, zuerst nach], EINMAL: wenn es losgeht, DANN: [Sekunde, Geräusch, laut]
+  const TAKT = { laptop: ["tippen", .11, .3], klatschen: ["klatsch", .314, .6, .314], tanzen: ["tanz", .21, .5], schlaeft: ["schnarch", 3.4, .2, 1.2], fuettert: ["essen", .7, .6], huepfen: ["", .533, .4, .45], jubeln: ["", .65, .3, .55], ducken: ["", .45, .15, .2], sitzen: ["knister", .75, .13, .6], geladen: ["strom", .8, .5], wasser: ["", 9, 0] };
   const EINMAL = { breitet: ["fluegel", .8], zuendet: ["lunte", .35], wirft: ["wurf", .4], angelt: ["wurf", .5], holtein: ["rolle", .6], schoepft: ["wasser-weg", .7], salto: ["wurf", .4], pfeift: ["pfiff", .7] };
-  let davor = "", bis = 0, brennt = false, weht = 0;
+  const DANN = { schwert: [[.3, "hieb", .5], [.86, "hieb", .5], [1.52, "hieb", .7]], gaehnt: [[.15, "gaehn", .5]], hebt: [[.38, "hieb", .5]], schmettert: [[.12, "wurf", .4], [.4, "hieb", .8]] };
+  let davor = "", bis = 0, seit = 0, dran = 0, brennt = false, weht = 0;
   w.klinge = dt => {
     const hier = (name, laut) => welt.klang(name || "schritt-gras", w.x, w.y, { laut }), wechsel = w.tut !== davor;
-    if (wechsel){ davor = w.tut; bis = w.tut === "laptop" ? .5 : .05; const e = EINMAL[davor]; if (e) hier(...e); }
-    const t = TAKT[davor];
-    if (t && (bis -= dt) <= 0){ bis = t[1] * (davor === "laptop" ? zufall(.6, 1.6) : 1); if (t[2]) hier(t[0], t[2]); }
+    if (wechsel){ davor = w.tut; seit = dran = 0; bis = TAKT[davor]?.[3] ?? .05; const e = EINMAL[davor]; if (e) hier(...e); }
+    seit += dt;
+    const t = TAKT[davor], still = davor === "laptop" ? seit < .85 || (seit > 2.9 && seit < 4) || w.rest < .7 : davor === "sitzen" && !w.feuer;
+    if (t && (bis -= dt) <= 0){ bis = t[1] * (davor === "laptop" ? zufall(.6, 1.6) : 1); if (t[2] && !still) hier(t[0], t[2]); }
+    for (; dran < (DANN[davor]?.length ?? 0) && seit >= DANN[davor][dran][0]; dran++) hier(...DANN[davor][dran].slice(1));
     if (!!w.schub !== brennt){ brennt = !!w.schub; if (brennt) hier("rakete", .6); }
     const y = w.y + welt.oben - scrollY, wind = (davor === "fliegt" ? .5 : davor === "stuerzt" ? .9 : 0) * (y > -100 && y < innerHeight + 200);
     if (wind !== weht) setzeWind(weht = wind);
@@ -906,7 +824,7 @@ export async function zeigeSkin(baue){
   stelle(w, handy.matches ? .3 : .42); w.element.hidden = false;
   w.befiehl = tut => {                                // für die Knöpfe auf der Startseite: kommt dran, sobald er Zeit hat
     w.wunsch = tut;
-    if (w.ablauf && w.steht && !w.schwebt && (w.tut === "schlaeft" || EMOTES[w.tut])) unterbrich(w);
+    if (w.bett) w.wecke?.(); else if (w.ablauf && w.steht && !w.schwebt && EMOTES[w.tut]) unterbrich(w);
   };
   w.kleide = figur.kleide; w.haenge = figur.haenge;
   return w;

@@ -75,6 +75,10 @@ const SELBST = {
   klatsch: (z, h) => zisch(z, "bandpass", 1500 * h, 900 * h, .07, 1, 0, 1.4),
   pfiff: z => { piep(z, "sine", 1100, 1900, .16, .28); piep(z, "sine", 1900, 1250, .24, .28, .2); },
   schnarch: z => { zisch(z, "lowpass", 160, 420, .7, .5); zisch(z, "lowpass", 500, 200, .6, .25, .75); },
+  donner: z => { zisch(z, "highpass", 5200, 1400, .14, .9); zisch(z, "lowpass", 3600, 90, 1.1, 1.4, .02); zisch(z, "lowpass", 260, 45, 2.6, 1.2, .15); piep(z, "sine", 92, 27, 1.1, .8); },
+  strom: z => { piep(z, "sawtooth", 98, 104, .85, .07); for (let i = 0; i < 9; i++) zisch(z, "highpass", 3200, 5200, .025, .2 + Math.random() * .3, Math.random() * .8); },
+  gaehn: z => { piep(z, "triangle", 230, 410, .55, .16); piep(z, "triangle", 410, 165, .75, .16, .5); zisch(z, "bandpass", 600, 1300, 1.1, .16, 0, 2); },
+  decke: (z, h) => zisch(z, "bandpass", 500 * h, 1300 * h, .28, .5, 0, .7),
   tanz: z => { const i = takt++; piep(z, "square", TANZ[i % 8], TANZ[i % 8], .16, .09); if (i % 2 === 0) piep(z, "triangle", ZEILE[(i >> 1) % 4], ZEILE[(i >> 1) % 4], .22, .3); }
 };
 

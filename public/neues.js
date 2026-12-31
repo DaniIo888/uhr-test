@@ -1,7 +1,7 @@
 // Neuigkeiten auf der Startseite. Bei jeder neuen Funktion oben einen Eintrag ergänzen (siehe CLAUDE.md).
 // icon: ein Name aus icons.js, ort: wohin ein Klick führt (darf fehlen)
 export const NEUES = [
-  { datum: "2026-12-31", icon: "laufen", titel: "Dein Skin läuft herum", text: "Er füttert Truthähne, holt den Laptop raus und fällt, wenn du unter ihm gräbst. Du kannst ihn auch werfen.", ort: "#walker" },
+  { datum: "2026-12-31", icon: "laufen", titel: "Dein Skin läuft herum", text: "Statt groß unter der Uhr zu stehen, füttert er Truthähne, holt den Laptop raus und fällt, wenn du unter ihm gräbst. Du kannst ihn auch werfen.", ort: "#walker" },
   { datum: "2026-12-31", icon: "uhr", titel: "Deine Uhr, deine Wahl", text: "Welche Uhr auf deiner Seite steht, bestimmst jetzt nur noch du.", ort: "/account" },
   { datum: "2026-12-31", icon: "umhang", titel: "OptiFine-Capes", text: "Sie kommen jetzt direkt von OptiFine und werden zuverlässig gefunden.", ort: "#cape-demo" },
   { datum: "2026-12-31", icon: "uhr", titel: "Uhren wie im Spiel", text: "Sieben neue Uhren aus Pixeln, auch die goldene Uhr aus Minecraft. Die alten Uhren sind weg, nur die Klapptafel ist noch da, ganz neu gemacht.", ort: "#clocks" },

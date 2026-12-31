@@ -73,8 +73,12 @@ export async function kleineFigur(box, d, cape, elytra){
   v.controls.enabled = false;
   v.kleide = async (bild, schmal, cape, elytra) => {
     v.loadSkin(bild, { model: schmal ? "slim" : "default" });
-    const c = cape && await ladeBild(capeBild(cape)).then(format).catch(e => console.warn(e));
-    v.loadCape(c ? c.bild : null, { backEquipment: elytra && c.breite !== 22 ? "elytra" : "cape" });
+    return v.haenge(cape, elytra);
+  };
+  let auftrag = 0;
+  v.haenge = async (cape, elytra) => {
+    const nr = ++auftrag, c = cape && await ladeBild(capeBild(cape)).then(format).catch(e => console.warn(e));
+    if (nr === auftrag) v.loadCape(c ? c.bild : null, { backEquipment: elytra && c.breite !== 22 ? "elytra" : "cape" });
   };
   v.kleide(skin, d.schmal, cape, elytra);
   return v;

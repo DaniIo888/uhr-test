@@ -124,7 +124,7 @@ function schleife(jetzt){
 
 // ---------- Hochheben und werfen ----------
 function treffer(e){
-  if (!istFrei(e) && !e.target.closest?.("#figur")) return null;       // hinter der großen Figur geht es auch
+  if (!istFrei(e)) return null;
   const x = e.clientX + scrollX, y = e.clientY + scrollY - welt.oben, B = welt.block, mehr = e.pointerType === "touch" ? .25 : 0;
   return wesen.findLast(w => Math.abs(x - w.x) < (w.breit / 2 + mehr) * B && y < w.y + mehr * B && y > w.y - (w.hoch + mehr) * B);
 }
@@ -319,7 +319,7 @@ export async function zeigeSkin(baue){
     if (t) Object.assign(w, { tut: "geht", richtung: Math.sign(t.x - w.x) || 1, rest: 0 });
     else if (EMOTES[tut]) beginne(tut, EMOTES[tut]);
   };
-  w.kleide = figur.kleide;
+  w.kleide = figur.kleide; w.haenge = figur.haenge;
   return w;
 }
 // Vorführung auf der Startseite: Skin und Truthahn auf einem Boden aus Brettern

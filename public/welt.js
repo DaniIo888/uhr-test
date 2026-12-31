@@ -212,7 +212,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     c.globalAlpha = 1;
     if (art in SONNE){
       const h = t.getHours() + t.getMinutes() / 60, weg = nacht ? ((h + 3) % 24) / 9 : (h - 6) / 15, bogen = Math.sin(Math.PI * weg);      // weg: 0 = geht links auf, 1 = geht rechts unter
-      const [vonLinks, vonOben] = S === 2 ? [.87, .76]              // am Handy rechts neben der Figur, sonst wäre sie dahinter oder hinter dem Text
+      const [vonLinks, vonOben] = S === 2 ? [.87, .76]              // am Handy unten rechts, sonst wäre sie hinter der Uhr oder dem Text
         : himmelWahl === "auto" ? [.54 + .42 * weg, .62 - .5 * bogen] : SONNE[art];
       const y = Math.round(vonOben * boden), stoert = x => texte.some(([l, o, r, u]) => x + 13 > l && x - 13 < r && y + 13 > o && y - 13 < u);
       const x = [vonLinks, .94, .06].map(v => Math.round(v * b)).find(x => !stoert(x));      // steht überall Text, bleibt sie weg

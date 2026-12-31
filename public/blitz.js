@@ -25,7 +25,7 @@ export function schlageEin(x, y, { laut = 1, vor = ebene } = {}){
   }
   Object.assign(bild.style, { left: x - breit * PIXEL / 2 + "px", top: welt.oben + y - hoch * PIXEL + "px", width: breit * PIXEL + "px", height: hoch * PIXEL + "px" });
   const licht = bau("div", "blitzlicht"); Object.assign(licht.style, { left: x + "px", top: welt.oben + y + "px" }); licht.style.setProperty("--b", B + "px");
-  vor.append(licht, bild); setTimeout(() => { bild.remove(); licht.remove(); }, 700);
+  vor.prepend(licht); vor.append(bild); setTimeout(() => { bild.remove(); licht.remove(); }, 700);
   if (!ruhig.matches) welt.funken(x, y, STROM, 26);
   welt.klang("donner", x, y, { laut });
 }

@@ -1,6 +1,7 @@
 // Neuigkeiten auf der Startseite. Bei jeder neuen Funktion oben einen Eintrag ergänzen (siehe CLAUDE.md).
 // icon: ein Name aus icons.js, ort: wohin ein Klick führt (darf fehlen)
 export const NEUES = [
+  { datum: "2026-12-31", icon: "mace", titel: "Sturzflug mit dem Mace", text: "Jeder Elytra-Flug ist jetzt anders. Oft endet er mit einem Schlag auf einen Truthahn, danach muss die Wasser-Landung klappen. Und dein Skin gräbt jetzt selbst Blöcke ab.", ort: "#walker" },
   { datum: "2026-12-31", icon: "elytra", titel: "Dein Skin fliegt Loopings", text: "Ab und zu zieht er eine Elytra an und startet mit Raketen. Enderperlen wirft er jetzt auch öfter.", ort: "#walker" },
   { datum: "2026-12-31", icon: "treppe", titel: "Dein Skin kann viel mehr", text: "Er baut sich zur Uhr hoch, springt herunter und landet im Wasser. Er winkt dir zu, tanzt, schläft und kann noch mehr. Truthähne bekommen jetzt einen OP-Gap.", ort: "#walker" },
   { datum: "2026-12-31", icon: "uhr", titel: "Uhr und Links sind fest", text: "Wirf deinen Skin oder einen Truthahn dagegen: Sie prallen ab oder bleiben oben stehen.", ort: "#walker" },

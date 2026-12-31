@@ -21,7 +21,10 @@ html.haelt,html.haelt *{cursor:grabbing!important;user-select:none;-webkit-user-
 .mit-brett{position:relative}
 .wasser{position:absolute;overflow:hidden;opacity:.82;filter:saturate(1.7) brightness(1.1)}
 .wasser::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--b)*8);background:url(/figuren/wasser.png) 0 0/100% 100%;image-rendering:pixelated;animation:fliessen .9s steps(8) infinite}
-.perle{position:absolute;left:-12px;top:-12px;width:24px;height:24px;background:url(/figuren/gegenstaende.png) 80% 0/600% 100%;image-rendering:pixelated}
+.perle{position:absolute;left:-12px;top:-12px;width:24px;height:24px;background:url(/figuren/gegenstaende.png) 57.1429% 0/800% 100%;image-rendering:pixelated}
+.riss{position:absolute;image-rendering:pixelated}                            /* Block, den der Skin gerade abbaut */
+.druckwelle{position:absolute;width:calc(var(--b)*5);height:calc(var(--b)*1.6);margin:calc(var(--b)*-.8) 0 0 calc(var(--b)*-2.5);border:4px solid #fff;border-radius:50%;animation:druck .45s ease-out forwards}      /* Treffer mit dem Mace */
+@keyframes druck{from{transform:scale(.1);opacity:.9}to{transform:none;opacity:0}}
 @keyframes fliessen{to{transform:translateY(-100%)}}
 @keyframes schimmern{0%,100%{filter:drop-shadow(0 0 5px #b06bff) brightness(1.1)}50%{filter:drop-shadow(0 0 11px #ffd66b) brightness(1.35) saturate(1.3)}}
 @keyframes faecheln{50%{transform:rotate(3deg)}}

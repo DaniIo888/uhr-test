@@ -5,7 +5,6 @@ import { zeigeModelle } from "/modelle.js";
 import { baueBlockwelt, bau, sobaldNah } from "/blockwelt.js";
 
 const $ = id => document.getElementById(id);
-const ICH = "danilo888";
 for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon), " ");
 const hoehlen = [...document.querySelectorAll(".hoehle")];
 const welt = baueBlockwelt({ boden: document.querySelector(".kopf"), hoehlen: () => hoehlen.filter(h => !h.hidden) });
@@ -107,15 +106,15 @@ function zeile(k){
     })));
     const liste = (titel, punkte, leer) => [bau("h3", "", titel), punkte.length ? bau("ul", "", ...punkte) : bau("p", "klein", leer)];
     const abmelden = knopf("abmelden", "Überall abmelden", b => {
-      if (confirm(k.name === ICH ? "Dich selbst überall abmelden? Du musst dich danach neu anmelden." : `${k.name} auf allen Geräten abmelden?`)) mach(b, async () => {
-        await api("logout", { name: k.name });
-        if (k.name === ICH) location.href = "/account"; else frisch();
+      if (confirm(`${k.name} auf allen Geräten abmelden?${k.eigen ? " Ist das dein Konto hier, musst du dich neu anmelden." : ""}`)) mach(b, async () => {
+        const { selbst } = await api("logout", { name: k.name });
+        if (selbst) location.href = "/account"; else frisch();
         return "Überall abgemeldet.";
       });
     });
     const aktionen = bau("div", "tasten", abmelden);
     verwalten.replaceChildren(...liste("Links", links, "Keine Links."), ...liste("Hochgeladene Modelle", eigene, "Keine Modelle."), aktionen);
-    if (k.name !== ICH){
+    if (!k.eigen){
       aktionen.prepend(knopf(k.ausgeblendet ? "auge" : "verstecken", k.ausgeblendet ? "Seite einblenden" : "Seite ausblenden", b => mach(b, async () => {
         await api(k.ausgeblendet ? "show" : "hide", { name: k.name });
         k.ausgeblendet = !k.ausgeblendet; await oeffne(); frisch();

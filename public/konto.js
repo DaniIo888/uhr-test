@@ -4,10 +4,9 @@ import { MODELLE, zeigeModelle } from "/modelle.js";
 import { baueFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
 import { baueBlockwelt, schriftAuf, bau, ohneLeerzeichen } from "/blockwelt.js";
 import { WELTEN } from "/welt.js";
+import { UHREN } from "/uhren.js";
 
 const $ = id => document.getElementById(id);
-const UHREN = { "": "Keine Uhr", wecker: "Wecker 3D", standuhr: "Standuhr 3D", kaminuhr: "Kaminuhr 3D", navy: "Nachtblau", gold: "Gold", blush: "Roségold",
-  ocean: "Ozean", roman: "Römisch", nixie: "Nixie-Röhren", klapptafel: "Klapptafel", vfd: "Leuchtziffern", led: "Radiowecker", wort: "Wortuhr" };
 const LINK_ICONS = { link: "Link", web: "Webseite", youtube: "YouTube", twitch: "Twitch", instagram: "Instagram", video: "TikTok / Video",
   chat: "Discord / Chat", github: "GitHub", twitter: "Twitter / X", reddit: "Reddit", steam: "Steam", spotify: "Spotify", minecraft: "Minecraft",
   musik: "Musik", email: "E-Mail", spiel: "Spiel", herz: "Herz", shop: "Shop" };
@@ -170,7 +169,8 @@ $("mcLaden").onclick = () => $("mc").reportValidity() && ladeMinecraft(false);
 $("mc").onchange = () => $("mc").checkValidity() && ladeMinecraft(true);
 $("mc").onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); $("mc").blur(); } };
 
-for (const [id, name] of Object.entries(UHREN)) $("uhrWahl").add(new Option(name, id));
+$("uhrWahl").add(new Option("Keine Uhr", ""));
+for (const [id, [name]] of Object.entries(UHREN)) $("uhrWahl").add(new Option(name, id));
 
 // ---------- Aussehen ----------
 // Kacheln zum Anklicken. bild(id) ist die kleine Vorschau darin

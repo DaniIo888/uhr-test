@@ -10,7 +10,6 @@
 <link rel="modulepreload" href="/seite.js"><link rel="modulepreload" href="/icons.js"><link rel="modulepreload" href="/blockwelt.js"><link rel="modulepreload" href="/figur.js"><link rel="modulepreload" href="/welt.js">
 <link rel="preload" href="/schrift/jersey-15.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/bloecke/bloecke.png" as="image">
-<link rel="stylesheet" href="/uhren/wortuhr/wc_base.css">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/block.css">
 <link rel="stylesheet" href="/seite.css">
@@ -37,12 +36,7 @@
       <div id="auswege" class="tasten" hidden></div>
     </div>
     <div id="szene" class="auf-himmel">
-      <div id="uhr" hidden>
-        <div id="wortuhr" class="wc__wrapper" role="img" aria-label="Wortuhr" hidden>
-          <div class="wc__minutes"><div class="wc__minute wc__minute__1"></div><div class="wc__minute wc__minute__2"></div><div class="wc__minute wc__minute__3"></div><div class="wc__minute wc__minute__4"></div></div>
-          <div class="wc"></div>
-        </div>
-      </div>
+      <div id="uhr" hidden></div>
       <div id="datum" hidden></div>
       <div id="figur" class="figur" hidden></div>
     </div>
@@ -76,8 +70,6 @@
   <div class="kopf"><b id="uhrTitel">Uhr aussuchen</b><button id="uhrZu" class="taste" type="button" aria-label="Schließen" data-icon="kein"></button></div>
   <div id="uhren" class="uhrwahl"></div>
 </div>
-<script defer src="/uhren/wortuhr/wc_main.js"></script>
-<script defer src="/uhren/wortuhr/wc_langPack_DE.js"></script>
 <script type="module" src="/seite.js"></script>
 </body>
 </html>

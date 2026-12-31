@@ -21,11 +21,6 @@ main{flex:1}
 /* Das Datum schwebt wie ein Namensschild über der Figur. Durch den dunklen Grund ist es auch vor Sonne und Wolken lesbar */
 #szene #datum{min-height:1.2em;margin:12px 0 4px;padding:3px 12px 5px;font:400 1.45rem/1.2 Pixel,system-ui,sans-serif;text-align:center;background:#0c0d12a6;color:#fff;text-shadow:none;opacity:1}
 #datum:empty{visibility:hidden}
-#uhr .dreid.standuhr{height:calc(var(--uhr)*1.25)}
-#uhr .dreid.kaminuhr{width:min(400px,100%);height:auto;max-height:100%;aspect-ratio:2}
-#uhr :is(.nixie,.klapptafel){width:min(430px,100%)}
-#uhr .segment{width:min(400px,94%)}
-#uhr #wortuhr{border-radius:0}
 #figur{height:var(--figur);margin-bottom:calc(var(--figur)*-.1);clip-path:inset(0 0 8%)}
 .ohne-uhr #oben{--figur:clamp(230px,(100svh - 210px)/.9,min(560px,54vw))}
 .ohne-figur #oben{--uhr:clamp(150px,36svh,320px)}
@@ -115,7 +110,6 @@ footer p span{display:inline-block;background:#0c0d12;padding:8px 14px;max-width
 
 /* Handy quer */
 @media (min-width:761px) and (max-height:500px){
-  #uhr .dreid.standuhr{height:var(--uhr)}
   #worte{padding:6px 0 40px}
   #titel{font-size:clamp(2rem,100cqi/(var(--zeichen)*.47),3.6rem);margin-bottom:8px}
   #kurztext{font-size:1.05rem;margin-bottom:16px}
@@ -134,8 +128,6 @@ footer p span{display:inline-block;background:#0c0d12;padding:8px 14px;max-width
   #oben{--uhr:clamp(100px,16svh,150px);--figur:clamp(190px,29svh,300px);display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:0;padding:0}
   #szene{order:-1}
   #szene #datum{margin:8px 0 2px;padding:1px 10px 3px;font-size:1.3rem}
-  #uhr .dreid.standuhr{height:var(--uhr)}
-  #uhr :is(.nixie,.klapptafel,.segment,.dreid.kaminuhr){width:min(400px,88%)}
   #figur{margin-top:-10px}
   #worte{box-sizing:border-box;position:relative;width:100%;margin-top:8px;padding:38px 18px 40px;text-align:center;color:#f2f4f8}
   #titel{font-size:clamp(2.1rem,86cqi/(var(--zeichen)*.47),3.6rem);margin-bottom:8px;padding:0 20px}

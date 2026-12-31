@@ -5,7 +5,7 @@ import { baueFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
 
 // Steht auf Danilos Seite, solange es dort noch kein Konto gibt
 const VORLAGE = { titel: "Danilo888", bio: "", mc: "", cape: "", elytra: false, links: [], akzent: "#ffd66b", hintergrund: "#10141c",
-  uhr: "navy", truthaehne: true, welt: "wiese", himmel: "auto", knoepfe: "stein",
+  uhr: "spieluhr", truthaehne: true, welt: "wiese", himmel: "auto", knoepfe: "stein",
   modelle: ["anarchy", "xp", "briefkasten", "hut"].map(id => ({ id })) };
 const $ = id => document.getElementById(id);
 const name = location.pathname.slice(1).toLowerCase(), istDanilo = name === "danilo888";

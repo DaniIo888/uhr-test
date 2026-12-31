@@ -1,7 +1,7 @@
 // Minecraft-Figur in 3D (skinview3d) und die Cape-Auswahl. Wird von der Profilseite und der Konto-Seite benutzt.
 import { icon } from "/icons.js";
 
-export const capeBild = id => "/api/image/" + id.replace(":", "/");
+const capeBild = id => "/api/image/" + id.replace(":", "/");
 const frist = () => ({ signal: AbortSignal.timeout(30000) });      // nicht ewig warten
 export async function holeSpieler(name){
   const a = await fetch("/api/player/" + encodeURIComponent(name), frist()).catch(() => null), d = await a?.json().catch(() => null);

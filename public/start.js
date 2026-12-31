@@ -1,22 +1,14 @@
 // Startseite: Blockwelt im Hintergrund und Vorführungen, die dieselben Bausteine benutzen wie die echten Seiten.
 import { icon } from "/icons.js";
-import { baueBlockwelt } from "/blockwelt.js";
+import { baueBlockwelt, bau, sobaldNah, ohneLeerzeichen } from "/blockwelt.js";
 import { WELTEN } from "/welt.js";
 import { baueFigur, holeSpieler, holeCapes, zeigeCapes, ladeBild } from "/figur.js";
 import { NEUES, AUSSERDEM } from "/neues.js";
 
 const $ = id => document.getElementById(id);
-const neu = (art, klasse, ...inhalt) => { const e = document.createElement(art); if (klasse) e.className = klasse; e.append(...inhalt); return e; };
 const bewegt = !matchMedia("(prefers-reduced-motion:reduce)").matches;
 for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon), " ");
 $("domain").textContent = location.host;
-
-// Erst laden, wenn der Besucher in die Nähe kommt
-function sobaldNah(element, tun){
-  new IntersectionObserver((e, wache) => {
-    if (e.some(x => x.isIntersecting)){ wache.disconnect(); tun(); }
-  }, { rootMargin: "500px" }).observe(element);
-}
 
 // ---------- Blockwelt ----------
 const welt = baueBlockwelt({ boden: $("oben"), hoehlen: document.querySelectorAll(".hoehle") });
@@ -67,8 +59,7 @@ async function zeigeSpieler(name, beispiel = false){
   zeigeCapes($("capes"), daten, cape, id => { cape = id; setzeCape(); });
   setzeCape();
 }
-// Handy-Tastaturen hängen gern ein Leerzeichen an, in Namen gibt es aber keine
-for (const i of document.querySelectorAll("input:not([type=file])")) i.addEventListener("input", () => { if (/\s/.test(i.value)) i.value = i.value.replace(/\s/g, ""); });
+document.querySelectorAll("input:not([type=file])").forEach(ohneLeerzeichen);
 for (const f of document.querySelectorAll("[data-spieler]")) f.onsubmit = e => {
   e.preventDefault();
   const name = f.elements.spieler.value.trim();
@@ -86,9 +77,9 @@ sobaldNah($("cape-demo"), () => {
 const LINKS = [["YouTube", "youtube"], ["Twitch", "twitch"], ["Discord", "chat"], ["TikTok", "video"], ["Spotify", "spotify"], ["Shop", "shop"]];
 const AKZENTE = [["Gold", "#ffd66b"], ["Orange", "#ff8a4c"], ["Rosa", "#ff9ec4"], ["Lila", "#b79bff"], ["Blau", "#6fb7ff"], ["Grün", "#a4d65e"]];
 const an = new Set(["YouTube", "Discord", "Shop"]);
-const probeLink = ([name, bild]) => { const z = neu("span", "", icon(bild), name); z.dataset.name = name; return z; };
+const probeLink = ([name, bild]) => { const z = bau("span", "", icon(bild), name); z.dataset.name = name; return z; };
 const schalter = (gedrueckt, tun, ...inhalt) => {
-  const b = neu("button", "taste", ...inhalt);
+  const b = bau("button", "taste", ...inhalt);
   b.type = "button"; b.setAttribute("aria-pressed", gedrueckt); b.onclick = () => tun(b);
   return b;
 };
@@ -102,13 +93,13 @@ $("linkWahl").append(...LINKS.map(l => schalter(an.has(l[0]), b => {
 $("probeLinks").append(...LINKS.filter(l => an.has(l[0])).map(probeLink));
 $("probe").dataset.knoepfe = "stein";
 for (const [art, name] of [["stein", "Stein"], ["holz", "Holz"]])
-  $("knopfWahl").append(schalter(art === "stein", b => { waehle(b); $("probe").dataset.knoepfe = art; }, neu("i", art), name));
+  $("knopfWahl").append(schalter(art === "stein", b => { waehle(b); $("probe").dataset.knoepfe = art; }, bau("i", art), name));
 for (const [name, farbe] of AKZENTE){
   const b = schalter(false, b => { waehle(b); $("probe").dataset.knoepfe = "farbe"; $("probe").style.setProperty("--akzent", farbe); }, icon("haken"));
   b.classList.add("farbe"); b.style.setProperty("--akzent", farbe); b.setAttribute("aria-label", "Akzentfarbe " + name); b.title = name;
   $("knopfWahl").append(b);
 }
-// Vorderseite des Skins flach zeichnen: [x, y im Skin, zweite Lage, Breite, Höhe, Ziel x, Ziel y]
+// Vorderseite des Skins flach zeichnen, erst die untere Lage, dann die obere
 let probeNr = 0;
 async function probeSkin(datei, schmal){
   const nr = ++probeNr, bild = await ladeBild(datei).catch(() => null);
@@ -127,11 +118,11 @@ probeSkin("/skin.png", true);
 const lage = { welt: "wiese", himmel: "auto" };
 const HIMMEL = { auto: ["Automatisch", "Der Himmel passt zu deiner Uhrzeit."], tag: ["Tag", "Jetzt ist Tag."], abend: ["Abend", "Jetzt ist Abend."], nacht: ["Nacht", "Jetzt ist Nacht."] };
 for (const [id, name] of Object.entries(WELTEN)){
-  const b = schalter(id === lage.welt, b => { waehle(b); lage.welt = id; verwandle(b); }, neu("i"), name);
+  const b = schalter(id === lage.welt, b => { waehle(b); lage.welt = id; verwandle(b); }, bau("i"), name);
   b.dataset.welt = id; $("weltWahl").append(b);
 }
 for (const [id, [name]] of Object.entries(HIMMEL)){
-  const b = schalter(id === lage.himmel, b => { waehle(b); lage.himmel = id; verwandle(); }, neu("i"), name);
+  const b = schalter(id === lage.himmel, b => { waehle(b); lage.himmel = id; verwandle(); }, bau("i"), name);
   b.dataset.wahl = id; $("himmelWahl").append(b);
 }
 function verwandle(knopf){
@@ -185,7 +176,7 @@ verwandle();
 sobaldNah($("clocks"), () => import("/uhren.js").then(m => m.baueUhr("nixie")).catch(e => console.warn(e)));
 
 // Eigene Modelle bleiben hier im Browser, hochgeladen wird erst auf der Konto-Seite
-const BEISPIELE = ["anarchy", "xp", "briefkasten", "hut"].map(id => ({ id, name: "", groesse: "mittel" }));
+const BEISPIELE = ["anarchy", "xp", "briefkasten", "hut"].map(id => ({ id }));
 let gezeigt = null;
 async function zeigeModell(eigenes){
   const { zeigeModelle } = await import("/modelle.js");
@@ -194,7 +185,8 @@ async function zeigeModell(eigenes){
   $("models").classList.toggle("eigenes", !!eigenes);
   $("modellText").hidden = !!eigenes; $("modellEigen").hidden = !eigenes;
 }
-function modellAntwort(text, art = ""){ $("modellAntwort").textContent = text; $("modellAntwort").className = "antwort " + art; }
+const melder = id => (text, art = "") => { $(id).textContent = text; $(id).className = "antwort " + art; };
+const modellAntwort = melder("modellAntwort"), wunschAntwort = melder("wunschAntwort");
 let modellNr = 0;                                      // es zählt immer die letzte Datei
 async function probiereModell(datei){
   if (!datei) return;
@@ -227,14 +219,14 @@ sobaldNah($("models"), () => { if (!gezeigt) zeigeModell().catch(e => console.wa
 
 // ---------- Neuigkeiten ----------
 const zeile = e => {
-  const titel = e.ort ? Object.assign(neu("a", "", e.titel), { href: e.ort }) : e.titel;
-  return neu("li", "", icon(e.icon), neu("b", "", titel), e.text);
+  const titel = e.ort ? Object.assign(bau("a", "", e.titel), { href: e.ort }) : e.titel;
+  return bau("li", "", icon(e.icon), bau("b", "", titel), e.text);
 };
 let tag, liste;
 for (const e of NEUES){
   if (e.datum !== tag){
-    tag = e.datum; liste = neu("ul");
-    $("neues").append(neu("h3", "", new Date(tag + "T12:00").toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })), liste);
+    tag = e.datum; liste = bau("ul");
+    $("neues").append(bau("h3", "", new Date(tag + "T12:00").toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })), liste);
   }
   liste.append(zeile(e));
 }
@@ -242,7 +234,6 @@ $("ausserdem").append(...AUSSERDEM.map(zeile));
 
 // ---------- Eigene Adresse ----------
 let warte;
-function wunschAntwort(text, art = ""){ $("wunschAntwort").textContent = text; $("wunschAntwort").className = "antwort " + art; }
 const BELEGT = "Dieser Name ist leider nicht frei.";
 const istFrei = name => fetch("/api/available/" + name, { signal: AbortSignal.timeout(10000) }).then(a => a.json()).then(d => d.frei).catch(() => {});      // undefined: Server antwortet nicht
 function pruefeWunsch(){

@@ -3,6 +3,16 @@
 import { starteWelt, himmelArt } from "/welt.js";
 
 const $ = id => document.getElementById(id);
+// Neues Element mit Klasse und Inhalt
+export const bau = (art, klasse, ...inhalt) => { const e = document.createElement(art); if (klasse) e.className = klasse; e.append(...inhalt); return e; };
+// Erst laden, wenn der Besucher in die Nähe kommt
+export function sobaldNah(element, tun, rand = 500){
+  new IntersectionObserver((e, wache) => {
+    if (e.some(x => x.isIntersecting)){ wache.disconnect(); tun(); }
+  }, { rootMargin: rand + "px" }).observe(element);
+}
+// Handy-Tastaturen hängen gern ein Leerzeichen an, in Namen gibt es aber keine
+export const ohneLeerzeichen = feld => feld.addEventListener("input", () => { if (/\s/.test(feld.value)) feld.value = feld.value.replace(/\s/g, ""); });
 const wert = w => typeof w === "function" ? w() : w;
 
 // Welche Schrift auf einer Farbe besser zu lesen ist. helligkeit: 0 (schwarz) bis 1 (weiß), farbe: zum Beispiel "#10141c"
@@ -42,7 +52,6 @@ export function baueBlockwelt({ boden, hoehlen, welt = "wiese", himmel = "auto",
   });
   setInterval(() => { maleHimmel(); bild.male(); }, 60000);
   return {
-    feuerwerk: bild.feuerwerk,
     aendere(neu){ Object.assign(lage, neu); maleHimmel(); bild.aendere(neu); }      // zum Beispiel aendere({ welt: "nether" })
   };
 }

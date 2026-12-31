@@ -2,11 +2,10 @@
 import { icon } from "/icons.js";
 import { MODELLE, zeigeModelle } from "/modelle.js";
 import { baueFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
-import { baueBlockwelt, schriftAuf } from "/blockwelt.js";
+import { baueBlockwelt, schriftAuf, bau, ohneLeerzeichen } from "/blockwelt.js";
 import { WELTEN } from "/welt.js";
 
 const $ = id => document.getElementById(id);
-const bau = (art, klasse, ...inhalt) => { const e = document.createElement(art); if (klasse) e.className = klasse; e.append(...inhalt); return e; };
 const UHREN = { "": "Keine Uhr", wecker: "Wecker 3D", standuhr: "Standuhr 3D", kaminuhr: "Kaminuhr 3D", navy: "Nachtblau", gold: "Gold", blush: "Roségold",
   ocean: "Ozean", roman: "Römisch", nixie: "Nixie-Röhren", klapptafel: "Klapptafel", vfd: "Leuchtziffern", led: "Radiowecker", wort: "Wortuhr" };
 const LINK_ICONS = { link: "Link", web: "Webseite", youtube: "YouTube", twitch: "Twitch", instagram: "Instagram", video: "TikTok / Video",
@@ -106,9 +105,9 @@ function linkPlatz(){ $("linkVoll").hidden = !($("linkNeu").disabled = $("linkLi
 function linkZeile(l = { name: "", url: "", icon: "link" }){
   const zeile = bau("div", "link");
   zeile.setAttribute("role", "group");
-  const name = Object.assign(document.createElement("input"), { value: l.name, maxLength: 40, required: true, placeholder: "Mein YouTube" });
+  const name = Object.assign(bau("input"), { value: l.name, maxLength: 40, required: true, placeholder: "Mein YouTube" });
   (name.oninput = () => zeile.setAttribute("aria-label", "Link " + name.value))();
-  const url = Object.assign(document.createElement("input"), { value: l.url, maxLength: 1000, required: true, placeholder: "https://…", inputMode: "url", autocapitalize: "none", spellcheck: false });
+  const url = Object.assign(bau("input"), { value: l.url, maxLength: 1000, required: true, placeholder: "https://…", inputMode: "url", autocapitalize: "none", spellcheck: false });
   const wahl = auswahl(LINK_ICONS, l.icon);
   // "youtube.com/…" ohne https:// automatisch ergänzen
   url.onchange = () => { const t = url.value.trim(); url.value = !t || /^(https?:\/\/|mailto:)/i.test(t) ? t : /^[^\s@/]+@[^\s@/]+$/.test(t) ? "mailto:" + t : "https://" + t; };
@@ -166,7 +165,7 @@ async function ladeMinecraft(neuerName){
     }
   } catch (e){ if (nr === mcAuftrag){ $("figur").hidden = true; melde("mcMeldung", e.message); } }
 }
-for (const id of ["mc", "neuName"]) $(id).addEventListener("input", () => { if (/\s/.test($(id).value)) $(id).value = $(id).value.replace(/\s/g, ""); });      // hängen Handy-Tastaturen gern an
+[$("mc"), $("neuName")].forEach(ohneLeerzeichen);
 $("mcLaden").onclick = () => $("mc").reportValidity() && ladeMinecraft(false);
 $("mc").onchange = () => $("mc").checkValidity() && ladeMinecraft(true);
 $("mc").onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); $("mc").blur(); } };

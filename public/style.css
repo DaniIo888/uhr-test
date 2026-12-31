@@ -1,12 +1,10 @@
-:root{--grund:#10141c;--schrift:#e8edf5;--akzent:#ffd66b;--flaeche:color-mix(in srgb,var(--schrift) 7%,var(--grund));--rand:color-mix(in srgb,var(--schrift) 20%,var(--grund))}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;background:var(--grund);color:var(--schrift);font-family:system-ui,sans-serif;text-align:center;padding:16px}
-#uhr{--gross:min(190px,50vw);min-height:var(--gross);display:flex;align-items:center;justify-content:center}
+body{margin:0;color:#e8edf5;font-family:system-ui,sans-serif}
+#uhr{display:flex;align-items:center;justify-content:center}
 .analog,#wortuhr{width:var(--gross);height:var(--gross)}
 .analog svg{display:block;width:100%;height:100%;overflow:visible}
 .dreid{display:flex;align-items:center;justify-content:center;width:var(--gross);height:var(--gross)}
 .dreid.standuhr{height:min(330px,80vw)}
-.dreid.kaminuhr{width:min(350px,80vw)}
 .dreid canvas{display:block;width:100%;height:100%}
 .nixie{width:min(420px,84vw);aspect-ratio:7/2}
 .klapptafel{width:min(420px,84vw);aspect-ratio:90/17}
@@ -14,29 +12,19 @@ body{margin:0;background:var(--grund);color:var(--schrift);font-family:system-ui
 .segment canvas{flex:90;min-width:0;aspect-ratio:3/5}
 .segment canvas.punkte{flex:40;aspect-ratio:4/15}
 #wortuhr{background:#0b0c0e;border-radius:12px;--off-color:#2b2e33;--dot-padding:5%;--fontSize:calc(var(--gross)*.052)}
-#wortuhr[hidden]{display:none}
 #wortuhr .wc{padding:4%;box-sizing:border-box}
 #wortuhr .wc__row__letter{width:1.2em}
 #wortuhr .wc__minute{width:6px;height:6px}
-button{background:var(--flaeche);color:inherit;border:2px solid var(--rand);border-radius:10px;padding:8px 16px;font-size:1rem;cursor:pointer}
-button[aria-pressed=true]{border-color:var(--akzent)}
+button{font:inherit;min-height:44px;padding:8px 16px}
 .icon{width:1.25em;height:1.25em;fill:currentColor;vertical-align:-.25em}
-#datum{opacity:.7;margin:8px}
+#datum{opacity:.7;margin:8px;text-shadow:0 0 3px #10141c,0 0 6px #10141c,0 0 10px #10141c}
 a{color:inherit}
 [hidden]{display:none!important}
-.figur{width:min(300px,80vw);height:360px;margin:0 auto}
+.figur{width:100%;margin:0 auto}
 .figur canvas{display:block;margin:0 auto;cursor:grab}
-.capes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(460px,100%);margin:0 auto 16px}
-.capes button{display:flex;flex-direction:column;box-sizing:border-box;width:98px;align-items:center;gap:4px;padding:8px 4px;font-size:.75rem}
+.capes{display:flex;flex-wrap:wrap;gap:8px}
+.capes button{display:flex;flex-direction:column;width:98px;align-items:center;gap:4px;padding:8px 4px;font-size:.8rem}
 .capes canvas{width:50px;height:80px;image-rendering:pixelated}
 .capes .leer{display:flex;align-items:center;justify-content:center;width:50px;height:80px;font-size:1.6rem}
-.hinweis{opacity:.75;font-size:.9rem;flex-basis:100%;margin:4px 0}
-footer{margin:32px 0 8px;font-size:.8rem;opacity:.65}
-input:not([type=checkbox],[type=color]),textarea,select{box-sizing:border-box;width:100%;margin-top:4px;padding:10px 12px;font:inherit;color:inherit;
-      background:#0d1119;border:2px solid var(--rand);border-radius:10px}
-/* Gut lesbar und gut zu treffen, auch am Handy */
-button{font:inherit;min-height:44px;box-sizing:border-box}
-.capes button{font-size:.8rem}
-[aria-pressed=true]{box-shadow:0 0 0 2px var(--schrift)}
-#datum{text-shadow:0 0 3px var(--grund),0 0 6px var(--grund),0 0 10px var(--grund)}
-footer a{display:inline-block;padding:15px 12px}
+.hinweis{opacity:.75;font-size:.9rem;flex-basis:100%}
+input:not([type=checkbox],[type=color]){box-sizing:border-box;width:100%;padding:10px 12px;font:inherit}

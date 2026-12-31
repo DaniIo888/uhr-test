@@ -4,13 +4,13 @@ export const VERBOTENE_NAMEN = new Set(["api", "konto", "datenschutz", "impressu
   "modelle", "skin", "links", "profil", "seite", "static", "assets", "www", "test", "hilfe", "support", "danilo",
   "account", "privacy", "profile", "me", "register", "logout", "settings", "home", "about", "news", "help", "imprint", "terms",
   "models", "model", "bloecke", "schrift", "skinview3d"]);
-export const UHREN = ["wecker", "standuhr", "kaminuhr", "navy", "gold", "blush", "ocean", "roman", "nixie", "klapptafel", "vfd", "led", "wort"];
+const UHREN = ["wecker", "standuhr", "kaminuhr", "navy", "gold", "blush", "ocean", "roman", "nixie", "klapptafel", "vfd", "led", "wort"];
 const WELTEN = ["wiese", "wueste", "schnee", "nether", "ende"], HIMMEL = ["auto", "morgen", "tag", "abend", "nacht", "farbe"];
 const KNOEPFE = ["stein", "holz", "farbe"], GROESSEN = ["klein", "mittel", "gross"];
 // Danilos eigene Modelle dürfen nur auf seinen Seiten stehen
 export const DANILOS_SEITEN = ["danilo888", "_danilo"];
 const DANILOS_MODELLE = ["anarchy", "xp", "briefkasten", "hut", "figur"];
-export const ICONS = ["link", "web", "youtube", "twitch", "instagram", "video", "chat", "github", "twitter", "reddit",
+const ICONS = ["link", "web", "youtube", "twitch", "instagram", "video", "chat", "github", "twitter", "reddit",
   "steam", "spotify", "minecraft", "musik", "email", "spiel", "herz", "shop"];
 export const NEUES_PROFIL = {
   titel: "", bio: "", mc: "", cape: "", elytra: false, links: [],
@@ -18,7 +18,7 @@ export const NEUES_PROFIL = {
   welt: "wiese", himmel: "auto", knoepfe: "stein", modelle: []
 };
 // Cape: nrc:<Hash> oder capes:<Hash>
-export const CAPE_REGEL = /^(nrc:[0-9a-f]{32}|capes:[0-9a-f]{40,128})$/;
+const CAPE_REGEL = /^(nrc:[0-9a-f]{32}|capes:[0-9a-f]{40,128})$/;
 
 export const text = (wert, laenge) => (typeof wert === "string" ? wert : "").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, laenge).toWellFormed();
 const farbe = wert => { if (!/^#[0-9a-f]{6}$/i.test(wert)) throw new Error("Eine Farbe ist ungültig."); return wert.toLowerCase(); };

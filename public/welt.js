@@ -110,7 +110,7 @@ const kanten = (() => {
 // Wo Sonne oder Mond stehen, wenn der Himmel fest gewählt ist: von links, von oben (0 bis 1)
 const SONNE = { morgen: [.58, .46], tag: [.6, .12], abend: [.91, .44], nacht: [.6, .12] };
 // Farben des Himmels nach der Uhrzeit des Besuchers
-export function himmelJetzt(){
+function himmelJetzt(){
   const t = new Date(), h = t.getHours() + t.getMinutes() / 60;
   return h < 6 || h >= 21 ? "nacht" : h < 8.5 ? "morgen" : h < 17 ? "tag" : "abend";
 }

@@ -17,7 +17,7 @@ main{flex:1}
 }
 
 #szene{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
-#szene #uhr{--gross:var(--uhr);box-sizing:border-box;width:100%;height:var(--uhr);min-height:0;padding:0;align-items:flex-end}
+#szene #uhr{--gross:var(--uhr);box-sizing:border-box;width:100%;height:var(--uhr);min-height:0;align-items:flex-end}
 /* Das Datum schwebt wie ein Namensschild über der Figur. Durch den dunklen Grund ist es auch vor Sonne und Wolken lesbar */
 #szene #datum{min-height:1.2em;margin:12px 0 4px;padding:3px 12px 5px;font:400 1.45rem/1.2 Pixel,system-ui,sans-serif;text-align:center;background:#0c0d12a6;color:#fff;text-shadow:none;opacity:1}
 #datum:empty{visibility:hidden}
@@ -26,7 +26,7 @@ main{flex:1}
 #uhr :is(.nixie,.klapptafel){width:min(430px,100%)}
 #uhr .segment{width:min(400px,94%)}
 #uhr #wortuhr{border-radius:0}
-#figur{width:100%;height:var(--figur);margin-bottom:calc(var(--figur)*-.1);clip-path:inset(0 0 8%)}
+#figur{height:var(--figur);margin-bottom:calc(var(--figur)*-.1);clip-path:inset(0 0 8%)}
 .ohne-uhr #oben{--figur:clamp(230px,(100svh - 210px)/.9,min(560px,54vw))}
 .ohne-figur #oben{--uhr:clamp(150px,36svh,320px)}
 .ohne-figur #szene{align-self:stretch;justify-content:center;padding-bottom:90px}
@@ -64,7 +64,7 @@ main{flex:1}
 #capeHoehle{margin-top:170px}
 #capeHoehle[hidden]+#modellHoehle{margin-top:170px}
 main{padding-bottom:190px}
-#capeFigur{width:100%;height:420px}
+#capeFigur{height:420px}
 #elytraKnopf .icon{color:var(--akzent-hell)}
 @media (min-width:761px){#elytraKnopf[hidden]{display:inline-flex!important;visibility:hidden}}      /* hält den Platz frei, sonst springen die Capes */
 #modellHoehle{text-align:center}
@@ -76,7 +76,6 @@ main{padding-bottom:190px}
 #modellReihe figure:only-child{width:340px}
 #modellReihe .klein:only-child{width:230px}
 #modellReihe .gross:only-child{width:470px}
-#modellReihe canvas{aspect-ratio:1}
 #modellReihe figcaption{line-height:1.1;text-wrap:balance;overflow-wrap:anywhere}
 #modellReihe .klein figcaption{font-size:1.2rem}
 
@@ -147,7 +146,7 @@ footer p span{display:inline-block;background:#0c0d12;padding:8px 14px;max-width
   .ohne-figur #oben{--uhr:clamp(110px,22svh,190px)}
   .ohne-figur #szene{padding-bottom:84px}
   .ohne-uhr.ohne-figur:not(.verirrt) #szene{display:block;height:96px;padding:0}
-  .verirrt #szene{height:auto;padding:20px 0 0}
+  .verirrt #szene{padding:20px 0 0}
   .tipp{padding-top:40px}
   #oben:has(.mit-truthahn)+.tipp{padding-top:74px}         /* unter dem Brett */
   main{padding-bottom:120px}

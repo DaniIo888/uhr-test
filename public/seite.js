@@ -1,23 +1,16 @@
 // Baut die Seite eines Nutzers auf: test.danilo888.de/<name>
 import { icon } from "/icons.js";
-import { baueBlockwelt, rgb, helligkeit, schriftAuf } from "/blockwelt.js";
+import { baueBlockwelt, bau, sobaldNah, rgb, helligkeit, schriftAuf } from "/blockwelt.js";
 import { baueFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
 
 // Steht auf Danilos Seite, solange es dort noch kein Konto gibt
 const VORLAGE = { titel: "Danilo888", bio: "", mc: "", cape: "", elytra: false, links: [], akzent: "#ffd66b", hintergrund: "#10141c",
   uhr: "navy", truthaehne: true, welt: "wiese", himmel: "auto", knoepfe: "stein",
-  modelle: ["anarchy", "xp", "briefkasten", "hut"].map(id => ({ id, name: "", groesse: "mittel" })) };
+  modelle: ["anarchy", "xp", "briefkasten", "hut"].map(id => ({ id })) };
 const $ = id => document.getElementById(id);
 const name = location.pathname.slice(1).toLowerCase(), istDanilo = name === "danilo888";
 const handy = matchMedia("(max-width:760px)");          // wie in block.css
 for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon));
-
-// Erst laden, wenn der Besucher in die Nähe kommt
-function sobaldNah(element, tun){
-  new IntersectionObserver((e, wache) => {
-    if (e.some(x => x.isIntersecting)){ wache.disconnect(); tun(); }
-  }, { rootMargin: "400px" }).observe(element);
-}
 
 // ---------- Farben ----------
 function aufhellen(farbe){                               // damit dunkle Akzentfarben auf dunklem Grund zu sehen sind
@@ -40,10 +33,9 @@ function links(p){
   const liste = $("linkliste");
   liste.hidden = !p.links.length; liste.dataset.art = p.knoepfe; liste.classList.toggle("viele", p.links.length > 5);
   liste.append(...p.links.map(l => {
-    const a = document.createElement("a"), fach = document.createElement("i"), text = document.createElement("span");
-    a.className = "taste"; a.href = l.url; a.rel = "noopener nofollow ugc";
+    const a = bau("a", "taste", bau("i", "", icon(l.icon)), bau("span", "", l.name));
+    a.href = l.url; a.rel = "noopener nofollow ugc";
     if (!l.url.startsWith("mailto:")) a.target = "_blank";
-    fach.append(icon(l.icon)); text.textContent = l.name; a.append(fach, text);
     return a;
   }));
 }
@@ -55,7 +47,7 @@ async function figur(p){
   await f.skin(d);
   f.winken(); $("figur").onclick = () => f.winken();
   if (p.cape) f.cape(p.cape, p.elytra, false).catch(e => console.warn(e));
-  if (d.id) sobaldNah(document.querySelector(".tipp"), () => capes(p, f, d).catch(e => console.warn(e)));
+  if (d.id) sobaldNah(document.querySelector(".tipp"), () => capes(p, f, d).catch(e => console.warn(e)), 400);
 }
 async function capes(p, vorne, spieler){
   const daten = await holeCapes(spieler.id);
@@ -106,15 +98,13 @@ async function start(){
   if (p.uhr) import("/uhren.js").then(m => m.starteUhr(p.uhr)).catch(e => { console.warn(e); $("uhr").hidden = $("datum").hidden = $("uhrKnopf").hidden = true; });
   if (mitFigur) figur(p).catch(e => { console.warn(e); $("figur").hidden = true; document.body.classList.add("ohne-figur"); });
   $("modellReihe").addEventListener("leer", () => { $("modellHoehle").hidden = true; });      // keins ließ sich laden
-  if (p.modelle.length) sobaldNah($("modellHoehle"), () => import("/modelle.js").then(m => { m.zeigeModelle(p.modelle, $("modellReihe")); if (!$("modellReihe").childElementCount) $("modellHoehle").hidden = true; }).catch(e => console.warn(e)));
+  if (p.modelle.length) sobaldNah($("modellHoehle"), () => import("/modelle.js").then(m => { m.zeigeModelle(p.modelle, $("modellReihe")); if (!$("modellReihe").childElementCount) $("modellHoehle").hidden = true; }).catch(e => console.warn(e)), 400);
   if (p.truthaehne) import("/truthaehne.js").then(m => m.zeigeTruthaehne($("szene"), [$("worte"), $("capeHoehle"), $("modellHoehle")])).catch(e => console.warn(e));
 }
 
 // ---------- Unbekannte Seite oder Störung ----------
 function ausweg(text, ziel, klasse = ""){
-  const a = document.createElement("a");
-  a.className = "taste " + klasse; a.href = ziel; a.textContent = text;
-  return a;
+  return Object.assign(bau("a", "taste " + klasse, text), { href: ziel });
 }
 async function keineSeite(unbekannt){
   const gueltig = /^[a-z0-9_-]{3,20}$/.test(name);

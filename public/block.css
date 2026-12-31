@@ -1,17 +1,15 @@
 /* Aussehen der Blockwelt, zusätzlich zu style.css. Gilt für alle Seiten mit <body class="block"> */
 @font-face{font-family:Pixel;src:url(/schrift/jersey-15.woff2) format("woff2");font-display:swap}
 html{scroll-behavior:smooth}
+:root{--tag:linear-gradient(#4f9be0,#b4dcf4);--abend:linear-gradient(#1c2147 25%,#5b3a6b 72%,#d9704f);--nacht:linear-gradient(#070b1c,#1b2550);
+  --morgen:linear-gradient(#27335f 30%,#8a5a7a 78%,#e79a72);--nether:linear-gradient(#1d0606,#5a1710);--ende:linear-gradient(#07040f,#23153a);--hier:var(--nacht)}
+[data-himmel=tag]{--hier:var(--tag)}[data-himmel=abend]{--hier:var(--abend)}[data-himmel=morgen]{--hier:var(--morgen)}
+[data-himmel=nether]{--hier:var(--nether)}[data-himmel=ende]{--hier:var(--ende)}[data-himmel=farbe]{--hier:var(--himmelfarbe,#10141c)}
 body.block{-webkit-tap-highlight-color:transparent;position:relative;padding:0;background:#17120f;text-align:left;overflow-x:hidden;line-height:1.5}
 .block h1,.block h2,.block h3,.marke,.taste,#xp,.block figcaption{font-family:Pixel,system-ui,sans-serif;font-weight:400}
 #himmel,#welt{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;overflow-anchor:none}
-#himmel{bottom:auto;z-index:-2;padding-bottom:2px;background:linear-gradient(#070b1c,#1b2550)}
+#himmel{bottom:auto;z-index:-2;padding-bottom:2px;background:var(--hier)}
 #welt canvas{position:absolute;left:0;top:0;image-rendering:pixelated}
-[data-himmel=morgen] #himmel{background:linear-gradient(#27335f 30%,#8a5a7a 78%,#e79a72)}
-[data-himmel=tag] #himmel{background:linear-gradient(#4f9be0,#b4dcf4)}
-[data-himmel=abend] #himmel{background:linear-gradient(#1c2147 25%,#5b3a6b 72%,#d9704f)}
-[data-himmel=nether] #himmel{background:linear-gradient(#1d0606,#5a1710)}
-[data-himmel=ende] #himmel{background:linear-gradient(#07040f,#23153a)}
-[data-himmel=farbe] #himmel{background:var(--himmelfarbe,#10141c)}
 [data-hell] .auf-himmel{color:#0b1a2c}                /* data-hell: der Himmel ist hell, dort braucht es dunkle Schrift */
 [data-himmel=farbe] .auf-himmel{color:var(--auf-himmelfarbe,#fff)}
 
@@ -22,9 +20,9 @@ body.block{-webkit-tap-highlight-color:transparent;position:relative;padding:0;b
 .uhrwahl button{font-family:Pixel,system-ui,sans-serif;font-size:1.3rem;line-height:1}
 .block .taste:hover,.block .capes button:hover,.block .uhrwahl button:hover{background:#50566c}
 .block .taste:active,.block .capes button:active,.block .uhrwahl button:active{translate:0 3px;box-shadow:inset -3px -3px 0 #ffffff20,inset 3px 3px 0 #00000059}
-.block .taste[aria-pressed=true],.block .capes button[aria-pressed=true],.block .uhrwahl button[aria-pressed=true]{background:#4a7a2f;box-shadow:inset 3px 3px 0 #ffffff45,inset -3px -3px 0 #00000059}
+.block .taste[aria-pressed=true],.block .capes button[aria-pressed=true],.block .uhrwahl button[aria-pressed=true],.block input:checked+.taste{background:#4a7a2f;box-shadow:inset 3px 3px 0 #ffffff45,inset -3px -3px 0 #00000059}
 .block .taste.gold{background:#ffd66b;color:#241a05}.block .taste.gold:hover{background:#ffe08c}
-.block :is(a,button,input):focus-visible{outline:3px solid #ffd66b;outline-offset:3px}
+.block :is(a,button,input):focus-visible,.block input.nur-vorlesen:focus-visible+.taste{outline:3px solid #ffd66b;outline-offset:3px}
 [data-hell] .auf-himmel :is(a,button):focus-visible{outline-color:#0b1a2c}
 .tasten{display:flex;flex-wrap:wrap;gap:10px}
 .feld{display:flex;gap:8px;max-width:440px}
@@ -48,17 +46,16 @@ header nav a:not(.taste){padding:12px 8px;font-weight:600}
 .hoehle p{max-width:36em;margin:0 0 18px}
 .hoehle p.antwort{margin:10px 0 0}
 .block .capes{justify-content:flex-start;width:auto;margin:14px 0;max-height:360px;overflow:auto;padding:7px}
-.block .capes canvas,.block .capes .leer{width:50px}
 .block .icon{flex:none}
 
 #modellReihe{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 #modellReihe figure{margin:0}
-#modellReihe canvas{display:block;width:100%;cursor:grab;touch-action:pan-y}
+#modellReihe canvas{cursor:grab}
 #modellReihe canvas:active{cursor:grabbing}
 #modellReihe figcaption{font-size:1.4rem}
 
-.block footer{margin:0;padding:0 0 26px;text-align:center;font-size:.95rem;opacity:1}
-.block footer a{background:#0c0d12;padding:11px 18px}
+.block footer{margin:0;padding:0 0 26px;text-align:center;font-size:.95rem}
+.block footer a{display:inline-block;background:#0c0d12;padding:11px 18px}
 
 /* Holzschild, Hinweis zum Graben, zwei Spalten */
 .schild{margin-top:26px;padding:16px;max-width:440px;background:#6f4e2e;color:#fff6e6;border:3px solid #0c0d12;box-shadow:inset 3px 3px 0 #ffffff26,inset -3px -3px 0 #00000059}

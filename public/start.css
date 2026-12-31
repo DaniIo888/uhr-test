@@ -4,8 +4,7 @@ main{display:flow-root}                      /* sonst zählt der Rand ganz unten
 #oben{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;align-items:end;max-width:1120px;min-height:calc(100svh - 82px - 110px);margin:0 auto;padding:0 20px}
 #oben .worte{align-self:center;padding:24px 0 56px}
 #oben .worte>p{font-size:1.2rem;max-width:33em;margin:0 0 24px}
-#held{--h:min(520px,62svh);width:100%;height:var(--h);margin-bottom:calc(var(--h)*-.1)}
-#held{clip-path:inset(0 0 8%)}                        /* darunter liegt Gras zum Abbauen */
+#held{--h:min(520px,62svh);height:var(--h);margin-bottom:calc(var(--h)*-.1);clip-path:inset(0 0 8%)}      /* darunter liegt Gras zum Abbauen */
 
 
 /* Platz für Capes, Uhr und Modelle ist schon vor dem Laden frei, sonst rutscht die Seite beim Springen zu #news weg */
@@ -13,13 +12,9 @@ main{display:flow-root}                      /* sonst zählt der Rand ganz unten
 .hoehle+.hoehle{margin-top:180px}
 #cape-demo{margin-top:190px}
 .listen{align-items:start}
-#capeFigur{height:420px;width:100%}
+#capeFigur{height:420px}
 
 /* Baukasten: eine kleine Seite mit Himmel, Figur und Blöcken. Der Himmel ist derselbe wie ganz oben. */
-:root{--tag:linear-gradient(#4f9be0,#b4dcf4);--abend:linear-gradient(#1c2147 25%,#5b3a6b 72%,#d9704f);--nacht:linear-gradient(#070b1c,#1b2550);
-  --morgen:linear-gradient(#27335f 30%,#8a5a7a 78%,#e79a72);--nether:linear-gradient(#1d0606,#5a1710);--ende:linear-gradient(#07040f,#23153a);--hier:var(--nacht)}
-[data-himmel=tag]{--hier:var(--tag)}[data-himmel=abend]{--hier:var(--abend)}[data-himmel=morgen]{--hier:var(--morgen)}
-[data-himmel=nether]{--hier:var(--nether)}[data-himmel=ende]{--hier:var(--ende)}
 #probe{--akzent:#ffd66b;--boden:url(/bloecke/erde.png);justify-self:center;box-sizing:border-box;width:min(320px,100%);text-align:center;color:#f2f4f8;border:6px solid #0c0d12;box-shadow:0 0 0 3px #ffffff1f}
 #probe .oben{position:relative;padding-top:20px;background:var(--hier)}
 #probe .oben::after{content:"";position:absolute;right:26px;top:24px;width:24px;height:24px;background:#fff7d6;border:6px solid #ffe9a3}
@@ -50,7 +45,7 @@ main{display:flow-root}                      /* sonst zählt der Rand ganz unten
 :is(#worlds,#clocks,#models)>p{margin-inline:auto;text-wrap:balance}
 #weltWahl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:26px}
 .block #weltWahl .taste{flex-direction:column;gap:0;padding:0 0 3px;font-size:1.5rem}
-#weltWahl i{display:block;width:100%;height:128px;margin-bottom:7px;border-bottom:3px solid #0c0d12;background:var(--bild) 50% 50%/192px 128px;image-rendering:pixelated}
+#weltWahl i{width:100%;height:128px;margin-bottom:7px;border-bottom:3px solid #0c0d12;background:var(--bild) 50% 50%/192px 128px;image-rendering:pixelated}
 [data-welt=wiese]{--bild:url(/bloecke/welt-wiese.png)}[data-welt=wueste]{--bild:url(/bloecke/welt-wueste.png)}[data-welt=schnee]{--bild:url(/bloecke/welt-schnee.png)}
 [data-welt=nether]{--bild:url(/bloecke/welt-nether.png)}[data-welt=ende]{--bild:url(/bloecke/welt-ende.png)}
 #worlds .tasten{justify-content:center}
@@ -61,7 +56,7 @@ main{display:flow-root}                      /* sonst zählt der Rand ganz unten
 .block #himmelWahl :disabled{opacity:.6;cursor:default}
 #hinauf{margin-top:14px}
 
-#clocks #uhr{--gross:min(260px,62vw);height:320px;min-height:0;padding:0}
+#clocks #uhr{--gross:min(260px,62vw);height:320px}
 #clocks .kaminuhr{width:min(500px,86vw)}
 #clocks .tasten{justify-content:center;margin-top:18px}
 
@@ -84,7 +79,6 @@ main{display:flow-root}                      /* sonst zählt der Rand ganz unten
 #adressForm label{font-family:Pixel,system-ui,sans-serif;font-size:1.6rem}
 #adressForm p{margin-inline:auto}
 #address{margin-bottom:190px}
-.block footer a{display:inline-block;padding:11px 18px}
 footer p{box-sizing:border-box;width:fit-content;max-width:calc(100% - 24px);margin:12px auto 0;padding:8px 16px;background:#0c0d12;color:#cfd5e2;font-size:.9rem}
 @media (max-width:760px){
   #oben{grid-template-columns:minmax(0,1fr);gap:0;padding:0 16px;min-height:0}

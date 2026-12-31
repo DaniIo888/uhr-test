@@ -64,7 +64,7 @@ export function baueLeiste(bereit = async () => {}){
   addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable]"))) return;
     if (e.key === "Escape") return ziehe(false);
-    if (!/^[1-9]$/.test(e.key)) return;
+    if (!/^[1-9]$/.test(e.key) || document.documentElement.classList.contains("im-film")) return;      // im Film auf der Startseite ist die Leiste weg
     ton("klick"); (tun[e.key - 1] ?? (() => ziehe(false)))();
   });
 

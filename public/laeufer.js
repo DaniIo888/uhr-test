@@ -3,6 +3,7 @@ import { bau } from "/blockwelt.js";
 import { wesen, welt, ebene, gehalten, kisten, ruhig, handy, zufall, eins, FALL, spalte, neues, neuerTruthahn, stelle, gehe, landung, messe, steige, unterbrich, legeBretter, setzeBrett } from "/leben.js";
 import { zielpunkt, feuere, setzeSchnur, heile, lagen, uebernimm } from "/kanone.js";
 import { setzeWind } from "/sounds.js";
+import { maleFluegel } from "/figur.js";
 
 const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], NASS = ["#5fa8e8", "#2f6fc0", "#bfe4ff"], GOLD = ["#ffd66b", "#f0a92e", "#c98bff"], FEUER = ["#ffb13d", "#ff7a2e", "#fff2c4", "#8d93a3"], WIND = ["#ffffff", "#cfe3ff"], BRUCH = ["#6b4a2f", "#8f6a44", "#e9ecf5"], KRIT = ["#ffffff", "#ffe08a", "#ffb13d", "#c98bff"], SPAENE = ["#a27c4d", "#7d5c36", "#b98f5b"];
 // Kurze Emotes an Ort und Stelle, mit ihrer Dauer in Sekunden. Die Haltung dazu steht in male()
@@ -909,20 +910,6 @@ export async function zeigeSkin(baue){
   };
   w.kleide = figur.kleide; w.haenge = figur.haenge;
   return w;
-}
-// Flügel selbst gemalt, im Format von Minecraft: vorne ab (24, 2), hinten ab (36, 2), je 10x20 Pixel, dazu die schmalen Kanten
-function maleFluegel(){
-  const c = document.createElement("canvas").getContext("2d"), farben = ["#8f8fa8", "#a3a3bd", "#b6b6cf", "#c8c8dc"];
-  c.canvas.width = 64; c.canvas.height = 32;
-  c.fillStyle = "#6d6d86"; c.fillRect(24, 0, 10, 2);
-  for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++){                     // x = 9 ist die Kante vorne am Flügel
-    const ab = y < 7 ? 0 : (y - 7) * .55 + (y % 4 === 3 ? 1 : 0);                // unten laufen die Federn spitz zu
-    if (x < ab) continue;
-    c.fillStyle = x > 7 ? "#6d6d86" : y % 4 === 3 || x < ab + 1 ? "#77778f" : farben[(x + (y >> 2)) % 4];
-    c.fillRect(24 + x, 2 + y, 1, 1); c.fillRect(45 - x, 2 + y, 1, 1);
-    if (x === 9) c.fillRect(34, 2 + y, 2, 1);
-  }
-  return c.canvas;
 }
 // Vorführung auf der Startseite: Skin und Truthahn auf einem Boden aus Brettern
 export async function zeigeVorfuehrung(eltern, baue){

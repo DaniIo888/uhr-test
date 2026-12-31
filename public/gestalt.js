@@ -363,7 +363,7 @@ export function baueGestalt(w, figur){
     if (t === "holtaus" || t === "angelt" || t === "holtein") return "angel";
     if (t === "hebt" || t === "geladen" || t === "schmettert" || t === "kniet" || t === "stuerzt" || t === "haemmert") return "hammer";
     if (t === "baut" || (t === "setzt" && w.rest > .25)) return "holz";
-    if (t === "bettet") return (w.dauer - w.rest < .5) === !w.bett ? "bettchen" : null;
+    if (t === "bettet") return w.bett ? null : "bettchen";
     return t === "fuettert" || (w.ziel && t === "geht") ? "apfel" : t === "zielt" ? "voll" : t === "wasser" || t === "schoepft" ? (w.eimer === "voll" ? "voll" : "leer") : t === "schwert" ? "schwert" : t === "wirft" ? (w.rest / w.dauer > .27 ? "perle" : null) : t === "feuerwerk" || t === "zuendet" || (t === "fliegt" && w.schub) ? "rakete" : t === "graebt" ? "hacke" : null;
   };
   // Wo etwas von ihm auf der Seite ist, zum Beispiel die Spitze der Angel: [x, y] in Bildpunkten wie w.x und w.y

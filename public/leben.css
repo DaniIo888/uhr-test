@@ -39,7 +39,7 @@ html.bebt :is(#welt,#leben){animation:beben .16s linear infinite}
 @keyframes druck{from{transform:scale(.1);opacity:.9}to{transform:none;opacity:0}}
 .druckwelle.strom{border-color:#8fe6ff;box-shadow:0 0 14px #6fd6ff,inset 0 0 14px #6fd6ff}
 .blitzschlag{position:absolute;image-rendering:pixelated;animation:blitzen .6s linear forwards}      /* der Hammer ruft den Blitz (blitz.js) */
-.blitzlicht{position:absolute;width:calc(var(--b)*8);height:calc(var(--b)*8);margin:calc(var(--b)*-4) 0 0 calc(var(--b)*-4);background:radial-gradient(closest-side,#e8faffb3,#6fd6ff66 35%,#3b8dff00);animation:blitzen .6s linear forwards}
+.blitzlicht{position:absolute;width:calc(var(--b)*8);height:calc(var(--b)*8);margin:calc(var(--b)*-4) 0 0 calc(var(--b)*-4);background:radial-gradient(closest-side,#e8faffb3,#6fd6ff66 35%,#3b8dff00);animation:verglimmen .6s ease-out forwards}      /* flackert nicht, das wäre zu grell */
 @keyframes blitzen{0%,14%{opacity:1}24%{opacity:.25}34%{opacity:.95}100%{opacity:0}}
 @keyframes verglimmen{0%{opacity:.8}100%{opacity:0}}
 @keyframes fliessen{to{transform:translateY(-100%)}}

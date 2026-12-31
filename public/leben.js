@@ -177,7 +177,9 @@ function denke(w, dt){
   if (w.tut === "geht"){ gehe(w, w.tempo); if (w.rest <= 0 && w.tut === "geht" && !w.ziel) w.tut = "steht", w.vx = 0, w.rest = zufall(1, 4); }
   else w.vx = 0;
   if (w.mehr) return w.mehr(w);
-  if (w.rest <= 0 && w.tut === "steht"){ w.tut = "geht"; w.richtung = w.auf ? (w.x * 2 < w.auf.l + w.auf.r ? -1 : 1) : eins([-1, 1]); w.rest = zufall(1.5, 5); }      // von oben zum nächsten Rand
+  const bett = w.tut === "steht" && !w.auf && wesen.find(t => t.bett && Math.abs(t.y - w.y) < welt.block && Math.abs(t.bett.x - w.x) < 1.8 * welt.block)?.bett;      // vor einem Bett bleibt keiner stehen
+  if (bett) w.rest = Math.min(w.rest, .5);
+  if (w.rest <= 0 && w.tut === "steht"){ w.tut = "geht"; w.richtung = w.auf ? (w.x * 2 < w.auf.l + w.auf.r ? -1 : 1) : bett && Math.random() < .8 ? Math.sign(w.x - bett.x) || 1 : eins([-1, 1]); w.rest = zufall(1.5, 5); }      // von oben zum nächsten Rand
 }
 // Wer lange unten sitzt, kommt wie mit einer Enderperle wieder nach oben
 function hinauf(w){
@@ -232,7 +234,8 @@ function schleife(jetzt){
 function treffer(e){
   if (!istFrei(e)) return null;
   const x = e.clientX + scrollX, y = e.clientY + scrollY - welt.oben, B = welt.block, mehr = e.pointerType === "touch" ? .25 : 0;
-  return wesen.findLast(w => { const [breit, hoch] = w.flaeche ?? [w.breit, w.hoch]; return !w.tot && !w.element.hidden && Math.abs(x - w.x) < (breit / 2 + mehr) * B && y < w.y + mehr * B && y > w.y - (hoch + mehr) * B; });      // flaeche: im Bett ist er breiter
+  const da = wesen.filter(w => { const [breit, hoch] = w.flaeche ?? [w.breit, w.hoch]; return !w.tot && !w.element.hidden && Math.abs(x - w.x) < (breit / 2 + mehr) * B && y < w.y + mehr * B && y > w.y - (hoch + mehr) * B; });      // flaeche: im Bett ist er breiter
+  return da.find(w => w.wecke) ?? da.at(-1);            // wer schläft, wird zuerst geweckt
 }
 function greifen(){
   const wurzel = document.documentElement;

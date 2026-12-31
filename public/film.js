@@ -294,7 +294,7 @@ export async function starteFilm(film, d){
     if (fall){ s.rightArm.rotation.x = misch(s.rightArm.rotation.x, 2.6 + Math.sin(zeit * 9 + 1) * .3, fall); s.rightArm.rotation.z = -.6 * fall; }
     const strampeln = fall * .7 + stehtOben * .18; s.leftLeg.rotation.set(flug * .12 - hocke * .5 + Math.sin(lauf * (1 + fall * 3)) * strampeln, 0, flug * .06); s.rightLeg.rotation.set(flug * .12 + hocke * .35 - Math.sin(lauf * (1 + fall * 3)) * strampeln, 0, -flug * .06);
     const offen = Math.max(flug * (1 - schub * .75), stehtOben * .55, fall * .4), fluegelAn = p > .1; ruecken(fluegelAn);
-    if (fluegelAn){ const l = spieler.elytra.leftWing.rotation; l.x = .26 + .1 * offen; l.y = .01 + .12 * offen; l.z = .26 + 1.15 * offen + Math.sin(zeit * 11) * .035 * offen; spieler.elytra.updateRightWing(); }
+    if (spieler.backEquipment === "elytra"){ const l = spieler.elytra.leftWing.rotation; l.x = .26 + .1 * offen; l.y = .01 + .12 * offen; l.z = .26 + 1.15 * offen + Math.sin(zeit * 11) * .035 * offen; spieler.elytra.updateRightWing(); }
     else if (cape) spieler.cape.rotation.x = .19 + Math.sin(zeit * 1.3) * .03;
     rakete.visible = p > .1 && p < .605; keule.visible = p > .66 && p < .875; keule.scale.setScalar(.01 + weich(.66, .685, p));
     // Kamera
@@ -330,11 +330,12 @@ export async function starteFilm(film, d){
   }
 
   // ---------- Scrollen ----------
-  let ist = null, vorher = null, uhr = 0, laeuft = false, langsam = 0, schaerfe = Math.min(devicePixelRatio || 1, 1.5);
+  let ist = null, vorher = null, uhr = 0, laeuft = 0, zuletzt = 0, weite = innerWidth, langsam = 0, schaerfe = Math.min(devicePixelRatio || 1, 1.5);
   const ziel = () => ruhig.matches ? 0 : klemme(-film.getBoundingClientRect().top / Math.max(1, film.offsetHeight - buehne.offsetHeight));
   function messe(){
     breite = buehne.clientWidth || 1; hoch = buehne.clientHeight || 1;
     renderer.setPixelRatio(schaerfe); renderer.setSize(breite, hoch, false); faellig = true;
+    if (laeuft && ist !== null && ist < .986) male(ist, ruhig.matches ? 0 : uhr / 1000);      // die neue Größe leert das Bild
   }
   const KLAENGE = [[.105, "rakete", .5], [.475, "rakete", .8], [.7, "metall", .5], [KNALL, "explosion", 1], [KNALL + .012, "bruch-block", .8]];
   function schrift(p){
@@ -346,12 +347,15 @@ export async function starteFilm(film, d){
     wurzel.classList.toggle("im-film", !ruhig.matches && p < .95);
   }
   function bild(jetzt){
-    if (!laeuft) return;
-    requestAnimationFrame(bild);
+    laeuft = requestAnimationFrame(bild);
     const dt = Math.min(.1, (jetzt - uhr) / 1000); uhr = jetzt;
     if (dt > .03) langsam++; else langsam = Math.max(0, langsam - 1);          // schafft das Gerät es nicht, wird das Bild etwas gröber
     if (langsam > 40 && schaerfe > .7){ schaerfe = Math.max(.7, schaerfe - .25); langsam = 0; messe(); }
-    const z = ziel(); ist = ist === null ? z : Math.abs(z - ist) < .0002 ? z : misch(ist, z, 1 - Math.exp(-dt * 7));
+    if (innerWidth !== weite){                         // Handy gedreht: an derselben Stelle im Film bleiben
+      weite = innerWidth;
+      if (zuletzt > 0 && zuletzt < 1) scrollTo({ top: film.offsetTop + zuletzt * (film.offsetHeight - buehne.offsetHeight), behavior: "instant" });
+    }
+    const z = zuletzt = ziel(); ist = ist === null ? z : Math.abs(z - ist) < .0002 ? z : misch(ist, z, 1 - Math.exp(-dt * 7));
     if (vorher !== null && ist > vorher && ist - vorher < .05) for (const [wann, name, laut] of KLAENGE) if (vorher < wann && ist >= wann) ton(name, { laut });
     schrift(ist); vorher = ist;
     if (ist < .986 && (faellig || !ruhig.matches)){ male(ist, ruhig.matches ? 0 : jetzt / 1000); faellig = false; }
@@ -359,8 +363,8 @@ export async function starteFilm(film, d){
   const sieh = () => {
     const an = sichtbar && !document.hidden;
     if (!sichtbar){ ist = vorher = null; schrift(ziel()); }
-    if (an && !laeuft){ uhr = performance.now(); requestAnimationFrame(bild); }
-    laeuft = an;
+    if (an && !laeuft){ uhr = performance.now(); weite = innerWidth; laeuft = requestAnimationFrame(bild); }
+    if (!an){ cancelAnimationFrame(laeuft); laeuft = 0; }
   };
   let sichtbar = false;
   aendere(); messe();
@@ -378,7 +382,8 @@ export async function starteFilm(film, d){
     async cape(id, elytra){
       cape = ""; hatFluegel = false; eigene = elytra;
       const geht = await figur.haenge(id, true); if (geht === undefined) return false;
-      cape = id; hatFluegel = !!id && geht; neuesBild(); return hatFluegel;
+      cape = figur.capeTexture ? id : ""; hatFluegel = !!cape && geht;      // fehlt das Bild, bleibt der Rücken frei
+      neuesBild(); return hatFluegel;
     },
     aendere
   };

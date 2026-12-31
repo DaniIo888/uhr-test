@@ -411,7 +411,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     if (!begann || !istFrei(e)) return;                             // zum Beispiel nach dem Markieren von Text
     const m = { x: e.clientX, y: e.clientY }, [x, y] = zelle(m);
     if (e.pointerType === "touch"){ maus = { ...m, finger: true }; neuesLicht = true; }
-    if (y < 0) feuerwerk(m.x, m.y); else abbauen(x, y);
+    if (y < 0 && !bretter.has(schluessel(x, y))) feuerwerk(m.x, m.y); else abbauen(x, y);
   });
   addEventListener("scroll", () => { neuesLicht = true; }, { passive: true });
 

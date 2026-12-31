@@ -96,9 +96,9 @@ async function start(){
   if (p.modelle.length) sobaldNah($("modellHoehle"), () => import("/modelle.js").then(m => { m.zeigeModelle(p.modelle, $("modellReihe")); if (!$("modellReihe").childElementCount) $("modellHoehle").hidden = true; }).catch(e => console.warn(e)), 400);
   // Was oben herumläuft: der Skin und die Truthähne
   const laeufer = mitFigur || p.truthaehne ? import("/leben.js").then(m => {
-    m.starteLeben(blockwelt.bild);
+    m.starteLeben(blockwelt.bild, "#uhr canvas,#datum,#titel,#kurztext,#linkliste .taste");
     if (p.truthaehne) m.zeigeTruthaehne([$("worte"), $("capeHoehle"), $("modellHoehle")]);
-    if (mitFigur) return m.zeigeSkin(async box => kleineFigur(box, await spieler, p.cape, p.elytra));
+    if (mitFigur) return import("/laeufer.js").then(l => l.zeigeSkin(async box => kleineFigur(box, await spieler, p.cape, p.elytra)));
   }).catch(e => console.warn(e)) : null;
   if (mitFigur) spieler.then(d => { sobaldNah(document.querySelector(".tipp"), () => capes(p, laeufer, d).catch(e => console.warn(e)), 400); }).catch(e => console.warn(e));
 }

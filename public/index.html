@@ -96,13 +96,26 @@
 
   <section class="hoehle" id="walker">
     <h2>Dein Skin lebt auf deiner Seite</h2>
-    <p>Er läuft oben auf den Blöcken herum, füttert die Truthähne und programmiert zwischendurch am Laptop. Heb ihn hoch und wirf ihn, oder grab ihm den Boden weg!</p>
+    <p>Er läuft oben auf den Blöcken herum, baut sich zur Uhr hoch und landet im Wasser. Den Truthähnen gibt er einen OP-Gap. Such dir etwas aus, heb ihn hoch und wirf ihn, oder grab ihm den Boden weg!</p>
     <div class="tasten">
-      <button class="taste" type="button" data-tu="laptop" data-icon="laptop" disabled>Laptop</button>
       <button class="taste" type="button" data-tu="winken" data-icon="winken" disabled>Winken</button>
-      <button class="taste" type="button" data-tu="fuettern" data-icon="mais" disabled>Füttern</button>
+      <button class="taste" type="button" data-tu="fuettern" data-icon="apfel" disabled>OP-Gap füttern</button>
+      <button class="taste" type="button" data-tu="klettern" data-icon="treppe" disabled>Hochbauen</button>
+      <button class="taste" type="button" data-tu="wasser" data-icon="eimer" disabled>Wasser-Landung</button>
+      <button class="taste" type="button" data-tu="perle" data-icon="perle" disabled>Enderperle</button>
+      <button class="taste" type="button" data-tu="feuerwerk" data-icon="feuerwerk" disabled>Feuerwerk</button>
+      <button class="taste" type="button" data-tu="schwert" data-icon="schwert" disabled>Schwert</button>
+      <button class="taste" type="button" data-tu="salto" data-icon="salto" disabled>Salto</button>
+      <button class="taste" type="button" data-tu="tanzen" data-icon="tanzen" disabled>Tanzen</button>
+      <button class="taste" type="button" data-tu="sitzen" data-icon="sitzen" disabled>Hinsetzen</button>
+      <button class="taste" type="button" data-tu="schlafen" data-icon="schlafen" disabled>Schlafen</button>
+      <button class="taste" type="button" data-tu="klatschen" data-icon="klatschen" disabled>Klatschen</button>
+      <button class="taste" type="button" data-tu="verbeugen" data-icon="verbeugen" disabled>Verbeugen</button>
+      <button class="taste" type="button" data-tu="ducken" data-icon="ducken" disabled>Ducken</button>
+      <button class="taste" type="button" data-tu="huepfen" data-icon="huepfen" disabled>Hüpfen</button>
+      <button class="taste" type="button" data-tu="laptop" data-icon="laptop" disabled>Laptop</button>
     </div>
-    <div id="lauf"></div>
+    <div id="lauf"><canvas id="laufuhr" aria-hidden="true"></canvas></div>
   </section>
 
   <section class="hoehle" id="models">

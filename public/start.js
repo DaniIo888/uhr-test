@@ -2,7 +2,7 @@
 import { icon } from "/icons.js";
 import { baueBlockwelt, bau, sobaldNah, ohneLeerzeichen } from "/blockwelt.js";
 import { WELTEN } from "/welt.js";
-import { baueFigur, holeSpieler, holeCapes, zeigeCapes, ladeBild } from "/figur.js";
+import { baueFigur, kleineFigur, holeSpieler, holeCapes, zeigeCapes, ladeBild } from "/figur.js";
 import { NEUES, AUSSERDEM } from "/neues.js";
 
 const $ = id => document.getElementById(id);
@@ -21,6 +21,7 @@ let nurUnten = false;                                  // das Beispiel gehört n
 const held = baueFigur($("held"), { folgen: true });
 held.then(async f => { await f.skin({ datei: "/skin.png", schmal: true }); f.winken(); $("held").onclick = () => f.winken(); })
   .catch(e => { console.warn(e); $("held").replaceChildren(); });
+let laeufer = null;                                    // der kleine, der herumläuft
 let hinten = null;                                     // zweite Figur, sie zeigt das Cape
 
 function antwort(text, art = ""){
@@ -47,6 +48,7 @@ async function zeigeSpieler(name, beispiel = false){
     if ($("wunsch").value === vorschlag){ $("wunsch").value = vorschlag = d.name.toLowerCase(); pruefeWunsch(); }
   }
   hinten?.then(f => f.skin(d)).catch(e => console.warn(e));
+  if (!beispiel) laeufer?.then(async w => w.kleide(await ladeBild("/api/image/" + d.skin), d.schmal)).catch(e => console.warn(e));
   $("capes").replaceChildren(); $("elytraKnopf").hidden = true;
   const anrede = beispiel ? `Beispiel: ${d.name}.` : `Hallo ${d.name}!`;
   antwort(anrede + " Sucht Capes …");
@@ -71,6 +73,15 @@ sobaldNah($("cape-demo"), () => {
   hinten.catch(() => $("capeFigur").replaceChildren());
   if (spieler){ hinten.then(f => f.skin(spieler)).catch(e => console.warn(e)); setzeCape(); }
   else if (!auftrag || $("capeTitel").classList.contains("schlecht")) zeigeSpieler(BEISPIEL, true);
+});
+
+// ---------- Was auf der Blockwelt herumläuft ----------
+sobaldNah($("walker"), () => {
+  laeufer = import("/leben.js").then(m => {
+    m.starteLeben(welt.bild);
+    return m.zeigeVorfuehrung($("lauf"), box => kleineFigur(box, auftrag && !nurUnten && spieler || { datei: "/skin.png", schmal: true }));
+  });
+  laeufer.then(w => { for (const b of document.querySelectorAll("[data-tu]")){ b.disabled = false; b.onclick = () => w.befiehl(b.dataset.tu); } }).catch(e => console.warn(e));
 });
 
 // ---------- Baukasten: Links und Knöpfe ----------

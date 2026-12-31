@@ -52,6 +52,7 @@ export function baueBlockwelt({ boden, hoehlen, welt = "wiese", himmel = "auto",
   });
   setInterval(() => { maleHimmel(); bild.male(); }, 60000);
   return {
+    bild,                                                            // die Welt selbst, siehe starteWelt()
     aendere(neu){ Object.assign(lage, neu); maleHimmel(); bild.aendere(neu); }      // zum Beispiel aendere({ welt: "nether" })
   };
 }

@@ -124,8 +124,9 @@ export const UHREN = {
   schnellleiste: ["Schnellleiste", 64, 24, schnellleiste]
 };
 
-// Zeigt eine Uhr und die Knöpfe zum Wechseln. beiWahl(id) wird aufgerufen, wenn der Besucher eine andere anklickt.
-export function baueUhr(start, beiWahl = () => {}){
+// Zeigt die Uhr start. Knöpfe zum Wechseln gibt es nur, wo #uhren ist: in der Vorführung auf der Startseite.
+// Auf den Seiten der Nutzer sucht nur der Besitzer die Uhr aus, unter /account.
+export function baueUhr(start){
   const liste = document.getElementById("uhren"), datum = document.getElementById("datum");
   const bild = document.createElement("canvas"), c = bild.getContext("2d"), ruhig = matchMedia("(prefers-reduced-motion:reduce)");
   let aktiv = null, sekunde = null, minute = null, sichtbar = true, bewegt = false;
@@ -139,12 +140,12 @@ export function baueUhr(start, beiWahl = () => {}){
   function waehle(id){
     aktiv = UHREN[id]; sekunde = minute = null;
     bild.width = aktiv[1]; bild.height = aktiv[2]; passe();
-    for (const b of liste.children) b.setAttribute("aria-pressed", b.dataset.id === id);
+    for (const b of liste?.children || []) b.setAttribute("aria-pressed", b.dataset.id === id);
   }
-  for (const [id, [name]] of Object.entries(UHREN)){
+  if (liste) for (const [id, [name]] of Object.entries(UHREN)){
     const b = document.createElement("button");
     b.type = "button"; b.textContent = name; b.dataset.id = id;
-    b.onclick = () => { waehle(id); beiWahl(id); };
+    b.onclick = () => waehle(id);
     liste.append(b);
   }
   buehne.hidden = datum.hidden = false;
@@ -165,34 +166,4 @@ export function baueUhr(start, beiWahl = () => {}){
     sekunde = s; minute = m;
   }
   bilder.decode().catch(e => console.warn(e)).then(schleife);
-}
-
-// Für die Profilseite. start: die Uhr, die im Profil eingestellt ist
-export function starteUhr(start){
-  // Auswahl merken, bis im Profil eine andere Uhr eingestellt wird
-  // (falls der Browser das Speichern blockiert, geht die Seite trotzdem)
-  const merker = "uhr:" + location.pathname;
-  let auswahl = null;
-  try {
-    const [vorher, id] = (localStorage.getItem(merker) || "").split(":");
-    if (vorher === start) auswahl = id; else localStorage.removeItem(merker);
-  } catch {}
-  if (!Object.hasOwn(UHREN, auswahl)) auswahl = start;
-
-  baueUhr(auswahl, id => { try { localStorage.setItem(merker, start + ":" + id); } catch {} });
-
-  const menu = document.getElementById("uhrMenu"), knopf = document.getElementById("uhrKnopf");
-  function schalte(auf){
-    menu.hidden = !auf; knopf.setAttribute("aria-expanded", auf);
-    if (!auf) return;
-    menu.querySelector("[aria-pressed=true]").focus({ preventScroll: true });
-    // Das Menü liegt unten am Bildschirm. Die Uhr so weit schieben, dass sie darüber zu sehen ist.
-    const u = buehne.getBoundingClientRect(), unten = document.getElementById("datum").getBoundingClientRect().bottom - menu.getBoundingClientRect().top + 12;
-    if (unten > 0 || u.top < 0) scrollBy(0, u.top < 0 ? u.top - 12 : Math.min(unten, u.top));
-  }
-  knopf.onclick = () => schalte(menu.hidden);
-  document.getElementById("uhrZu").onclick = () => { schalte(false); knopf.focus({ preventScroll: true }); };
-  addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden){ schalte(false); knopf.focus({ preventScroll: true }); } });
-  menu.addEventListener("focusout", e => { if (e.relatedTarget && !e.relatedTarget.closest("#uhrMenu,#uhrKnopf")) schalte(false); });      // sonst verdeckt es, wo man ist
-  addEventListener("click", e => { if (!menu.hidden && !e.target.closest("#uhrMenu,#uhrKnopf")) schalte(false); });
 }

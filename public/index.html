@@ -11,6 +11,7 @@
 <link rel="preload" href="/bloecke/bloecke.png" as="image">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/block.css">
+<link rel="stylesheet" href="/leben.css">
 <link rel="stylesheet" href="/start.css">
 </head>
 <body class="block">
@@ -87,10 +88,21 @@
 
   <section class="hoehle" id="clocks">
     <h2>Eine Uhr über deinem Skin</h2>
-    <p>Sie zeigt die echte Zeit. Alle Uhren sind aus Pixeln, auch die goldene aus dem Spiel: Mittags ist die Sonne oben, um Mitternacht der Mond. Wer deine Seite besucht, kann auch eine andere aussuchen.</p>
+    <p>Sie zeigt die echte Zeit. Alle Uhren sind aus Pixeln, auch die goldene aus dem Spiel: Mittags ist die Sonne oben, um Mitternacht der Mond. Welche auf deiner Seite steht, bestimmst nur du.</p>
     <div id="uhr" hidden></div>
     <div id="datum" hidden></div>
     <div id="uhren" class="tasten uhrwahl" role="group" aria-label="Uhr aussuchen"></div>
+  </section>
+
+  <section class="hoehle" id="walker">
+    <h2>Dein Skin lebt auf deiner Seite</h2>
+    <p>Er läuft oben auf den Blöcken herum, füttert die Truthähne und programmiert zwischendurch am Laptop. Heb ihn hoch und wirf ihn, oder grab ihm den Boden weg!</p>
+    <div class="tasten">
+      <button class="taste" type="button" data-tu="laptop" data-icon="laptop" disabled>Laptop</button>
+      <button class="taste" type="button" data-tu="winken" data-icon="winken" disabled>Winken</button>
+      <button class="taste" type="button" data-tu="fuettern" data-icon="mais" disabled>Füttern</button>
+    </div>
+    <div id="lauf"></div>
   </section>
 
   <section class="hoehle" id="models">

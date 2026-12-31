@@ -100,3 +100,7 @@ footer p{box-sizing:border-box;width:fit-content;max-width:calc(100% - 24px);mar
 @media (min-width:761px) and (max-width:900px){#knopfWahl{gap:4px}}
 @media (max-width:340px){#knopfWahl{gap:4px}#cape-demo>:first-child{min-height:690px}#models{min-height:940px}}
 @media (prefers-reduced-motion:reduce){#probeLinks span{animation:none}}
+
+/* Platz für den Skin und den Truthahn, der Boden kommt aus leben.js */
+#lauf{height:190px;margin-top:8px}
+#walker{padding-bottom:56px}

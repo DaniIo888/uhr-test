@@ -124,6 +124,9 @@ export function himmelArt(welt, himmel){
   return himmel === "auto" ? himmelJetzt() : himmel;
 }
 
+// Nur freie Flächen zählen, nicht Knöpfe, Texte oder Vorführungen
+export const istFrei = e => e.target instanceof Element && !e.target.closest("a,button,input,select,label,h1,h2,h3,p,li,figure,canvas,form,[data-fest]");
+
 // boden: Element, an dessen Unterkante die Erde anfängt. hoehlen: Elemente, um die herum frei gegraben ist (beides Funktionen).
 // ziel(): Stelle auf dem Bildschirm, zu der die Punkte fliegen. beiPunkt() wird für jeden Punkt aufgerufen.
 export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wiese", himmel: himmelWahl = "auto" }){
@@ -132,7 +135,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
   const fertig = document.createElement("canvas"), g = fertig.getContext("2d");      // Blöcke mit Dunkelheit darüber
   const licht = document.createElement("canvas"), l = licht.getContext("2d");     // nur die Dunkelheit, ein Pixel je Block, wird weich vergrößert
   const feuer = schein("rgba(255,170,70,.42)", "rgba(255,130,40,.15)", "rgba(255,110,30,0)"), glut = schein("rgba(255,150,50,.13)", "rgba(255,110,30,.06)", "rgba(255,90,20,0)");
-  const weg = new Set(), teilchen = [];
+  const weg = new Set(), teilchen = [], bretter = new Map();      // bretter: liegen in den Höhlen, Stelle -> was beim Abbauen passiert
   let S, BC, breite, hoehe, oben, spalten, reihen, luft = new Set(), texte = [], fackeln = [], feld = [], lava = [], lage = 0, von = 0, bis = 0;
   let messen = false, neu = true, neuesLicht = true, schatten = null, dunkel = null, himmelVorher = "";       // neu: Blöcke neu malen, neuesLicht: nur die Helligkeit
   let maus = null, graebt = false, begann = false, letzterAbbau = 0, letztesBild = 0, vorher = 0;
@@ -265,7 +268,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     c.restore();
     if (maus && !maus.finger && maus.frei){
       const [x, y] = zelle(maus);
-      if (fest(x, y)){ c.strokeStyle = "rgba(255,255,255,.8)"; c.strokeRect(x * B + .5, y * B + o + .5, B - 1, B - 1); }
+      if (fest(x, y) || bretter.has(schluessel(x, y))){ c.strokeStyle = "rgba(255,255,255,.8)"; c.strokeRect(x * B + .5, y * B + o + .5, B - 1, B - 1); }
     }
     for (const t of teilchen){
       c.globalAlpha = Math.min(1, t.leben * 3); c.fillStyle = t.farbe;
@@ -368,24 +371,27 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     dazu({ x: x / S, y: start, vy: (zy - start) / .4, leben: .4, farbe: "#fff2c4", rakete: true });
   }
 
+  // Ohne Punkte, nur fürs Auge
+  function splitter(mx, my, farbe, zahl = 16){
+    if (!ruhig.matches) for (let i = 0; i < zahl; i++)
+      dazu({ x: mx + Math.random() * 12 - 6, y: my + Math.random() * 12 - 6, vx: Math.random() * 90 - 45, vy: -Math.random() * 80, schwer: 260, leben: .5 + Math.random() * .3, farbe: farbe(), gross: 2 + (i % 2) });
+  }
   function abbauen(x, y){
+    const brett = bretter.get(schluessel(x, y));
+    if (brett){ brett(); splitter(x * B + 8, y * B + oben / S + 8, () => "#a27c4d", 24); return true; }
     if (!fest(x, y)) return false;
     const name = block(x, y), mx = x * B + 8, my = y * B + oben / S + 8;
     if (name === "grund" || name === "lava") return false;          // Grundgestein hält alles aus, Lava läuft nicht weg
     weg.add(schluessel(x, y)); neu = true;
     const punkte = PUNKTE[name.replace("t-", "")] || 1;
     if (ruhig.matches){ for (let i = 0; i < punkte; i++) beiPunkt(); return true; }
-    for (let i = 0; i < 16; i++)
-      dazu({ x: mx + Math.random() * 12 - 6, y: my + Math.random() * 12 - 6, vx: Math.random() * 90 - 45, vy: -Math.random() * 80,
-             schwer: 260, leben: .5 + Math.random() * .3, farbe: kruemel(name), gross: 2 + (i % 2) });
+    splitter(mx, my, () => kruemel(name));
     for (let i = 0; i < punkte; i++)
       dazu({ x: mx, y: my, vx: Math.random() * 70 - 35, vy: -20 - Math.random() * 50, schwer: 60, punkt: true, farbe: i % 2 ? "#d8ff6b" : "#8fe03c", gross: 3 });
     return true;
   }
 
   // ---------- Eingaben ----------
-  // Nur freie Flächen zählen, nicht Knöpfe, Texte oder Vorführungen
-  const istFrei = e => e.target instanceof Element && !e.target.closest("a,button,input,select,label,h1,h2,h3,p,li,figure,canvas,form,[data-fest]");
   addEventListener("pointermove", e => {
     if (e.pointerType === "touch") return;
     if (!(e.buttons & 1)) graebt = false;                           // Loslassen kommt nicht immer an
@@ -431,6 +437,13 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
   requestAnimationFrame(schleife);
   return {
     feuerwerk,
+    // Für alles, was auf den Blöcken herumläuft (leben.js). Stellen in Blöcken, x und y in Bildpunkten ab der Oberfläche
+    get oben(){ return oben; }, get block(){ return BC; }, get breite(){ return breite; }, get tief(){ return reihen * BC; },
+    fest: (x, y) => y >= reihen || fest(x, y) || bretter.has(schluessel(x, y)),
+    legeBrett(x, y, beiAbbau){ bretter.set(schluessel(x, y), beiAbbau); },
+    nimmBrett(x, y){ bretter.delete(schluessel(x, y)); },
+    staub(x, y){ splitter(x / S, (oben + y) / S - 4, () => "#b8a999", 10); },
+    funken(x, y, farben){ if (!ruhig.matches) for (let i = 0; i < 26; i++) dazu({ x: x / S + Math.random() * 14 - 7, y: (oben + y) / S + Math.random() * 24 - 12, vx: Math.random() * 40 - 20, vy: Math.random() * 40 - 20, leben: .5 + Math.random() * .6, farbe: farben[i % farben.length] }); },
     male(){ neuesLicht = true; },
     aendere(d){ welt = d.welt ?? welt; himmelWahl = d.himmel ?? himmelWahl; messen = true; }
   };

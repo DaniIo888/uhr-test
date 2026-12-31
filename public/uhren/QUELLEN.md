@@ -16,4 +16,4 @@ Geändert: Alle Bilder liegen zusammen in einer Datei.
 ## Minecraft-Figur
 
 - `skinview3d/skinview3d.js`: [skinview3d](https://github.com/bs-community/skinview3d), MIT-Lizenz (`skinview3d/LICENSE.txt`). Enthält three.js (MIT, siehe `skinview3d/three-LICENSE.txt`)
-- Skins: PlayerDB und Mojang. Capes: capes.dev und NoRisk Client. Die Bilder werden nur weitergereicht und bis zu 7 Tage zwischengespeichert.
+- Skins: PlayerDB und Mojang. Capes: Mojang, Laby.net, OptiFine, capes.dev und NoRisk Client. Die Bilder werden nur weitergereicht und bis zu 7 Tage zwischengespeichert.

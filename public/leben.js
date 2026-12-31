@@ -2,7 +2,7 @@
 // und man kann sie mit der Maus oder dem Finger hochheben und werfen. Uhr und Knöpfe sind für sie fest (siehe kisten), Texte nicht.
 // x: Mitte, y: Füße, beides in Bildpunkten. y zählt ab der Oberfläche, darüber ist es negativ.
 import { bau } from "/blockwelt.js";
-import { istFrei } from "/welt.js";
+import { istFrei, rahmen } from "/welt.js";
 import { icon } from "/icons.js";
 import { truthahn } from "/truthaehne.js";
 
@@ -57,7 +57,7 @@ export const feste = dazu => { const wahl = [auswahl, dazu].filter(Boolean).join
 export function messe(){
   const neu = [], hier = scrollY - welt.oben;
   for (const element of feste()){
-    const r = element.getBoundingClientRect();
+    const r = rahmen(element);
     if (!r.width || !r.height) continue;
     if (element instanceof HTMLCanvasElement){
       const mal = r.width / element.width;
@@ -367,7 +367,7 @@ export function legeBretter(eltern, wo, beiLage, beiAbbau = () => {}){
   const nimm = () => { for (const t of teile){ t.element.remove(); if (t.da) welt.nimmBrett(t.x, t.y); } };
   eltern.classList.add("mit-brett");
   function ausrichten(neu){
-    const B = welt.block, alt = teile, r = eltern.getBoundingClientRect(), weg = i => !neu && alt[i] && !alt[i].da;
+    const B = welt.block, alt = teile, r = rahmen(eltern), weg = i => !neu && alt[i] && !alt[i].da;
     nimm();
     if (!r.height) return;                            // Höhle ist noch zu
     const [von, zahl] = wo(r, B), y = Math.ceil((r.bottom + scrollY - welt.oben) / B);

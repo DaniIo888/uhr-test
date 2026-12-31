@@ -130,6 +130,12 @@ export function himmelArt(welt, himmel){
   return himmel === "auto" ? himmelJetzt() : himmel;
 }
 
+// Wo ein Element im Fenster steht. Bebt die Seite gerade (leben.css), wird das Wackeln wieder abgezogen
+export function rahmen(e){
+  const r = e.getBoundingClientRect(); if (!document.documentElement.classList.contains("bebt")) return r;
+  const wackler = new DOMMatrix(getComputedStyle(document.querySelector("main")).transform); return new DOMRect(r.x - wackler.e, r.y - wackler.f, r.width, r.height);
+}
+
 // Nur freie Flächen zählen, nicht Knöpfe, Texte oder Vorführungen
 export const istFrei = e => e.target instanceof Element && !e.target.closest("a,button,input,select,label,h1,h2,h3,p,li,figure,canvas,form,[data-fest]");
 
@@ -151,7 +157,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     S = innerWidth <= 760 ? 2 : 3; BC = B * S;
     const seite = canvas.parentElement, hier = scrollY;
     breite = document.documentElement.clientWidth; hoehe = seite.offsetHeight;
-    oben = Math.round((boden().getBoundingClientRect().bottom + hier) / S) * S;
+    oben = Math.round((rahmen(boden()).bottom + hier) / S) * S;
     spalten = Math.ceil(breite / BC); reihen = Math.ceil((hoehe - oben) / BC);
     const w = Math.ceil(breite / S), h = Math.ceil(Math.min(innerHeight * 2, hoehe) / S);
     if (canvas.width !== w) canvas.width = w;                       // auch gleiche Werte würden das Bild kurz löschen
@@ -159,11 +165,11 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
     canvas.style.width = canvas.width * S + "px"; canvas.style.height = canvas.height * S + "px";
     luft = new Set(); fackeln = [];
     // Texte, die direkt auf dem Himmel stehen: Sonne und Mond machen ihnen Platz
-    texte = [...document.querySelectorAll("#titel,#kurztext,.worte>:is(h1,p),.kopf h1,.auf-himmel>.marke,.auf-himmel nav a:not(.taste)")].map(e => e.getBoundingClientRect()).filter(r => r.height)
+    texte = [...document.querySelectorAll("#titel,#kurztext,.worte>:is(h1,p),.kopf h1,.auf-himmel>.marke,.auf-himmel nav a:not(.taste)")].map(rahmen).filter(r => r.height)
       .map(r => [r.left / S, (r.top + hier) / S, r.right / S, (r.bottom + hier) / S]);
     let davor = null;
     for (const e of hoehlen()){
-      const r = e.getBoundingClientRect();
+      const r = rahmen(e);
       if (!r.height) continue;                                      // gerade ausgeblendet
       const x1 = Math.floor(r.left / BC), x2 = Math.ceil(r.right / BC) - 1;
       const y1 = Math.floor((r.top + hier - oben) / BC), y2 = Math.ceil((r.bottom + hier - oben) / BC) - 1;

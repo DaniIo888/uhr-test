@@ -12,6 +12,7 @@ import { ADMIN } from "./admin.js";
 
 const SITZUNG_TAGE = 30;
 const COOKIE = "__Host-sitzung";
+const KONTEN_JE_TAG = 10, UPLOADS_JE_TAG = 30;          // je Anschluss, damit niemand allein den Platz für alle verbraucht
 const MODELLE_JE_KONTO = 6, MODELLE_ALLE = 300e6;      // Bytes für alle Modelle zusammen, die Datenbank fasst 500 MB
 
 const json = (daten, status = 200, kopf = {}) =>
@@ -34,6 +35,30 @@ function netz(ip){
 }
 async function bremse(limit, request, art){
   if (!(await limit.limit({ key: art + ":" + netz(request.headers.get("cf-connecting-ip") || "lokal") })).success) throw new Fehler(429, "Zu viele Versuche. Warte bitte eine Minute.");
+}
+// Zählt je Anschluss und Tag (UTC). Die Internet-Adresse steht nie in der Datenbank, nur ein Prüfwert mit einem Zufallswert, der jeden Tag neu ist.
+// Gibt eine Funktion zurück, die das Mitzählen zurücknimmt, wenn danach doch nichts gespeichert wurde.
+async function tagesgrenze(env, request, art, grenze){
+  const tag = Math.floor(Date.now() / 864e5);
+  try {
+    const [,,, { results: [{ salz }] }] = await env.DB.batch([
+      env.DB.prepare("DELETE FROM tageslimit WHERE tag < ?").bind(tag),
+      env.DB.prepare("DELETE FROM tagessalz WHERE tag < ?").bind(tag),
+      env.DB.prepare("INSERT INTO tagessalz (tag, salz) VALUES (?, ?) ON CONFLICT DO NOTHING").bind(tag, zufall()),
+      env.DB.prepare("SELECT salz FROM tagessalz WHERE tag = ?").bind(tag)
+    ]);
+    const wer = await sha256(salz + art + ":" + netz(request.headers.get("cf-connecting-ip") || "lokal"));
+    // Prüfen und zählen in einem Befehl, damit gleichzeitige Anfragen die Grenze nicht umgehen
+    const { meta } = await env.DB.prepare("INSERT INTO tageslimit (wer, tag, anzahl) VALUES (?1, ?2, 1) ON CONFLICT (wer) DO UPDATE SET anzahl = anzahl + 1 WHERE anzahl < ?3")
+      .bind(wer, tag, grenze).run();
+    if (!meta.changes) throw new Fehler(429, "Für heute ist hier die Grenze erreicht. Versuch es morgen noch einmal.");
+    return () => env.DB.prepare("UPDATE tageslimit SET anzahl = anzahl - 1 WHERE wer = ?").bind(wer).run();
+  } catch (e){
+    // Ohne migrations/0004_tageslimit.sql geht alles weiter wie vorher, nur ohne Tagesgrenze
+    if (!/no such table/.test(e.message)) throw e;
+    console.error(e);
+    return async () => {};
+  }
 }
 async function koerper(request, grenze = 40000, zuViel = "Zu viele Daten."){
   if (!(request.headers.get("content-type") || "").startsWith("application/json")) throw new Fehler(415, "Falsches Format.");
@@ -108,11 +133,12 @@ const API = {
     // Danilos Name ist immer geschützt, auch wenn die Reservierung einmal fehlen sollte
     if ((reserviert || name === DANILO) &&
         !(reserviert && typeof d.code === "string" && gleich(await sha256(d.code), reserviert.code_hash))) throw new Fehler(409, "Dieser Name ist reserviert.");
-    const id = crypto.randomUUID(), salz = zufall();
+    const zurueck = await tagesgrenze(env, request, "neu", KONTEN_JE_TAG), id = crypto.randomUUID(), salz = zufall();
     try {
       await env.DB.prepare("INSERT INTO konten (id, email, name, salz, pruefwert, profil, erstellt) VALUES (?,?,?,?,?,?,?)")
         .bind(id, mail, name, salz, await sha256(salz + key), JSON.stringify({ ...NEUES_PROFIL, titel: name }), Date.now()).run();
     } catch (e){
+      await zurueck();
       if (!/UNIQUE/.test(e.message)) throw e;
       throw new Fehler(409, /konten\.name/.test(e.message) ? "Dieser Name ist schon vergeben." : "Mit dieser E-Mail gibt es schon ein Konto. Geh oben auf „Anmelden“.");
     }
@@ -153,13 +179,17 @@ const API = {
     const konto = await ich(env, request);
     const d = await koerper(request, MODELL_GROESSE + 2000, `Das Modell ist zu groß. Erlaubt sind höchstens ${MODELL_GROESSE / 1024} KB.`);
     const daten = pruefe(() => pruefeModell(d.modell)), name = text(d.name, 40) || "Modell", id = zufall(16);
+    const zurueck = await tagesgrenze(env, request, "hochladen", UPLOADS_JE_TAG);
     // Prüfen und speichern in einem Befehl, damit gleichzeitige Anfragen die Grenzen nicht umgehen
     const { meta } = await env.DB.prepare(`INSERT INTO modelle (id, konto_id, name, groesse, erstellt, daten) SELECT ?1, ?2, ?3, ?4, ?5, ?6
       WHERE (SELECT COUNT(*) FROM modelle WHERE konto_id = ?2) < ?7 AND (SELECT COALESCE(SUM(groesse), 0) FROM modelle) + ?4 <= ?8`)
       .bind(id, konto.id, name, daten.length, Date.now(), daten, MODELLE_JE_KONTO, MODELLE_ALLE).run();
-    if (!meta.changes) throw (await eigeneModelle(env, konto)).length < MODELLE_JE_KONTO
-      ? new Fehler(507, "Gerade ist kein Platz für neue Modelle. Versuch es später noch einmal.")
-      : new Fehler(409, `Du hast schon ${MODELLE_JE_KONTO} eigene Modelle. Lösche zuerst eins davon.`);
+    if (!meta.changes){
+      await zurueck();
+      throw (await eigeneModelle(env, konto)).length < MODELLE_JE_KONTO
+        ? new Fehler(507, "Gerade ist kein Platz für neue Modelle. Versuch es später noch einmal.")
+        : new Fehler(409, `Du hast schon ${MODELLE_JE_KONTO} eigene Modelle. Lösche zuerst eins davon.`);
+    }
     return json({ id, name }, 201);
   },
   async "POST password"(env, request){

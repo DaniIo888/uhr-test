@@ -168,13 +168,13 @@ const DING_V = `flat out vec4 vFarbe; out vec3 vStelle; void form(inout vec3 p, 
 const DING_F = `flat in vec4 vFarbe; in vec3 vStelle; uniform float uGlut, uMetall; ${HELD}
 void stoff(inout Stoff s){
   s.farbe = zahm(pow(vFarbe.rgb, vec3(2.2))); s.rau = mix(.8, .38, uMetall); s.metall = uMetall * .35; s.mit = 1.; held(s, 1.2);
-  // Zauberschimmer: helle Streifen laufen über das Metall
-  float z = sin(dot(vStelle, vec3(.5, .9, .7)) * .55 - uZeit * 1.9), hell = dot(uLichtOben + uLichtUnten, vec3(.4)), rune = step(.9, vFarbe.a), metall = step(.3, vFarbe.a) - rune;
-  s.leuchten += uMetall * metall * vec3(.1, .3, .75) * pow(max(z, 0.), 10.) * (hell + .02) * .9;
-  // Die Runen leuchten immer, im Sturzflug gleißend hell. Dann zucken auch kleine Blitze über den Kopf
-  s.leuchten += rune * vec3(.32, 1.25, 2.1) * (.22 + hell * .5 + uGlut * (2.4 + 1.1 * sin(uZeit * 23.) * sin(uZeit * 9.)));
+  // Zauberschimmer: helle Streifen laufen über den Kopf
+  float z = sin(dot(vStelle, vec3(.5, .9, .7)) * .55 - uZeit * 1.9), hell = dot(uLichtOben + uLichtUnten, vec3(.4)), riss = step(.9, vFarbe.a), metall = step(.3, vFarbe.a) - riss;
+  s.leuchten += uMetall * metall * vec3(.5, .2, .09) * pow(max(z, 0.), 10.) * (hell + .02) * .9;
+  // Die Risse glühen immer, im Sturzflug gleißend hell. Dann zuckt auch Glut über den ganzen Kopf
+  s.leuchten += riss * vec3(2.3, .72, .1) * (.22 + hell * .5 + uGlut * (2.4 + 1.1 * sin(uZeit * 23.) * sin(uZeit * 9.)));
   vec3 q = floor(vStelle / .66 + .5); float takt = floor(uZeit * 15.), ader = abs(sin(q.z * .9 + q.y * .55 + zufall(vec3(takt)) * 30.) + .7 * sin(q.y * 1.3 - q.x + takt * 2.1));
-  s.leuchten += metall * uGlut * vec3(.8, 2.6, 5.) * (.05 + 1.5 * smoothstep(.16, .02, ader) * step(.35, zufall(floor(q / 4.) + takt)));
+  s.leuchten += metall * uGlut * vec3(5., 1.6, .35) * (.05 + 1.5 * smoothstep(.16, .02, ader) * step(.35, zufall(floor(q / 4.) + takt)));
 }`;
 // uTuch: Winkel oben, Bogen, Wind, Schwung zur Seite. uSchwinge: Bogen, Wölbung, Wind. uWandel: 0 Cape, 1 Elytra
 const TUCH_V = `uniform mat4 uFluegel[2], uRuecken; uniform vec4 uTuch, uSchwinge; uniform float uWandel; out float vLaengs; flat out float vArt;
@@ -215,8 +215,8 @@ export function baueSkin(motor, { blatt, fluegel }){
   const bildCape = motor.textur(mitRand(fluegel), { mips: true }), bildFluegel = motor.textur(mitRand(fluegel), { mips: true });
   const tuch = motor.netz({ form: baueTuch(null, fluegel), vertex: TUCH_V, stoff: TUCH_F, sichtbar: false, werte: { ...licht, uCapeBild: bildCape, uFluegelBild: bildFluegel, uFluegel: new Float32Array(32), uTuch: [0, 0, 0, 0], uSchwinge: [0, 0, 0, 0], uWandel: 0 } });
   const ding = (form, uMetall) => motor.netz({ form, vertex: DING_V, stoff: DING_F, sichtbar: false, werte: { ...licht, uGlut: 0, uMetall } });
-  const rakete = ding(baueDing(raketenKloetze(feldVon(blatt, 5)), [8.5, 12.6], .82, -Math.PI / 2), 0), thor = hammer(), dunkel = new Map([...thor.form].map(([wo, f]) => [wo, thor.licht.has(wo) || Math.max(...f) - Math.min(...f) > 45 ? f : f.map(q => q * .66)])),      // der Stahl ist hier dunkler, die Sonne bleicht ihn sonst aus
-    mace = ding(baueDing(dunkel, HAMMER_GRIFF, .66, -Math.PI / 2, wo => thor.licht.has(wo) ? 1 : .5), 1);
+  const rakete = ding(baueDing(raketenKloetze(feldVon(blatt, 5)), [8.5, 12.6], .82, -Math.PI / 2), 0), klotz = hammer(), dunkel = new Map([...klotz.form].map(([wo, f]) => [wo, klotz.licht.has(wo) || Math.max(...f) - Math.min(...f) > 45 ? f : f.map(q => q * .44)])),      // der Stein ist hier dunkler, die Sonne bleicht ihn sonst aus
+    mace = ding(baueDing(dunkel, HAMMER_GRIFF, .66, -Math.PI / 2, wo => klotz.licht.has(wo) ? 1 : .5), 1);
   // Was nachschwingt, merkt sich die letzte Stelle
   let alt = null, schwung = [0, 0], tempo = [0, 0];
 
@@ -258,7 +258,7 @@ export function baueSkin(motor, { blatt, fluegel }){
     mace.sichtbar = f.mace > .01; if (mace.sichtbar){ mace.werte.uModell = mal(mal(hand, inHand(.12, 1.5, 3.6)), stelle([0, 0, 0], [0, 0, 68], f.mace)); mace.werte.uGlut = f.glut; }
     // Für Funken und Licht: Wo sind die Rakete, der Kopf vom Hammer und die Flügelspitzen?
     f.orte = { rakete: punktIn(mal(hand, inHand(1.1, 1.56, 1.5)), [0, 0, -1.5]), mace: punktIn(mal(hand, inHand(.12, 1.5, 3.6)), [0, 0, 13]), spitzen: [0, 1].map(i => punktIn(t.uFluegel.subarray(i * 16, i * 16 + 16), [i ? 7 : -7, -19 * Math.cos(bogen * .5), -19 * Math.sin(bogen * .5)])) };
-    if (f.glut > .05 && s.lampen.length < 4) s.lampen.push({ ort: f.orte.mace, weit: 7, farbe: [1.4 * f.glut, 4 * f.glut, 8 * f.glut] });
+    if (f.glut > .05 && s.lampen.length < 4) s.lampen.push({ ort: f.orte.mace, weit: 7, farbe: [8 * f.glut, 2.8 * f.glut, .7 * f.glut] });
     const kante = misch(misch(.62, .5, s.all), .8, s.unten), fuell = misch(.4, .9, s.all) + s.unten * .8; for (const x of [koerper, tuch, rakete, mace]){ x.werte.uKante = kante; x.werte.uFuell = fuell; }
   }
   const neuesTuch = elytra => { tuch.tausche(baueTuch(capeBild, elytra && capeBild ? capeBild : fluegel)); motor.textur(mitRand(elytra && capeBild ? capeBild : fluegel), { mips: true, alt: bildFluegel }); if (capeBild) motor.textur(mitRand(capeBild), { mips: true, alt: bildCape }); };

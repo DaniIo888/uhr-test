@@ -12,4 +12,4 @@
 - Der Skin der schwarzen Soldaten: wird in `../geheimnis.js` gemalt.
 - Die Rüstung mit Besatz und Schimmer: Pixel für Pixel in `../ruestung.js`. Das Totem: aus kleinen Klötzen in `../formen.js`.
 - Eggs Stuhl und sein Buch: in `../leseplatz.js` und `../buch.js`. Die Portale: in `../armee.js`.
-- Der Hammer, das Bett, die Schlafmaske, das Buch und das Lagerfeuer: aus kleinen Klötzen in `../formen.js` und `../gestalt.js`. Der Hammer folgt der alten nordischen Sage von Thors Hammer, auf ihm steht der Name in Runen.
+- Der Hammer, das Bett, die Schlafmaske, das Buch und das Lagerfeuer: aus kleinen Klötzen in `../formen.js` und `../gestalt.js`. Der Hammer hat einen Kopf aus dunklem Stein mit roten Ringen und glühenden Rissen.

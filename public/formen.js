@@ -7,41 +7,34 @@ const klemme = (x, a, b) => Math.max(a, Math.min(b, x));
 export const tuene = ([r, g, b], m) => [r * m, g * m, b * m].map(f => Math.max(0, Math.min(255, Math.round(f))));
 
 // ---------- Der Hammer ----------
-// Auf beiden Seiten steht in Runen der Name von Thor. Was leuchtet, steht zusätzlich in der Menge licht
-const RUNEN = [["X..", "X..", "XX.", "X.X", "XX.", "X..", "X.."], ["XX.", "X.X", "X.X", "X.X", "X.X", "X.X", "X.X"], ["XX.", "X.X", "X.X", "XX.", "X.X", "X.X", "X.X"]];
-const rune = (x, y) => { const nr = Math.floor(x / 4); return x >= 0 && nr < 3 && x % 4 < 3 && RUNEN[nr][y]?.[x % 4] === "X"; };
+// Ein Kopf aus dunklem Stein mit roten Ringen und glühenden Rissen. Was leuchtet, steht zusätzlich in der Menge licht
 export const HAMMER_GRIFF = [.5, 27];                  // hier hält ihn die Hand: [x, y]
 export function hammer(){
   const form = new Map(), licht = new Set(), setze = (x, y, z, farbe, hell) => { const wo = [x, y, z].join(); form.set(wo, farbe); if (hell) licht.add(wo); };
-  const STAHL = [139, 148, 165], KANTE = [206, 214, 228], RILLE = [58, 64, 80], BRONZE = [184, 134, 62], RUNE = [140, 232, 255];
+  const STEIN = [111, 105, 126], KANTE = [183, 174, 201], RILLE = [51, 47, 60], ROT = [172, 34, 42], GLUT = [255, 138, 48];
+  // Der Stein besteht aus Brocken. Wo zwei aneinanderstoßen, ist ein Riss
+  const brocken = Array.from({ length: 15 }, (_, i) => [streu(i, 1, 2) * 24 - 12, streu(i, 5, 3) * 14 - 1, streu(i, 7, 9) * 14 - 7]);
+  const riss = (x, y, z) => { const [a, b] = brocken.map(p => Math.hypot(x - p[0], y - p[1], z - p[2])).sort((p, q) => p - q); return b - a < .75; };
   // Kopf: ein Quader mit abgeschrägten Kanten, 23 breit, 13 hoch und 13 tief
   for (let x = -11; x <= 11; x++) for (let y = 0; y <= 12; y++) for (let z = -6; z <= 6; z++){
     const a = 11 - Math.abs(x), b = Math.min(y, 12 - y), c = 6 - Math.abs(z);      // so weit ist es bis zum Rand
     if (Math.min(a, b, c) > 1 || a + b < 2 || a + c < 2 || b + c < 2 || a + b + c < 4) continue;
-    const schraeg = a + b === 2 || a + c === 2 || b + c === 2 || a + b + c < 5, platte = Math.abs(x) < 7;
-    let farbe = tuene(STAHL, 1.08 - y * .022 + (streu(x, y, z) - .5) * .1);
+    const schraeg = a + b === 2 || a + c === 2 || b + c === 2 || a + b + c < 5;
+    let farbe = tuene(STEIN, 1.08 - y * .022 + (streu(x, y, z) - .5) * .1);
     if (schraeg) farbe = tuene(KANTE, 1.02 - y * .018);
-    if (a === 4) farbe = RILLE; else if (a === 3 || a === 5) farbe = tuene(BRONZE, a === 3 ? 1.1 : .85);
-    else if (a < 3 && !schraeg && a === 0) farbe = tuene(STAHL, b === 2 || c === 2 ? 1.25 : .92 + streu(y, z, x) * .16);      // die Schlagfläche
-    if (platte && c === 0 && b > 1){                   // das Schild mit den Runen, hinten andersherum, damit man es auch dort lesen kann
-      const hell = rune((z > 0 ? -x : x) + 5, y - 3);
-      farbe = b === 2 || Math.abs(x) === 6 ? RILLE : tuene(RILLE, 1.3);
-      if (hell) { setze(x, y, z, RUNE, true); continue; }
-    }
-    if (platte && y === 0 && c > 1 && c < 6 && (c + Math.abs(x)) % 4 === 0) farbe = RILLE;      // Flechtmuster oben
-    setze(x, y, z, farbe);
+    if (a === 4) farbe = RILLE; else if (a === 3 || a === 5) farbe = tuene(ROT, a === 3 ? 1.1 : .85);
+    else if (a < 3 && !schraeg && a === 0) farbe = tuene(STEIN, b === 2 || c === 2 ? 1.25 : .92 + streu(y, z, x) * .16);      // die Schlagfläche
+    if (Math.abs(x) < 8 && !schraeg && riss(x, y, z)) setze(x, y, z, GLUT, true); else setze(x, y, z, farbe);
   }
-  // Stiel: mit Leder umwickelt, oben und unten ein Ring aus Bronze
+  // Stiel: dunkel umwickelt, oben und unten ein roter Ring
   for (let y = 13; y <= 38; y++){
     const ring = y < 15 || y > 35, r = ring ? 3 : 2;
     for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++){
       if (Math.abs(x) + Math.abs(z) > r * 1.5 || Math.max(Math.abs(x), Math.abs(z)) < r - 1) continue;
       const lauf = ((x + z + y * 2) % 8 + 8) % 8;
-      setze(x, y, z, ring ? tuene(BRONZE, y === 13 || y === 36 ? 1.15 : .8) : lauf < 2 ? [58, 34, 20] : lauf < 4 ? [150, 100, 62] : tuene([112, 70, 42], .92 + streu(x, y, z) * .16));
+      setze(x, y, z, ring ? tuene(ROT, y === 13 || y === 36 ? 1.15 : .8) : lauf < 2 ? [39, 36, 45] : lauf < 4 ? [126, 120, 141] : tuene([78, 72, 90], .92 + streu(x, y, z) * .16));
     }
   }
-  setze(0, 39, 0, [120, 84, 36]);
-  for (const [x, y] of [[0, 40], [-1, 41], [1, 41], [-2, 42], [2, 42], [-2, 43], [2, 43], [-2, 44], [2, 44], [-1, 45], [1, 45], [0, 46]]) setze(x, y, 0, y % 2 ? [112, 70, 42] : [86, 52, 30]);      // die Schlaufe
   return { form, licht };
 }
 

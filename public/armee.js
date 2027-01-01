@@ -8,6 +8,7 @@ import { feuere, laeuft } from "/kanone.js";
 import { schlageEin, welle } from "/blitz.js";
 import { ladeBild } from "/figur.js";
 import { STEHT_AUF } from "/puppe.js";
+import { merkzettel } from "/gestalt.js";
 import { buehne, tiere, mitte, zugleich, hole, grund, geh, falle, tu, flugweg, LILA, DUNKEL } from "/geheimnis.js";
 
 const GLUT = ["#c98bff", "#8b3dff", "#f0dcff", "#b06bff"], WIND = ["#ffffff", "#cfe3ff"], HIEB = ["#ffffff", "#ffe08a", "#c9f4ff"];
@@ -185,7 +186,7 @@ function* maler(K){
   const knipse = () => { M.figur.renderPaused = true; M.figur.render(); frei--; const c = leinwand(g, g); c.drawImage(M.figur.canvas, rand, rand, g, g, 0, 0, g, g); return c.canvas; };
   // von: die Haltung davor, dann ist es ein Bild auf halbem Weg. vorne: er schaut den Besucher an
   const malNeu = (tut, vorne, nr, von) => {
-    const [, takt, blick] = BILDER[tut] ?? BILDER.steht, m = { blick: vorne ? 0 : blick, davor: tut, beginn: 100, zuletzt: 0, von, jetzt: null, uebergang: von ? .5 : 1, hell: 0, auf: 0, spur: [], puppe: null, lose: 0 };
+    const [, takt, blick] = BILDER[tut] ?? BILDER.steht, m = merkzettel(vorne ? 0 : blick, { davor: tut, beginn: 100, halb: von });
     Object.assign(wer, { tut, y: scrollY - welt.oben + 300, blickt: m.blick, phase: nr * Math.PI / 6, dauer: tut === "wirft" ? 1 : 9, rest: tut === "wirft" ? 1 - nr / 6 : 9, merkt: m });
     for (let i = tut === "schwert" ? 3 : 0; i >= 0; i--){ wer.uhr = m.zuletzt = 100 + Math.max(0, nr - i * .6) / takt; male(wer); }      // beim Hieb auch kurz davor, das gibt den Schweif
     return { bild: knipse(), haltung: m.jetzt };

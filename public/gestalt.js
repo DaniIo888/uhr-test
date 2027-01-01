@@ -272,6 +272,9 @@ function federe(m, p, dt, runter){
 }
 
 // ---------- Die Figur ----------
+// Alles, was von Bild zu Bild bleibt, steht in merkt an der gemalten Figur. So kann ein Körper reihum für mehrere stehen: w.male(soldat).
+// halb: eine Haltung davor, dann ist jedes Bild genau auf halbem Weg von dort (armee.js)
+export const merkzettel = (blick = .4, mehr) => ({ blick, davor: "", beginn: 0, zuletzt: 0, jetzt: null, vorher: null, feder: null, halb: null, stauch: [0, 0], faellt: 0, hell: 0, auf: 0, spur: [], puppe: null, lose: 0, platz: [0, 0, 0], schaut: 0, ...mehr });
 export function baueGestalt(w, figur){
   const spieler = figur.playerObject, koerper = figur.playerWrapper, buehne = figur.scene, { skin } = spieler, { head, leftArm, rightArm, leftLeg, rightLeg } = skin;
   figur.controls.enabled = false; figur.zoom = 35.38 / (48.73 * RAND - 4.5);
@@ -504,8 +507,7 @@ export function baueGestalt(w, figur){
   // ---------- Jedes Bild ----------
   // Eine Szene kann eigene Haltungen und Dinge mitbringen (leseplatz.js): w.auftritt bekommt das hier und antwortet mit { haltung, zeige }
   const werkzeug = { skin, koerper, buehne, rumpf, head, Gruppe, Netz, Leer, Werte, Stoff, Bild, haut, netzAus, bunt, bogen, setzeHin };
-  // Alles, was von Bild zu Bild bleibt, steht in merkt an der gemalten Figur. So kann ein Körper reihum für mehrere stehen: w.male(soldat)
-  const eigen = w, merke = wer => wer.merkt ??= { blick: wer.blickt ?? .4, davor: "", beginn: 0, zuletzt: 0, jetzt: null, vorher: null, feder: null, stauch: [0, 0], faellt: 0, hell: 0, auf: 0, spur: [], puppe: null, lose: 0, platz: [0, 0, 0], schaut: 0 };
+  const eigen = w, merke = wer => wer.merkt ??= merkzettel(wer.blickt);
   w.male = (wer = eigen) => {
     w = wer; const m = merke(w);
     const t = w.uhr ?? performance.now() / 1000, dt = Math.min(.1, t - m.zuletzt), B = welt.block; m.zuletzt = t;      // uhr: eine feste Zeit, dann ist es ein ganz bestimmtes Bild (armee.js)
@@ -535,6 +537,7 @@ export function baueGestalt(w, figur){
     if (!schlaff && ding && w.waffe && (name === "schwert" || name === w.waffe)) mitWaffe(p, tut, w.phase);
     if (!schlaff && w.links === "totem") mitTotem(p, tut);
     if (!schlaff) schwinge(m, p, dt, 3.6 / (FLOTT[tut] ?? .2)); else m.feder = null;
+    if (m.halb) for (const teil in p) p[teil] = p[teil].map((q, i) => (q + m.halb[teil][i]) / 2);
     m.vorher = m.jetzt; m.jetzt = p; m.dt = dt;
     if (!schlaff && !ruhig.matches) p = federe(m, p, dt, (w.y - (m.y ?? w.y)) / B); m.y = w.y;
 

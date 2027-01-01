@@ -91,6 +91,7 @@ function beschrifte(g){
 }
 function* sage(S, g, text, sekunden, tut = "umsehen"){
   const blase = g.blase = bau("div", "spruch", text); blase.lang = "en"; S.worte.append(blase); beschrifte(g);
+  if (g.kraechzt) welt.klang("papagei", g.x, g.y);
   try { requestAnimationFrame(() => blase.classList.add("da")); yield* tu(g, tut, sekunden); } finally { blase.remove(); g.blase = null; }
 }
 // Mehrere Abläufe nebeneinander, bis alle fertig sind
@@ -338,7 +339,7 @@ function* parrot(S, P, T){
   try {
     // Ist dort über dem Boden etwas im Weg (am Handy die Uhr), erscheint er oben drauf und hüpft davor hinunter, sonst fällt er vom Himmel
     const dinge = kisten.filter(k => k.l < x && k.r > x && k.o < R * B), imWeg = dinge.filter(k => k.u > (R - 5.5) * B), dach = imWeg.find(k => welt.oben + k.o > 2.2 * B && !dinge.some(q => q.o < k.o && q.u > k.o - 2.2 * B));
-    Object.assign(P, { x, y: dach?.o ?? (R - (imWeg.length ? 0 : 3.5)) * B, richtung: eins([-1, 1]), tut: "faellt" }); P.element.hidden = false; perlenstaub(P, "perle-da");
+    P.kraechzt = true; Object.assign(P, { x, y: dach?.o ?? (R - (imWeg.length ? 0 : 3.5)) * B, richtung: eins([-1, 1]), tut: "faellt" }); P.element.hidden = false; perlenstaub(P, "perle-da");
     if (dach) yield* mache(P, "umsehen", 1.3);
     yield* falle(P, true);
     for (let unten = false; !unten;){

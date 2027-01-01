@@ -48,6 +48,7 @@ let raster = "";
 const richte = t => Object.assign(t.element.style, { left: t.s * welt.block + "px", top: welt.oben + t.r * welt.block + "px", width: welt.block + "px", height: welt.block + "px" });
 export function setzeBrett(s, r, art = ""){
   const t = { s, r, da: true, element: bau("div", "brett frisch " + art), weg(){ if (!t.da) return; t.da = false; einzeln.delete(t); t.element.remove(); welt.nimmBrett(s, r); } };
+  if (art) t.weg.klang = art + "-weg";
   richte(t); ebene.append(t.element); einzeln.add(t); welt.legeBrett(s, r, t.weg);
   welt.klang(art || "setze-holz", (s + .5) * welt.block, r * welt.block);      // ein Regal klingt anders
   return t;

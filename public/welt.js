@@ -401,7 +401,7 @@ export function starteWelt({ canvas, boden, hoehlen, ziel, beiPunkt, welt = "wie
   function abbauen(x, y, still){
     if (!abbaubar(x, y)) return false;
     const brett = bretter.get(schluessel(x, y)), art = material(x, y);
-    klang("bruch-" + art, (x + .5) * BC, (y + .5) * BC);
+    klang(brett?.klang ?? "bruch-" + art, (x + .5) * BC, (y + .5) * BC);
     if (brett){ brett(); splitter(x * B + 8, y * B + oben / S + 8, () => "#a27c4d", 24); return "brett"; }
     const name = block(x, y), mx = x * B + 8, my = y * B + oben / S + 8;
     weg.add(schluessel(x, y)); neu = true;

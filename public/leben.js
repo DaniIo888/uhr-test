@@ -9,15 +9,15 @@ import { truthahn } from "/truthaehne.js";
 export const ruhig = matchMedia("(prefers-reduced-motion:reduce)"), handy = matchMedia("(max-width:760px)");
 export const zufall = (von, bis) => von + Math.random() * (bis - von), eins = liste => liste[Math.floor(Math.random() * liste.length)];
 export const FALL = 28, SPRUNG = 8.6;                       // in Blöcken je Sekunde
-export const wesen = [];
+export const wesen = [], gaeste = [];                       // gaeste: werden nur gezeichnet, alles andere macht geheimnis.js
 export let welt, ebene, gehalten = null;
 let vorher = 0;
 export const nebenbei = new Set();                         // Generatoren, die neben den Wesen laufen (kanone.js), bekommen auch die vergangene Zeit
 
-export function neues(klasse, breit, hoch, werte){          // breit, hoch: Größe in Blöcken
+export function neues(klasse, breit, hoch, werte, liste = wesen){          // breit, hoch: Größe in Blöcken
   const element = bau("div", "wesen " + klasse); element.setAttribute("aria-hidden", "true"); ebene.append(element);
   const w = { element, breit, hoch, x: 0, y: 0, vx: 0, vy: 0, dreh: 0, vdreh: 0, richtung: 1, steht: false, liegt: 0, tut: "steht", rest: zufall(.5, 3), unten: 0, phase: 0, ...werte };
-  wesen.push(w);
+  liste.push(w);
   return w;
 }
 
@@ -45,8 +45,8 @@ function streifen(bild){                              // [von, bis, oben, unten]
 const einzeln = new Set();
 let raster = "";
 const richte = t => Object.assign(t.element.style, { left: t.s * welt.block + "px", top: welt.oben + t.r * welt.block + "px", width: welt.block + "px", height: welt.block + "px" });
-export function setzeBrett(s, r){
-  const t = { s, r, da: true, element: bau("div", "brett frisch"), weg(){ if (!t.da) return; t.da = false; einzeln.delete(t); t.element.remove(); welt.nimmBrett(s, r); } };
+export function setzeBrett(s, r, art = ""){
+  const t = { s, r, da: true, element: bau("div", "brett frisch " + art), weg(){ if (!t.da) return; t.da = false; einzeln.delete(t); t.element.remove(); welt.nimmBrett(s, r); } };
   richte(t); ebene.append(t.element); einzeln.add(t); welt.legeBrett(s, r, t.weg);
   welt.klang("setze-holz", (s + .5) * welt.block, r * welt.block, { laut: .8 });
   return t;
@@ -228,6 +228,7 @@ function schleife(jetzt){
     }
     klinge(w, dt); zeichne(w);
   }
+  for (const w of gaeste){ w.phase += dt * Math.abs(w.vx) / welt.block * 5; klinge(w, dt); zeichne(w); }
 }
 
 // ---------- Hochheben und werfen ----------
@@ -310,12 +311,14 @@ function* stirb(w){
   for (let zeit = 0; zeit < 1;) zeit += yield;
   if (!w.tot) return;                                 // inzwischen ist alles wieder heil
   welt.funken(w.x, w.y - welt.block * .6, ["#ffffff", "#e4e4e4", "#bdbdbd"], 40); welt.klang("puff", w.x, w.y);
-  w.element.hidden = true; wesen.splice(wesen.indexOf(w), 1); tote.push(w);
+  nimm(w);
   schwert.beiTod?.();
 }
+// Ein Truthahn ist weg, bis alles wieder heil gemacht wird
+export function nimm(w){ w.element.hidden = true; wesen.splice(wesen.indexOf(w), 1); tote.push(w); }
 
 // ---------- Alles wieder heil ----------
-const lager = [];                                           // legt die Bretter in den Höhlen wieder hin
+export const lager = [];                                    // was dann noch zu tun ist, zum Beispiel die Bretter in den Höhlen wieder hinlegen
 export function allesHeil(){
   raeumeBretter(); welt.heile(); lager.forEach(neu => neu());
   const zurueck = tote.splice(0); wesen.push(...zurueck);
@@ -343,6 +346,13 @@ export function starteLeben(blockwelt, fest = ""){
   auswahl = fest;
   welt = blockwelt; ebene = bau("div"); ebene.id = "leben"; document.body.append(ebene);
   greifen(); requestAnimationFrame(t => { vorher = t; schleife(t); });
+}
+
+// Mit 1 zu 100 passiert bei einem Besuch etwas Geheimes (geheimnis.js). w: der Skin, wenn einer da ist.
+// Zum Ausprobieren: ?secret=wemmbu, egg, parrot oder null
+export function wuerfle(w){
+  const art = new URLSearchParams(location.search).get("secret");
+  if (art !== null || (!ruhig.matches && Math.random() < .01)) import("/geheimnis.js").then(m => m.starte(w, art)).catch(e => console.warn(e));
 }
 
 // ---------- Truthähne ----------

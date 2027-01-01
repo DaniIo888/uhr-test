@@ -1,6 +1,6 @@
 // Der Skin, der auf der Blockwelt herumläuft, und alles, was er dort macht. Laufen, Fallen und Werfen stehen in leben.js.
 import { bau } from "/blockwelt.js";
-import { wesen, welt, ebene, gehalten, kisten, ruhig, handy, zufall, eins, FALL, spalte, neues, neuerTruthahn, stelle, gehe, landung, messe, steige, unterbrich, legeBretter, setzeBrett } from "/leben.js";
+import { wesen, gaeste, welt, ebene, gehalten, kisten, ruhig, handy, zufall, eins, FALL, spalte, neues, neuerTruthahn, stelle, gehe, landung, messe, steige, unterbrich, legeBretter, setzeBrett } from "/leben.js";
 import { zielpunkt, feuere, setzeSchnur, heile, lagen, uebernimm } from "/kanone.js";
 import { setzeWind } from "/sounds.js";
 import { RAND, baueGestalt } from "/gestalt.js";
@@ -14,10 +14,10 @@ const AUFTRITTE = { klettern, wasser, salto, schlafen, blitz, feuerwerk, perle, 
 const HIER = ["laptop", "winken", "winken", "ducken", "huepfen", "umsehen", "tanzen", "sitzen", "verbeugen", "klatschen", "schwert", "salto", "blitz", "feuerwerk"];
 const NACHT = 300, WACH = 360;                         // so viele Sekunden schläft er, und so lange ist er danach mindestens wach
 
-function* warte(sekunden){ while (sekunden > 0) sekunden -= yield; }
-function* mache(w, tut, sekunden = EMOTES[tut]){ w.tut = tut; w.vx = 0; w.dauer = w.rest = sekunden; while (w.rest > 0) w.rest -= yield; }
+export function* warte(sekunden){ while (sekunden > 0) sekunden -= yield; }
+export function* mache(w, tut, sekunden = EMOTES[tut]){ w.tut = tut; w.vx = 0; w.dauer = w.rest = sekunden; while (w.rest > 0) w.rest -= yield; }
 // Springt im Bogen an eine Stelle. unterwegs(t): von 0 bis 1
-function* springe(w, x, y, hoch, dauer, unterwegs){
+export function* springe(w, x, y, hoch, dauer, unterwegs){
   const x0 = w.x, y0 = w.y;
   w.schwebt = true;
   for (let t = 0; t < 1;){
@@ -28,7 +28,7 @@ function* springe(w, x, y, hoch, dauer, unterwegs){
   w.vx = w.vy = 0; w.schwebt = false;
 }
 // Läuft auf den Beinen zu x. Antwortet mit false, wenn der Weg versperrt ist
-function* laufe(w, x){
+export function* laufe(w, x){
   w.ziel = null; w.tut = "geht"; w.stoesst = false;
   for (let zeit = 0; zeit < 14;){
     const weit = x - w.x;
@@ -276,7 +276,7 @@ function* perle(w){
   yield* wirf(w, ort);
   yield* mache(w, "winken");
 }
-function* wirf(w, ort){
+export function* wirf(w, ort){
   const B = welt.block;
   w.richtung = Math.sign(ort.x - w.x) || 1;
   w.tut = "wirft"; w.vx = 0; w.dauer = w.rest = .5;
@@ -297,14 +297,14 @@ function* wirf(w, ort){
 
 // ---------- Flug mit der Elytra ----------
 // Wo er fliegen darf: links, rechts und oben am Rand, tief ist die niedrigste Höhe für seine Mitte
-function luftraum(w){
+export function luftraum(w){
   const B = welt.block, grund = w.boden ?? 0;
   return { grund, links: Math.max(0, w.von ?? 0) + B, rechts: Math.min(welt.breite, w.bis ?? Infinity) - B, tief: grund - 1.8 * B,
     decke: Math.max(Math.max(0, scrollY) - welt.oben + 1.4 * B, grund - (w.boden === undefined ? 13 : 8) * B) };
 }
 const imWeg = (x, y) => kisten.some(k => k.l < x + .4 * welt.block && k.r > x - .4 * welt.block && k.u > y - 1.9 * welt.block && k.o < y - 2);
 // Freie Stellen auf den Blöcken, die von bis bis Blöcke neben x liegen. seite: 1 rechts, -1 links, 0 egal
-function landeplaetze(w, { grund }, x, von, bis, seite = 0){
+export function landeplaetze(w, { grund }, x, von, bis, seite = 0){
   const B = welt.block, orte = [];
   for (let s = 0; s * B < welt.breite; s++){
     const ort = (s + .5) * B, weit = seite ? (ort - x) * seite : Math.abs(ort - x), y = landung(w, ort, Math.min(w.y, grund) - 1, true);
@@ -384,14 +384,14 @@ function flugplan(w, angriff){
   return { start, punkte, y: ort.y };
 }
 // Stellt ihn mit seiner Mitte an eine Stelle. winkel: wohin der Kopf zeigt, 0 ist nach oben
-function halte(w, x, y, winkel){
+export function halte(w, x, y, winkel){
   const B = welt.block;
   w.dreh = winkel; w.x = x; w.y = y + w.hoch * B / 2 - Math.abs(Math.sin(winkel * Math.PI / 180)) * (w.hoch - w.breit) * B / 2;
 }
 const rund = grad => ((grad % 360) + 540) % 360 - 180;
 // Fliegt die Punkte ab. Antwortet mit Stelle und Tempo am Ende, oder mit nichts, wenn sich das Fenster geändert hat
-function* fliege(w, punkte, landet){
-  const { block: B, oben, breite } = welt, laenge = punkte.map((p, i) => i ? Math.hypot(p.x - punkte[i - 1].x, p.y - punkte[i - 1].y) : 0), ganz = laenge.reduce((a, b) => a + b), flott = zufall(8.5, 12);
+export function* fliege(w, punkte, landet, flott = zufall(8.5, 12)){
+  const { block: B, oben, breite } = welt, laenge = punkte.map((p, i) => i ? Math.hypot(p.x - punkte[i - 1].x, p.y - punkte[i - 1].y) : 0), ganz = laenge.reduce((a, b) => a + b);
   let i = 1, rest = 0, weg = 0, tempo = 7 * B, funke = 0;
   while (i < punkte.length){
     const dt = yield;
@@ -417,7 +417,7 @@ function* fliege(w, punkte, landet){
   return { x: punkte.at(-1).x, y: punkte.at(-1).y, tempo };
 }
 // Stürzt sich mit dem Hammer auf den Truthahn. Antwortet mit true, wenn er getroffen hat
-function* sturzflug(w, t, { x, y, tempo }){
+export function* sturzflug(w, t, { x, y, tempo }){
   const B = welt.block;
   let grad = w.dreh;
   w.tut = "stuerzt"; w.ziel = t; t.partner = w;         // so bleibt der Truthahn stehen
@@ -436,19 +436,18 @@ function* sturzflug(w, t, { x, y, tempo }){
   const weg = Math.sign(t.x - x) || w.richtung, wild = ruhig.matches ? 0 : 1;
   w.ziel = null; w.fluegel = false; w.schlag = 1;
   Object.assign(t, { partner: null, steht: false, auf: null, tut: "faellt", geworfen: true, vx: weg * zufall(4, 8) * B, vy: -zufall(10, 13) * B, vdreh: weg * wild * zufall(380, 620) });
-  welt.klang("mace", t.x, t.y); welt.klang("huhn-weh", t.x, t.y, { laut: .8, hoch: .8 });
+  welt.klang("mace", t.x, t.y); welt.klang(t.art ? "huhn-weh" : "weh", t.x, t.y, { laut: .8, ...(t.art && { hoch: .8 }) });
   welt.funken(t.x, t.y - B * .7, KRIT, 40); welt.staub(t.x - B * .5, t.y); welt.staub(t.x + B * .5, t.y);
   welle(t.x, t.y - B * .4, w.element.parentNode); if (wild) schlageEin(t.x, t.y - B * .3, { laut: .7, vor: w.element.parentNode });
   return true;
 }
-// Zieht die Elytra an, startet mit einer Rakete und führt dann tun() vor. Danach ist alles wieder wie vorher
-function* mitFluegeln(w, tun){
+// Zieht die Elytra an, startet mit einer Rakete und führt dann tun() vor. Danach ist alles wieder wie vorher. oben: Er ist schon in der Luft
+export function* mitFluegeln(w, tun, oben){
   const vorne = bau("div"), zurueck = w.element.parentNode;
   vorne.className = "vorne"; vorne.setAttribute("aria-hidden", "true");
   try {
-    w.fluegel = true; welt.funken(w.x, w.y - welt.block, LILA, 14);
-    yield* mache(w, "breitet", .8);
-    yield* mache(w, "zuendet", .35);
+    w.fluegel = true;
+    if (!oben){ welt.funken(w.x, w.y - welt.block, LILA, 14); yield* mache(w, "breitet", .8); yield* mache(w, "zuendet", .35); }
     w.tut = "fliegt"; w.schwebt = w.geist = true;
     zurueck.after(vorne); vorne.append(w.element);
     yield* tun(vorne);
@@ -487,7 +486,7 @@ function mace(w){ return elytra(w, true); }
 
 // ---------- Graben ----------
 // Risse wie beim Abbauen im Spiel, selbst gemalt: laufen von der Mitte aus los, stufe 1 bis 5
-function maleRiss(c, stufe, saat){
+export function maleRiss(c, stufe, saat){
   c.clearRect(0, 0, 16, 16); c.fillStyle = "rgba(0,0,0,.62)";
   for (let ast = 0; ast < 6; ast++){
     let x = 7 + ast % 2, y = 7 + (ast >> 1) % 2;
@@ -498,10 +497,10 @@ function maleRiss(c, stufe, saat){
   }
 }
 // Was er abgebaut hat, wächst nach einer Weile wieder zu, sonst wäre die Welt irgendwann leer
-function wachse(x, y, nach = zufall(45, 75)){
+export function wachse(x, y, nach = zufall(45, 75)){
   setTimeout(() => {
     // Wer genau in dem Loch steht, wird vom neuen Block hochgehoben. Steckt jemand tiefer im Schacht, wächst zuerst der Block unter ihm
-    const B = welt.block, stoert = wesen.some(t => {
+    const B = welt.block, stoert = gaeste.some(t => Math.abs(t.x - (x + .5) * B) < .9 * B && t.y > y * B + 2) || wesen.some(t => {
       if (Math.abs(t.x - (x + .5) * B) >= .9 * B || t.y <= y * B + 2) return false;
       if (t.y <= (y + 1) * B + 2) return !t.steht || t.ablauf || spalte(t.x) !== x || welt.fest(x, y - 1);
       for (let r = y + 1; r < t.y / B - .1; r++) if (welt.fest(x, r)) return false;       // sitzt in einer Höhle weiter unten
@@ -550,12 +549,24 @@ function* graben(w){
 // Zu oft geworfen: Er wirft die Angel aus, holt sie ein, dabei zerbricht sie, und dann kommt TNT vom Himmel
 function* kanone(w){
   if (w.schaden && !w.schaden.bereit) return yield* mache(w, "umsehen");      // es kracht noch
-  const B = welt.block, ziel = zielpunkt(w), ab = [w.x, w.y];
+  const ziel = zielpunkt(w);
+  let schuss = false;
+  try {
+    yield* angle(w, ziel);
+    schuss = true; w.wuetend = false; w.wuerfe = [];
+    yield* mache(w, "schaut", .35);
+    const schaden = w.schaden = feuere(w, ziel);
+    w.tut = "schaut"; w.rest = w.dauer = 9;
+    while (!schaden.bereit) yield;
+  } finally { if (!schuss && w.wuetend) w.wunsch = "kanone"; }      // festgehalten: dann eben gleich noch einmal
+}
+// Wirft die Angel zu einer Stelle aus und holt sie wieder ein, dabei zerbricht sie
+export function* angle(w, ziel){
+  const B = welt.block;
   w.richtung = Math.sign(ziel.x - w.x) || w.richtung;
   const spitze = () => { const [x0, y0] = w.punkt("angel"); return { x0, y0 }; };
   // hin: von 0 (an der Rute) bis 1 (am Ziel)
   const wurf = (hin, hoch, hang) => { const { x0, y0 } = spitze(); setzeSchnur({ x0, y0, x: x0 + (ziel.x - x0) * hin, y: y0 + (ziel.y - y0) * hin - 4 * hoch * B * hin * (1 - hin), hang }); };
-  let schuss = false;
   try {
     yield* mache(w, "holtaus", .5);
     w.tut = "angelt"; w.rest = w.dauer = 9;
@@ -565,15 +576,7 @@ function* kanone(w){
     for (let t = 1; t > 0;){ t = Math.max(0, t - (yield) / .45); wurf(t, .8, 0); }
     setzeSchnur(null);
     welt.funken(w.x + w.richtung * .9 * B, w.y - 1.6 * B, BRUCH, 30); welt.klang("knack", w.x, w.y);
-    schuss = true; w.wuetend = false; w.wuerfe = [];
-    yield* mache(w, "schaut", .35);
-    const schaden = w.schaden = feuere(w, ziel);
-    w.tut = "schaut"; w.rest = w.dauer = 9;
-    while (!schaden.bereit) yield;
-  } finally {
-    setzeSchnur(null);
-    if (!schuss && w.wuetend) w.wunsch = "kanone";     // festgehalten: dann eben gleich noch einmal
-  }
+  } finally { setzeSchnur(null); }
   function setzeRuhe(t){ if (t > .3 && t < .36){ welt.staub(ziel.x, ziel.y); welt.klang("blubb", ziel.x, ziel.y, { abstand: .5 }); } }
 }
 // ---------- Die Plattform nach dem Einschlag ----------
@@ -683,7 +686,7 @@ function* flattere(t, x, y){
   yield* springe(t, x, y, 2.5 * welt.block, .7 + Math.abs(x - t.x) / welt.block * .07);
   t.steht = true;
 }
-const perlenstaub = (w, name) => { welt.funken(w.x, w.y - welt.block * .7, LILA); welt.klang(name, w.x, w.y, { laut: .6 }); };
+export const perlenstaub = (w, name) => { welt.funken(w.x, w.y - welt.block * .7, LILA); welt.klang(name, w.x, w.y, { laut: .6 }); };
 
 // ---------- Aus der Tiefe wieder hoch ----------
 // Der kürzeste Weg durch die Löcher bis über die Oberfläche, Block für Block. Antwortet mit nichts, wenn alles zu ist
@@ -730,13 +733,35 @@ function* aufstieg(w){
 }
 
 // ---------- Die Figur ----------
-// baue(box): antwortet mit der Figur, siehe kleineFigur() in figur.js
-export async function zeigeSkin(baue){
-  const w = neues("skin", .75, 1.85, { bildBreit: 2.62 * RAND, bildHoch: 2.62 * RAND, tempo: 1.7 });
+// baue(box): antwortet mit der Figur, siehe kleineFigur() in figur.js. Sie ist erst einmal versteckt
+export async function neueFigur(baue, liste = wesen){
+  const w = neues("skin", .75, 1.85, { bildBreit: 2.62 * RAND, bildHoch: 2.62 * RAND, tempo: 1.7 }, liste);
   w.element.hidden = true;
-  let figur;
-  try { figur = await baue(w.element); } catch (e){ wesen.splice(wesen.indexOf(w), 1); w.element.remove(); throw e; }
-  baueGestalt(w, figur);
+  try { w.figur = await baue(w.element); } catch (e){ liste.splice(liste.indexOf(w), 1); w.element.remove(); throw e; }
+  baueGestalt(w, w.figur); vertone(w);
+  return w;
+}
+// Was man dabei hört. TAKT: immer wieder [Geräusch, Abstand, laut, zuerst nach], EINMAL: wenn es losgeht, DANN: [Sekunde, Geräusch, laut]
+function vertone(w){
+  const TAKT = { laptop: ["tippen", .11, .3], klatschen: ["klatsch", .314, .6, .314], tanzen: ["tanz", .21, .5], schlaeft: ["schnarch", 3.4, .2, 1.2], fuettert: ["essen", .7, .6], huepfen: ["", .533, .4, .45], jubeln: ["", .65, .3, .55], ducken: ["", .45, .15, .2], sitzen: ["knister", .75, .13, .6], geladen: ["strom", .8, .5], wasser: ["", 9, 0] };
+  const EINMAL = { breitet: ["fluegel", .8], zuendet: ["lunte", .35], wirft: ["wurf", .4], angelt: ["wurf", .5], holtein: ["rolle", .6], schoepft: ["wasser-weg", .7], salto: ["wurf", .4], pfeift: ["pfiff", .7] };
+  const DANN = { schwert: [[.3, "hieb", .5], [.86, "hieb", .5], [1.52, "hieb", .7]], gaehnt: [[.15, "gaehn", .5]], hebt: [[.38, "hieb", .5]], schmettert: [[.12, "wurf", .4], [.4, "hieb", .8]] };
+  let davor = "", bis = 0, seit = 0, dran = 0, brennt = false, weht = 0;
+  w.klinge = dt => {
+    const hier = (name, laut) => welt.klang(name || "schritt-gras", w.x, w.y, { laut }), wechsel = w.tut !== davor;
+    if (wechsel){ davor = w.tut; seit = dran = 0; bis = TAKT[davor]?.[3] ?? .05; const e = EINMAL[davor]; if (e) hier(...e); }
+    seit += dt;
+    const t = TAKT[davor], still = davor === "laptop" ? seit < .85 || (seit > 2.9 && seit < 4) || w.rest < .7 : davor === "sitzen" && !w.feuer;
+    if (t && (bis -= dt) <= 0){ bis = t[1] * (davor === "laptop" ? zufall(.6, 1.6) : 1); if (t[2] && !still) hier(t[0], t[2]); }
+    for (; dran < (DANN[davor]?.length ?? 0) && seit >= DANN[davor][dran][0]; dran++) hier(...DANN[davor][dran].slice(1));
+    if (!!w.schub !== brennt){ brennt = !!w.schub; if (brennt) hier("rakete", .6); }
+    const y = w.y + welt.oben - scrollY, wind = (davor === "fliegt" ? .5 : davor === "stuerzt" ? .9 : 0) * (y > -100 && y < innerHeight + 200);
+    if (wind !== weht) setzeWind(weht = wind);
+  };
+}
+// Der Skin der Seite
+export async function zeigeSkin(baue){
+  const w = await neueFigur(baue), { figur } = w;
 
   w.muede = performance.now() + 150000;                // so lange ist er auf jeden Fall wach
   const beginne = (tut, rest) => { w.tut = tut; w.rest = w.dauer = rest; w.vx = 0; };
@@ -793,6 +818,7 @@ export async function zeigeSkin(baue){
       return starte("umsehen");
     }
     if (w.ziel) return fuettern();
+    if (w.vorhaben){ w.vx = 0; w.ablauf = w.vorhaben(w); return void w.ablauf.next(); }      // ein Geheimnis braucht ihn (geheimnis.js)
     if (w.rest > 0 || w.tut === "geht") return;
     if (w.tut !== "steht") return beginne("steht", zufall(.4, 1.2));
     if (performance.now() > w.muede && Math.random() < .12) return starte("schlafen");
@@ -805,22 +831,6 @@ export async function zeigeSkin(baue){
     else { w.tut = "geht"; w.richtung = eins([-1, 1]); w.rest = zufall(2, 6); }
   };
 
-  // Was man dabei hört. TAKT: immer wieder [Geräusch, Abstand, laut, zuerst nach], EINMAL: wenn es losgeht, DANN: [Sekunde, Geräusch, laut]
-  const TAKT = { laptop: ["tippen", .11, .3], klatschen: ["klatsch", .314, .6, .314], tanzen: ["tanz", .21, .5], schlaeft: ["schnarch", 3.4, .2, 1.2], fuettert: ["essen", .7, .6], huepfen: ["", .533, .4, .45], jubeln: ["", .65, .3, .55], ducken: ["", .45, .15, .2], sitzen: ["knister", .75, .13, .6], geladen: ["strom", .8, .5], wasser: ["", 9, 0] };
-  const EINMAL = { breitet: ["fluegel", .8], zuendet: ["lunte", .35], wirft: ["wurf", .4], angelt: ["wurf", .5], holtein: ["rolle", .6], schoepft: ["wasser-weg", .7], salto: ["wurf", .4], pfeift: ["pfiff", .7] };
-  const DANN = { schwert: [[.3, "hieb", .5], [.86, "hieb", .5], [1.52, "hieb", .7]], gaehnt: [[.15, "gaehn", .5]], hebt: [[.38, "hieb", .5]], schmettert: [[.12, "wurf", .4], [.4, "hieb", .8]] };
-  let davor = "", bis = 0, seit = 0, dran = 0, brennt = false, weht = 0;
-  w.klinge = dt => {
-    const hier = (name, laut) => welt.klang(name || "schritt-gras", w.x, w.y, { laut }), wechsel = w.tut !== davor;
-    if (wechsel){ davor = w.tut; seit = dran = 0; bis = TAKT[davor]?.[3] ?? .05; const e = EINMAL[davor]; if (e) hier(...e); }
-    seit += dt;
-    const t = TAKT[davor], still = davor === "laptop" ? seit < .85 || (seit > 2.9 && seit < 4) || w.rest < .7 : davor === "sitzen" && !w.feuer;
-    if (t && (bis -= dt) <= 0){ bis = t[1] * (davor === "laptop" ? zufall(.6, 1.6) : 1); if (t[2] && !still) hier(t[0], t[2]); }
-    for (; dran < (DANN[davor]?.length ?? 0) && seit >= DANN[davor][dran][0]; dran++) hier(...DANN[davor][dran].slice(1));
-    if (!!w.schub !== brennt){ brennt = !!w.schub; if (brennt) hier("rakete", .6); }
-    const y = w.y + welt.oben - scrollY, wind = (davor === "fliegt" ? .5 : davor === "stuerzt" ? .9 : 0) * (y > -100 && y < innerHeight + 200);
-    if (wind !== weht) setzeWind(weht = wind);
-  };
   stelle(w, handy.matches ? .3 : .42); w.element.hidden = false;
   w.befiehl = tut => {                                // für die Knöpfe auf der Startseite: kommt dran, sobald er Zeit hat
     w.wunsch = tut;

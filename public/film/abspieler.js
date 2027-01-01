@@ -1,12 +1,10 @@
-// Der einfache Weg, wenn der Browser den Film nicht Bild für Bild auspacken kann (siehe spuler.js): zwei <video>, die vor- und zurückgespult werden.
+// Der einfache Weg, wenn der Browser den Flug nicht Bild für Bild auspacken kann (siehe spuler.js): ein <video>, das vor- und zurückgespult wird.
 import { klemme } from "/film/ablauf.js";
 
 const BILDER = 30;                                     // Bilder je Sekunde
-export function baueAbspieler(kiste){
-  const videos = [..."rf"].map(() => { const v = document.createElement("video"); Object.assign(v, { muted: true, playsInline: true, disablePictureInPicture: true, disableRemotePlayback: true, tabIndex: -1 }); kiste.append(v); return v; }), [ruhe, flug] = videos;
-  ruhe.loop = true;
+export function baueAbspieler(kiste, neuesVideo){
+  const flug = neuesVideo(); let da = false, zu = false, spielt = true, sollte = 0;
   if (!flug.canPlayType('video/mp4; codecs="avc1.640028"')) throw new Error("Der Browser kann das Video nicht abspielen");
-  let quellen = [], da = false, zu = false, spielt = true, sollte = 0;
   function spule(soll){
     const weit = soll + .5 - flug.currentTime * BILDER, zurueck = soll < sollte; sollte = soll;
     if (spielt && weit > 1 && weit < 60){              // nach vorn: abspielen, so schnell es gerade passt
@@ -18,21 +16,13 @@ export function baueAbspieler(kiste){
     if ((weit > .6 || weit < (zurueck || !spielt ? -.6 : -2.5)) && !flug.seeking) flug.currentTime = (soll + .5) / BILDER;
   }
   return {
-    async lade(i, datei){
-      const v = videos[i]; if (zu) return;
-      await new Promise((gut, schlecht) => { v.onloadeddata = gut; v.onerror = () => schlecht(v.error || new Error("Video kaputt")); v.src = quellen[i] = URL.createObjectURL(datei); v.load(); });
-      if (zu) return;
-      if (i){ await v.play().then(() => v.pause()).catch(() => { spielt = false; }); da = true; }      // manche Handys zeigen erst etwas, wenn das Video einmal lief
-      else v.play().then(() => ruhe.classList.add("an")).catch(() => {});
+    async lade(klein, scharf){
+      await flug.lade(await scharf); if (zu) return;
+      await flug.play().then(() => flug.pause()).catch(() => { spielt = false; }); da = true;      // manche Handys zeigen erst etwas, wenn das Video einmal lief
     },
-    zeige(soll, dt, fliegt){
-      if (da) spule(soll);
-      flug.classList.toggle("an", fliegt);
-      if (fliegt !== ruhe.paused && ruhe.src) fliegt ? ruhe.pause() : ruhe.play().catch(() => {});
-    },
+    zeige(soll, dt, fliegt){ if (da) spule(soll); flug.classList.toggle("an", fliegt); },
     get da(){ return da; },
-    winken(){ if (ruhe.src && !ruhe.paused) ruhe.currentTime = .3; },
-    steh(){ ruhe.pause(); flug.pause(); },
-    weg(){ zu = true; da = false; for (const v of videos){ v.onerror = null; v.pause(); v.removeAttribute("src"); v.load(); v.remove(); } for (const q of quellen) if (q) URL.revokeObjectURL(q); }
+    steh(){ flug.pause(); },
+    weg(){ zu = true; da = false; flug.weg(); }
   };
 }

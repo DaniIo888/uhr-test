@@ -27,3 +27,8 @@
 - Haltungen und Übergänge der Figur stehen in `public/gestalt.js`, die Tänze in `public/tanz.js`, das schlaffe Herumfliegen rechnet `public/puppe.js`.
 - Geräusche: Jede Sache hat ihre eigenen, nie ein Geräusch für etwas anderes mitbenutzen. Sie liegen fertig gemischt in `public/sounds/<gruppe>/<name>-<nummer>.mp3`, die Rezepte in `klaenge/`, woher sie kommen in `public/sounds/QUELLEN.md`. `bauen.mjs` packt jede Gruppe in eine Datei. Gruppen, die nicht jeder braucht (`geheim`, `musik`, `film`), holt erst `hole()` aus `public/sounds.js`.
 - Die geheimen Besuche (Unstable SMP, Chance 1 zu 100) stehen in `public/geheimnis.js`, die Null-Soldaten in `public/armee.js`, Eggs Buch in `public/buch.js`, sein Stuhl in `public/leseplatz.js`, Rüstung und Totem in `public/ruestung.js`. Gewürfelt wird in `wuerfle()` in `public/leben.js`. Zum Testen `?secret=wemmbu`, `egg`, `parrot` oder `null` an die Adresse hängen. Skins anderer Spieler nie ins Repo legen, sie kommen über `/api/player/<name>`.
+
+# Admin-Seite
+
+- Die Admin-Seite geht nur mit Danilos Konto und einem zweiten Faktor (`src/zweifaktor.js`). Neue Befehle kommen in `ADMIN` in `src/admin.js`, dort ist beides schon geprüft.
+- Sind Handy und Notfallcodes weg: die Zeile des Kontos in der Tabelle `zweifaktor` löschen, dann lässt er sich neu einrichten.

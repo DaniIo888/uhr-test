@@ -39,6 +39,9 @@
         <label>E-Mail <input id="email" type="email" autocomplete="username" maxlength="200" required></label>
         <label>Passwort <input id="passwort" type="password" autocomplete="current-password" minlength="10" maxlength="200" required>
           <small id="passwortHinweis" hidden>Mindestens 10 Zeichen. Merk es dir gut: Es kann nicht zurückgesetzt werden.</small></label>
+        <label id="codeFeld" hidden>Code aus deiner Authenticator-App
+          <input id="code" disabled inputmode="numeric" autocomplete="one-time-code" maxlength="24" required>
+          <small>Handy weg? Dann gib hier einen deiner Notfallcodes ein.</small></label>
         <button id="zugangLos" class="taste gold">Anmelden</button>
         <p id="zugangMeldung" class="antwort" role="status"></p>
         <small>Deine E-Mail wird nicht öffentlich angezeigt. <a href="/privacy">Datenschutz</a></small>

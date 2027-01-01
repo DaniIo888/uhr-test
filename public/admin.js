@@ -1,8 +1,10 @@
 // Admin-Seite. Der Server prüft bei jeder Abfrage selbst, ob Danilo angemeldet ist (siehe src/server.js).
+import qrcode from "qrcode-generator";
 import { icon } from "/icons.js";
 import { holeSpieler, ladeBild } from "/figur.js";
 import { zeigeModelle } from "/modelle.js";
 import { baueBlockwelt, bau, sobaldNah } from "/blockwelt.js";
+import { beimSenden } from "/zugang.js";
 
 const $ = id => document.getElementById(id);
 const hoehlen = [...document.querySelectorAll(".hoehle")];
@@ -39,7 +41,8 @@ async function uebersicht(){
 
 // ---------- Protokoll ----------
 const AKTIONEN = { email: "E-Mail angesehen", ausgeblendet: "Seite ausgeblendet", eingeblendet: "Seite wieder eingeblendet", link: "Link entfernt",
-  modell: "Modell entfernt", abgemeldet: "Überall abgemeldet", geloescht: "Konto gelöscht" };
+  modell: "Modell entfernt", abgemeldet: "Überall abgemeldet", geloescht: "Konto gelöscht",
+  faktorAn: "Zweiter Faktor eingerichtet", faktorAus: "Zweiter Faktor entfernt", notfallcode: "Notfallcode benutzt" };
 let letzter = 0;
 async function protokoll(weiter){
   const { eintraege, mehr } = await api("log", { vor: weiter ? letzter : 0 });
@@ -154,10 +157,50 @@ $("sortieren").onchange = () => konten();
 $("filter").onsubmit = e => { e.preventDefault(); clearTimeout(warte); konten(); };
 $("kontenMehr").onclick = () => konten(true);
 
-try {
-  await Promise.all([uebersicht(), protokoll()]);
+// ---------- Zweiter Faktor ----------
+function zeige(...namen){
   $("laden").hidden = true;
-  for (const h of hoehlen) h.hidden = false;
+  for (const h of hoehlen) h.hidden = !namen.includes(h.id);
   welt.aendere({});
-  await konten();
+}
+// Der Code wird hier im Browser gemalt. Das Geheimnis darin darf an keine fremde Seite gehen
+function maleQr(text){
+  const qr = qrcode(0, "M"); qr.addData(text); qr.make();
+  const n = qr.getModuleCount(), rand = 4, c = $("qr"), stift = c.getContext("2d");
+  c.width = c.height = n + 2 * rand;
+  stift.fillStyle = "#fff"; stift.fillRect(0, 0, c.width, c.height); stift.fillStyle = "#000";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) stift.fillRect(x + rand, y + rand, 1, 1);
+}
+$("faktorStart").onclick = async e => {
+  e.target.disabled = true;
+  try {
+    const { geheimnis, adresse } = await api("2fa/start", {});
+    maleQr(adresse); $("geheimnis").textContent = geheimnis.match(/.{4}/g).join(" ");
+    $("schrittStart").hidden = true; $("schrittCode").hidden = false; $("neuerCode").focus();
+  } catch (f){ melde($("startMeldung"), f.message); }
+  e.target.disabled = false;
+};
+beimSenden("schrittCode", "codeMeldung", async () => {
+  const { notfallcodes } = await api("2fa/confirm", { code: $("neuerCode").value });
+  $("notfallcodes").replaceChildren(...notfallcodes.map(c => bau("li", "", c)));
+  $("schrittCode").hidden = true; $("schrittFertig").hidden = false; $("fertigTitel").focus();
+  $("kopieren").onclick = () => navigator.clipboard.writeText(notfallcodes.join("\n"))
+    .then(() => melde($("kopierMeldung"), "Kopiert.", true), () => melde($("kopierMeldung"), "Kopieren geht hier nicht. Schreib sie bitte ab."));
+});
+$("gespeichert").onclick = () => location.reload();
+beimSenden("faktorWeg", "wegMeldung", async () => {
+  await api("2fa/remove", { code: $("alterCode").value });
+  location.reload();
+  return new Promise(() => {});
+});
+
+try {
+  const faktor = await api("2fa");
+  if (!faktor.aktiv) zeige("einrichten");
+  else {
+    $("codesUebrig").textContent = anzahl(faktor.notfallcodes, "Notfallcode", "Notfallcodes");
+    await Promise.all([uebersicht(), protokoll()]);
+    zeige("uebersicht", "kontenHoehle", "protokollHoehle", "faktorHoehle");
+    await konten();
+  }
 } catch (e){ $("laden").textContent = e.message; }

@@ -30,6 +30,12 @@
 #protokoll li{padding:9px 0;border-top:2px solid #14161d;overflow-wrap:anywhere}
 #protokoll time{display:block;font-size:.9rem;color:#bcc4d3}
 
+#qr{display:block;width:min(260px,100%);margin:0 auto 18px;image-rendering:pixelated}
+#geheimnis,#notfallcodes{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+#notfallcodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;list-style:none;margin:0 0 18px;padding:0}
+#notfallcodes li{padding:8px 10px;text-align:center;background:#0f1118;border:3px solid #0c0d12}
+#fertigTitel:focus{outline:0}
+
 @media (max-width:760px){
   #zahlen{grid-template-columns:1fr 1fr}
   #filter{grid-template-columns:minmax(0,1fr)}

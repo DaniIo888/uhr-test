@@ -1,14 +1,14 @@
 // Der Skin, der auf der Blockwelt herumläuft, und alles, was er dort macht. Laufen, Fallen und Werfen stehen in leben.js.
 import { bau } from "/blockwelt.js";
-import { wesen, gaeste, welt, ebene, gehalten, kisten, ruhig, handy, zufall, eins, FALL, spalte, neues, neuerTruthahn, stelle, gehe, landung, messe, steige, unterbrich, legeBretter, setzeBrett } from "/leben.js";
+import { wesen, gaeste, welt, ebene, gehalten, kisten, ruhig, handy, zufall, eins, FALL, spalte, neues, neuerTruthahn, stelle, gehe, landung, messe, steige, unterbrich, schleudere, verletze, schrei, legeBretter, setzeBrett, untergrund } from "/leben.js";
 import { zielpunkt, feuere, setzeSchnur, heile, lagen, uebernimm } from "/kanone.js";
-import { setzeWind } from "/sounds.js";
-import { RAND, baueGestalt } from "/gestalt.js";
+import { hole } from "/sounds.js";
+import { RAND, RAKETE, baueGestalt } from "/gestalt.js";
 import { schlageEin, welle, STROM } from "/blitz.js";
 
 const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], NASS = ["#5fa8e8", "#2f6fc0", "#bfe4ff"], GOLD = ["#ffd66b", "#f0a92e", "#c98bff"], FEUER = ["#ffb13d", "#ff7a2e", "#fff2c4", "#8d93a3"], WIND = ["#ffffff", "#cfe3ff"], BRUCH = ["#6b4a2f", "#8f6a44", "#e9ecf5"], KRIT = ["#ffffff", "#ffe08a", "#ffb13d", "#c98bff"], SPAENE = ["#a27c4d", "#7d5c36", "#b98f5b"];
 // Kurze Emotes an Ort und Stelle, mit ihrer Dauer in Sekunden. Die Haltung dazu steht in gestalt.js
-const EMOTES = { laptop: 5.8, winken: 2.8, ducken: 1.8, huepfen: 1.6, umsehen: 2.4, tanzen: 4.4, sitzen: 7, verbeugen: 2.2, klatschen: 2.2, schwert: 2.4, jubeln: 1.3 };
+const EMOTES = { laptop: 5.8, winken: 2.8, ducken: 1.8, huepfen: 1.6, umsehen: 2.4, tanzen: 6.72, sitzen: 7, verbeugen: 2.2, klatschen: 2.2, schwert: 2.4, jubeln: 1.3 };
 // Lange Auftritte, bei denen er sich bewegt: Generatoren, siehe fuehreAuf() in leben.js. yield antwortet mit der vergangenen Zeit
 const AUFTRITTE = { klettern, wasser, salto, schlafen, blitz, feuerwerk, perle, elytra, mace, graben, kanone, reparieren, aufstieg };
 const HIER = ["laptop", "winken", "winken", "ducken", "huepfen", "umsehen", "tanzen", "sitzen", "verbeugen", "klatschen", "schwert", "salto", "blitz", "feuerwerk"];
@@ -19,13 +19,13 @@ export function* mache(w, tut, sekunden = EMOTES[tut]){ w.tut = tut; w.vx = 0; w
 // Springt im Bogen an eine Stelle. unterwegs(t): von 0 bis 1
 export function* springe(w, x, y, hoch, dauer, unterwegs){
   const x0 = w.x, y0 = w.y;
-  w.schwebt = true;
+  w.schwebt = true; w.sprung = 0;
   for (let t = 0; t < 1;){
     t = Math.min(1, t + (yield) / dauer);
     w.x = x0 + (x - x0) * t; w.y = y0 + (y - y0) * t - 4 * hoch * t * (1 - t);
-    unterwegs?.(t);
+    w.sprung = t; unterwegs?.(t);
   }
-  w.vx = w.vy = 0; w.schwebt = false;
+  w.vx = w.vy = 0; w.schwebt = false; w.sprung = undefined;
 }
 // Läuft auf den Beinen zu x. Antwortet mit false, wenn der Weg versperrt ist
 export function* laufe(w, x){
@@ -147,7 +147,7 @@ function* stuerze(w, stelle, { hoch, dauer, klappt = true, salto: dreht, vor = e
   const giesse = x => {
     see = bau("div", "wasser"); w.eimer = "leer";
     Object.assign(see.style, { left: x - B / 2 + "px", top: welt.oben + stelle.y - B * .9 + "px", width: B + "px", height: B * .9 + "px" }); see.style.setProperty("--b", B + "px");
-    vor.append(see); welt.klang("wasser-hin", x, stelle.y);
+    vor.append(see); welt.klang("eimer-hin", x, stelle.y);
   };
   try {
     w.eimer = "voll"; w.schwebt = true; w.tut = "wasser";
@@ -156,16 +156,16 @@ function* stuerze(w, stelle, { hoch, dauer, klappt = true, salto: dreht, vor = e
       zeit += dt; vy = Math.min(vy + FALL * B * dt, 20 * B);
       if (see && klappt) vy = Math.min(vy, 7 * B);      // im Wasser bremst es
       w.x = x0 + (stelle.x - x0) * Math.min(1, zeit / (dauer || .1)); w.y = Math.min(stelle.y, w.y + vy * dt);
-      if (dreht){ const t = Math.min(1, 1 + vy / (hoch * B)); w.tut = t < 1 ? "salto" : "wasser"; w.dreh = t < 1 && !ruhig.matches ? -360 * w.richtung * t : 0; }
+      if (dreht){ const t = Math.min(1, 1 + vy / (hoch * B)); w.tut = t < 1 ? "salto" : "wasser"; w.sprung = t; w.dreh = t < 1 && !ruhig.matches ? -360 * w.richtung * t : 0; }
       if (!see && vy > 0 && stelle.y - w.y < (klappt ? 2 : 1.2) * B){
         const daneben = [w.richtung, -w.richtung].map(s => stelle.x + s * B).find(x => imFeld(w, x) && landung(w, x, stelle.y - B * .5, true) === stelle.y);
         if (klappt) giesse(stelle.x); else if (daneben) giesse(daneben);
       }
     }
     Object.assign(w, { vx: 0, vy: 0, dreh: 0, schwebt: false, geist: false, auf: null });
-    if (klappt){ welt.funken(w.x, w.y - B * .4, NASS); welt.klang("platsch", w.x, w.y, { laut: .8 }); }
+    if (klappt){ welt.funken(w.x, w.y - B * .4, NASS); welt.klang("platsch", w.x, w.y); }
     else {                                             // Platsch, daneben: kurz liegen bleiben
-      welt.staub(w.x - B * .4, w.y); welt.staub(w.x + B * .4, w.y); welt.klang("sturz", w.x, w.y); welt.klang("weh", w.x, w.y, { laut: .7 });
+      welt.staub(w.x - B * .4, w.y); welt.staub(w.x + B * .4, w.y); welt.klang("sturz", w.x, w.y); schrei(w, .8);
       w.dreh = 90 * w.richtung; w.tut = "platt"; yield* warte(1.4); w.tut = "duckt";
       for (let t = 1, von = w.dreh; t > 0;){ t = Math.max(0, t - (yield) / .28); w.dreh = von * t * t * (3 - 2 * t); }
       if (see) w.richtung = Math.sign(parseFloat(see.style.left) + B / 2 - w.x) || 1;
@@ -173,7 +173,7 @@ function* stuerze(w, stelle, { hoch, dauer, klappt = true, salto: dreht, vor = e
     if (see) yield* mache(w, "schoepft", .7);
     see?.remove(); w.eimer = "voll";
     yield* mache(w, klappt ? "jubeln" : "umsehen");
-  } finally { see?.remove(); w.dreh = 0; }
+  } finally { see?.remove(); w.dreh = 0; w.sprung = undefined; }
 }
 
 // ---------- Was sonst noch passiert ----------
@@ -208,15 +208,15 @@ function* schlafen(w){
     w.tut = "bettet"; w.dauer = w.rest = 1.05;
     while (w.rest > .52) w.rest -= yield;
     const bett = w.bett = { x: platz.x, y: w.y, kopf: -platz.d, da: 0, decke: 1, drin: 0 };
-    welt.klang("setze-holz", platz.x, w.y); staub();
+    welt.klang("bett", platz.x, w.y); staub();
     for (let t = 0; t < 1 || w.rest > 0;){ const dt = yield; w.rest -= dt; t += dt / .28; bett.da = t < 1 ? 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2 : 1; }      // springt auf und federt kurz
     // Decke auf, Sprung hinein, Decke zu
     w.wecke = () => { wach = true; }; w.flaeche = [2.1, 1.05];
-    const zieh = function* (von, bis, drin, dauer){ const d0 = bett.drin; welt.klang("decke", platz.x, w.y, { laut: .5 }); for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / dauer); const u = t * t * (3 - 2 * t); bett.decke = von + (bis - von) * u; bett.drin = d0 + (drin - d0) * u; } };
+    const zieh = function* (von, bis, drin, dauer){ const d0 = bett.drin; welt.klang("decke", platz.x, w.y); for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / dauer); const u = t * t * (3 - 2 * t); bett.decke = von + (bis - von) * u; bett.drin = d0 + (drin - d0) * u; } };
     yield* zieh(1, .42, 0, .25);
     w.tut = "insbett";
     yield* springe(w, platz.x, w.y, .95 * B, .62, t => { w.lage = Math.max(0, Math.min(1, (t - .15) / .7)) ** 1.5; });
-    w.lage = 1; w.tut = "schlaeft"; welt.klang("decke", w.x, w.y);
+    w.lage = 1; w.tut = "schlaeft"; welt.klang("hinlegen", w.x, w.y);
     yield* zieh(.42, 1, 1, .55);
     const bis = performance.now() + NACHT * 1000;
     for (let naechstes = 1; !wach && performance.now() < bis && haelt();) if ((naechstes -= yield) < 0){ naechstes = 2.3; steige(w, "schlafen", "#bfe4ff", 1, { x: w.x + bett.kopf * .8 * B, y: w.y - 1.1 * B }); }
@@ -232,7 +232,7 @@ function* schlafen(w){
     w.tut = "bettet"; w.dauer = w.rest = 1.05; while (w.rest > .5) w.rest -= yield;
     fertig = true;
   } finally {
-    if (w.bett){ staub(); welt.klang("puff", platz.x, w.y, { laut: .5 }); }
+    if (w.bett){ staub(); welt.klang("bett-weg", platz.x, w.y); }
     w.bett = w.wecke = w.flaeche = null; w.lage = 0; w.muede = performance.now() + WACH * 1000;
   }
   if (fertig) while (w.rest > 0) w.rest -= yield;
@@ -247,15 +247,15 @@ function* blitz(w){
   yield* mache(w, "schmettert", .54);
   if (B !== welt.block) return;
   const x = w.x + w.richtung * .95 * B, y = w.y;
-  welt.klang("mace", x, y); welt.klang("donner", x, y, { laut: .7, abstand: 0 }); welt.funken(x, y - .2 * B, STROM, 46); welt.staub(x - .5 * B, y); welt.staub(x + .5 * B, y); welle(x, y, ebene, "strom");
+  welt.klang("hammer-donner", x, y); welt.funken(x, y - .2 * B, STROM, 46); welt.staub(x - .5 * B, y); welt.staub(x + .5 * B, y); welle(x, y, ebene, "strom");
   // Wer daneben steht, hüpft vor Schreck
-  for (const t of wesen) if (t !== w && t !== gehalten && t.steht && !t.ablauf && !t.partner && Math.abs(t.x - x) < 3.5 * B && Math.abs(t.y - y) < B){ t.steht = false; t.auf = null; t.tut = "springt"; t.vy = -zufall(6, 8) * B; t.vx = (Math.sign(t.x - x) || 1) * 1.6 * B; welt.klang("huhn-weh", t.x, t.y, { laut: .5, hoch: .8 }); }
+  for (const t of wesen) if (t !== w && t !== gehalten && t.steht && !t.ablauf && !t.partner && Math.abs(t.x - x) < 3.5 * B && Math.abs(t.y - y) < B){ t.steht = false; t.auf = null; t.tut = "springt"; t.vy = -zufall(6, 8) * B; t.vx = (Math.sign(t.x - x) || 1) * 1.6 * B; schrei(t, .6); }
   yield* mache(w, "kniet", 1.5);
 }
 function* feuerwerk(w){
   w.tut = "feuerwerk";
   for (let i = 0; i < 3; i++){
-    yield* warte(.6);
+    yield* warte(RAKETE);
     welt.feuerwerk(w.x - scrollX + zufall(-1.5, 1.5) * welt.block, welt.oben + w.y - scrollY - zufall(4.5, 6.5) * welt.block);
   }
   yield* mache(w, "jubeln");
@@ -416,14 +416,14 @@ export function* fliege(w, punkte, landet, flott = zufall(8.5, 12)){
   w.schub = false; w.schraube = 0;
   return { x: punkte.at(-1).x, y: punkte.at(-1).y, tempo };
 }
-// Stürzt sich mit dem Hammer auf den Truthahn. Antwortet mit true, wenn er getroffen hat
-export function* sturzflug(w, t, { x, y, tempo }){
+// Stürzt sich mit dem Hammer auf t, einen Truthahn oder einen Gast. herzen: so viele kostet es. Antwortet mit true, wenn er getroffen hat
+export function* sturzflug(w, t, { x, y, tempo }, herzen = 0){
   const B = welt.block;
   let grad = w.dreh;
   w.tut = "stuerzt"; w.ziel = t; t.partner = w;         // so bleibt der Truthahn stehen
   for (let zeit = 0; zeit < 3;){
     const dt = yield;
-    if (B !== welt.block || t === gehalten || !t.steht || t.partner !== w){ w.ziel = null; return false; }      // weggetragen oder heruntergefallen
+    if (B !== welt.block || t === gehalten || !t.steht || t.partner !== w || t.schlaff || t.tot || t.geschuetzt){ w.ziel = null; return false; }      // weggetragen, heruntergefallen oder weggeflogen
     zeit += dt; tempo = Math.min(24 * B, tempo + 40 * B * dt);
     const zx = t.x - x, zy = t.y - t.hoch * B * .85 - y, weit = Math.hypot(zx, zy), schritt = Math.min(weit, tempo * dt);
     grad += rund(Math.atan2(zx, -zy) * 180 / Math.PI - grad) * Math.min(1, (5 + 25 * zeit) * dt);
@@ -435,8 +435,9 @@ export function* sturzflug(w, t, { x, y, tempo }){
   }
   const weg = Math.sign(t.x - x) || w.richtung, wild = ruhig.matches ? 0 : 1;
   w.ziel = null; w.fluegel = false; w.schlag = 1;
-  Object.assign(t, { partner: null, steht: false, auf: null, tut: "faellt", geworfen: true, vx: weg * zufall(4, 8) * B, vy: -zufall(10, 13) * B, vdreh: weg * wild * zufall(380, 620) });
-  welt.klang("mace", t.x, t.y); welt.klang(t.art ? "huhn-weh" : "weh", t.x, t.y, { laut: .8, ...(t.art && { hoch: .8 }) });
+  welt.klang("mace", t.x, t.y); schrei(t, .8);
+  if (herzen) verletze(t, herzen);
+  schleudere(t, weg * zufall(4, 8) * B, -zufall(10, 13) * B, weg * zufall(380, 620));
   welt.funken(t.x, t.y - B * .7, KRIT, 40); welt.staub(t.x - B * .5, t.y); welt.staub(t.x + B * .5, t.y);
   welle(t.x, t.y - B * .4, w.element.parentNode); if (wild) schlageEin(t.x, t.y - B * .3, { laut: .7, vor: w.element.parentNode });
   return true;
@@ -575,7 +576,7 @@ export function* angle(w, ziel){
     w.tut = "holtein";
     for (let t = 1; t > 0;){ t = Math.max(0, t - (yield) / .45); wurf(t, .8, 0); }
     setzeSchnur(null);
-    welt.funken(w.x + w.richtung * .9 * B, w.y - 1.6 * B, BRUCH, 30); welt.klang("knack", w.x, w.y);
+    welt.funken(w.x + w.richtung * .9 * B, w.y - 1.6 * B, BRUCH, 30); welt.klang("angel-reisst", w.x, w.y);
   } finally { setzeSchnur(null); }
   function setzeRuhe(t){ if (t > .3 && t < .36){ welt.staub(ziel.x, ziel.y); welt.klang("blubb", ziel.x, ziel.y, { abstand: .5 }); } }
 }
@@ -638,7 +639,7 @@ function* stuetze(w, s, R){
 }
 // Baut sich unter der Uhr hoch und klopft sie wieder zusammen. Der Pfosten darunter bleibt stehen
 function* baueUhr(w, kaputt, s, R){
-  const B = welt.block, turm = [], fertig = k => { if (s.dinge.includes(k.e)){ s.dinge.splice(s.dinge.indexOf(k.e), 1); heile(k.e); welt.klang("setze-stein", (k.l + k.r) / 2, k.o); } };
+  const B = welt.block, turm = [], fertig = k => { if (s.dinge.includes(k.e)){ s.dinge.splice(s.dinge.indexOf(k.e), 1); heile(k.e); welt.klang(k.e instanceof HTMLCanvasElement ? "uhr-heil" : "link-heil", (k.l + k.r) / 2, k.o); } };
   const l = Math.min(...kaputt.map(k => k.l)), r = Math.max(...kaputt.map(k => k.r)), o = Math.min(...kaputt.map(k => k.o)), reihe = Math.floor(o / B), bild = kaputt.find(k => k.e instanceof HTMLCanvasElement) ?? kaputt[0], m = spalte((bild.l + bild.r) / 2);
   const stellen = [];
   for (let i = Math.floor(l / B) - 2; i <= Math.ceil(r / B) + 1; i++) if (welt.fest(i, R) && schacht(w, i, R, reihe, true)) stellen.push(i);
@@ -651,7 +652,7 @@ function* baueUhr(w, kaputt, s, R){
     if (!(yield* baueTurm(w, turm, i, R, reihe, stufe => kaputt.filter(k => k.e.id === "datum" && stufe * B < k.o).forEach(fertig), .5))) return;
     for (let n = 0; n < 4; n++){
       w.tut = "haemmert"; w.dauer = w.rest = .46; while (w.rest > .14) w.rest -= yield;
-      welt.klang("hacke-holz", w.x, w.y); welt.funken(w.x + w.richtung * B * .8, w.y - B * 1.5, SPAENE, 8);
+      welt.klang("haemmern", w.x, w.y); welt.funken(w.x + w.richtung * B * .8, w.y - B * 1.5, SPAENE, 8);
       while (w.rest > 0) w.rest -= yield;
     }
     kaputt.forEach(fertig); messe();
@@ -675,7 +676,7 @@ function* ruf(w, a, b, R){
   tiere.forEach((t, nr) => {
     const x = (plaetze[Math.floor((nr + .5) / tiere.length * plaetze.length)] + .5) * B, y = R * B;
     if (t === gehalten || t.tot || (Math.abs(t.y - y) < 2 && t.x > a * B && t.x < (b + 1) * B)) return;       // ist schon da
-    unterbrich(t); Object.assign(t, { liegt: 0, dreh: 0, vdreh: 0, vx: 0, vy: 0, geworfen: false, auf: null, partner: null, ziel: null });
+    unterbrich(t); Object.assign(t, { schlaff: false, liegt: 0, dreh: 0, vdreh: 0, vx: 0, vy: 0, geworfen: false, auf: null, partner: null, ziel: null });
     if (t.y > y + 4 * B){ perlenstaub(t, "perle-weg"); Object.assign(t, { x, y: y - 2 * B, steht: false, tut: "faellt" }); return perlenstaub(t, "perle-da"); }       // von ganz unten kommt er wie mit einer Enderperle
     t.ablauf = flattere(t, x, y); t.ablauf.next();
   });
@@ -686,7 +687,7 @@ function* flattere(t, x, y){
   yield* springe(t, x, y, 2.5 * welt.block, .7 + Math.abs(x - t.x) / welt.block * .07);
   t.steht = true;
 }
-export const perlenstaub = (w, name) => { welt.funken(w.x, w.y - welt.block * .7, LILA); welt.klang(name, w.x, w.y, { laut: .6 }); };
+export const perlenstaub = (w, name) => { welt.funken(w.x, w.y - welt.block * .7, LILA); welt.klang(name, w.x, w.y, { laut: .8 }); };
 
 // ---------- Aus der Tiefe wieder hoch ----------
 // Der kürzeste Weg durch die Löcher bis über die Oberfläche, Block für Block. Antwortet mit nichts, wenn alles zu ist
@@ -725,7 +726,7 @@ function* aufstieg(w){
     if (!(yield* fliege(w, p, true))) return;
     lande();
     Object.assign(w, { x: ort.x, y: ort.y, dreh: 0, vx: 0, vy: 0, auf: null, steht: true, schwebt: false, geist: false, unten: 0 });
-    welt.staub(w.x, w.y); welt.klang("schritt-holz", w.x, w.y);
+    welt.staub(w.x, w.y); welt.klang("landung", w.x, w.y);
   });
   if (B !== welt.block) return;
   if (w.rahmen){ const [l, r] = w.rahmen(); w.von = l; w.bis = r; w.flicke(); }
@@ -741,22 +742,36 @@ export async function neueFigur(baue, liste = wesen){
   baueGestalt(w, w.figur); vertone(w);
   return w;
 }
-// Was man dabei hört. TAKT: immer wieder [Geräusch, Abstand, laut, zuerst nach], EINMAL: wenn es losgeht, DANN: [Sekunde, Geräusch, laut]
+// Was man dabei hört. TAKT: immer wieder [Geräusch, Abstand, zuerst nach], EINMAL: wenn es losgeht, DANN: [Sekunde, Geräusch, laut]. "" ist ein Schritt auf dem, worauf er gerade steht
+const SCHLAG = .42, LIEDER = ["tanz-klotz", "tanz-disko", "tanz-phonk", "tanz-insel"];
 function vertone(w){
-  const TAKT = { laptop: ["tippen", .11, .3], klatschen: ["klatsch", .314, .6, .314], tanzen: ["tanz", .21, .5], schlaeft: ["schnarch", 3.4, .2, 1.2], fuettert: ["essen", .7, .6], huepfen: ["", .533, .4, .45], jubeln: ["", .65, .3, .55], ducken: ["", .45, .15, .2], sitzen: ["knister", .75, .13, .6], geladen: ["strom", .8, .5], wasser: ["", 9, 0] };
-  const EINMAL = { breitet: ["fluegel", .8], zuendet: ["lunte", .35], wirft: ["wurf", .4], angelt: ["wurf", .5], holtein: ["rolle", .6], schoepft: ["wasser-weg", .7], salto: ["wurf", .4], pfeift: ["pfiff", .7] };
-  const DANN = { schwert: [[.3, "hieb", .5], [.86, "hieb", .5], [1.52, "hieb", .7]], gaehnt: [[.15, "gaehn", .5]], hebt: [[.38, "hieb", .5]], schmettert: [[.12, "wurf", .4], [.4, "hieb", .8]] };
-  let davor = "", bis = 0, seit = 0, dran = 0, brennt = false, weht = 0;
+  const TAKT = { laptop: ["tippen", .11, .85], klatschen: ["klatsch", .314, .314], schlaeft: ["schnarch", 3.7, 1.2], fuettert: ["essen", .7, .5], huepfen: ["", .533, .45], jubeln: ["", .65, .55], ducken: ["ducken", .45, .12] };
+  const EINMAL = { zuendet: "zuenden", wirft: "perle-wurf", angelt: "auswurf", holtein: "rolle", schoepft: "eimer-weg", salto: "salto", pfeift: "pfiff", jubeln: "jubel" };
+  const DANN = { schwert: [[.3, "hieb"], [.86, "hieb"], [1.52, "hieb", 1.2]], gaehnt: [[.1, "gaehn"]], hebt: [[.3, "hammer-heben"]], schmettert: [[.14, "hammer-heben", .7]], laptop: [[.5, "laptop"]] };
+  let davor = "", bis = 0, seit = 0, dran = 0, brennt = false, offen = false, zu = false, lied = Math.floor(Math.random() * 4), ort = [w.x, w.y], tempo = 0, versatz = 0;
   w.klinge = dt => {
-    const hier = (name, laut) => welt.klang(name || "schritt-gras", w.x, w.y, { laut }), wechsel = w.tut !== davor;
-    if (wechsel){ davor = w.tut; seit = dran = 0; bis = TAKT[davor]?.[3] ?? .05; const e = EINMAL[davor]; if (e) hier(...e); }
+    const hier = (name, laut = 1) => welt.klang(name || "schritt-" + untergrund(w), w.x, w.y, { laut }), dauernd = (name, mehr) => welt.halteKlang(name, w.x, w.y, { wer: w, ...mehr });
+    if (w.tut !== davor){
+      davor = w.tut; seit = dran = 0; zu = false; bis = TAKT[davor]?.[2] ?? 0; if (EINMAL[davor]) hier(EINMAL[davor]);
+      if (davor === "tanzen"){ w.lied = lied = (lied + 1 + Math.floor(Math.random() * 3)) % 4; versatz = 0; hole("musik"); }
+    }
     seit += dt;
-    const t = TAKT[davor], still = davor === "laptop" ? seit < .85 || (seit > 2.9 && seit < 4) || w.rest < .7 : davor === "sitzen" && !w.feuer;
-    if (t && (bis -= dt) <= 0){ bis = t[1] * (davor === "laptop" ? zufall(.6, 1.6) : 1); if (t[2] && !still) hier(t[0], t[2]); }
+    const t = TAKT[davor], amLaptop = davor === "laptop";
+    if (t && (bis -= dt) <= 0){ bis += t[1] * (amLaptop ? zufall(.6, 1.6) : 1); if (!amLaptop) hier(t[0]); else if ((seit < 2.9 || seit > 4) && w.rest > .7) hier(Math.random() < .07 ? "tippen-enter" : "tippen"); }
     for (; dran < (DANN[davor]?.length ?? 0) && seit >= DANN[davor][dran][0]; dran++) hier(...DANN[davor][dran].slice(1));
-    if (!!w.schub !== brennt){ brennt = !!w.schub; if (brennt) hier("rakete", .6); }
-    const y = w.y + welt.oben - scrollY, wind = (davor === "fliegt" ? .5 : davor === "stuerzt" ? .9 : 0) * (y > -100 && y < innerHeight + 200);
-    if (wind !== weht) setzeWind(weht = wind);
+    if (amLaptop && !zu && seit > 1 && w.rest < .5){ zu = true; hier("laptop"); }
+    if (davor === "tanzen"){                           // tanzt genau auf den Schlag: Liegt er daneben, holt er das im ersten Takt weich auf
+      const takt = dauernd(LIEDER[lied], { laut: Math.min(1, Math.max(0, w.rest) * 3) }); w.taktzahl = seit / SCHLAG + versatz;
+      if (takt > 0){ const neben = takt / SCHLAG - w.taktzahl; versatz += (neben - Math.round(neben)) * Math.min(1, dt * 4); }
+    }
+    if (davor === "geladen") dauernd("strom");
+    if (w.feuer) welt.halteKlang("feuer", w.feuer.x, w.feuer.y, { laut: w.feuer.da, wer: w });
+    if (!!w.schub !== brennt){ brennt = !brennt; if (brennt) hier("rakete", .8); }
+    if (!!w.fluegel !== offen){ offen = !offen; if (offen || !w.schlaff) hier(offen ? "elytra-auf" : "elytra-zu"); }
+    // Je schneller er durch die Luft saust, desto lauter und heller ist der Wind
+    const v = Math.hypot(w.x - ort[0], w.y - ort[1]) / Math.max(dt, .004) / welt.block; ort = [w.x, w.y];
+    if (v < 60) tempo += ((w.steht || w.element.hidden ? 0 : v) - tempo) * Math.min(1, dt * 7);
+    if (tempo > 6) dauernd("wind", { laut: Math.min(1.2, (tempo - 6) / 12), hoch: .75 + tempo / 45, hell: Math.min(1, .5 + tempo / 50) });
   };
 }
 // Der Skin der Seite
@@ -767,7 +782,7 @@ export async function zeigeSkin(baue){
   const beginne = (tut, rest) => { w.tut = tut; w.rest = w.dauer = rest; w.vx = 0; };
   const starte = tut => {
     w.ziel = null; w.vx = 0; w.dreh = 0;
-    if (tut === "tanzen") steige(w, "musik", "#ffd66b", 9);
+    if (tut === "tanzen") steige(w, "musik", "#ffd66b", 13);
     if (AUFTRITTE[tut]){ messe(); w.rest = 0; w.ablauf = AUFTRITTE[tut](w); w.ablauf.next(); } else beginne(tut, EMOTES[tut]);
   };
   const hungrig = () => wesen.filter(t => t.art === "truthahn" && t.steht && !t.liegt && t !== gehalten && Math.abs(t.y - w.y) < 2);
@@ -780,10 +795,10 @@ export async function zeigeSkin(baue){
       if (Math.abs(weit) < 2.4 * B) t.partner = w;
       if (Math.abs(weit) < 1.5 * B){ beginne("fuettert", 3.4); t.richtung = -w.richtung; w.bissen = 0; }
     } else if (w.tut === "fuettert"){
-      if (w.dauer - w.rest > .7 * (w.bissen + 1) && w.bissen < 4){ w.bissen++; welt.funken(t.x + t.richtung * B * .4, t.y - B * 1.1, GOLD); }
+      if (w.dauer - w.rest > .7 * (w.bissen + 1) && w.bissen < 4){ if (++w.bissen === 4) welt.klang("biss", t.x, t.y); welt.funken(t.x + t.richtung * B * .4, t.y - B * 1.1, GOLD); }
       if (w.rest > 0) return;
-      t.partner = w.ziel = null; t.vy = -7 * B; t.steht = false; t.tut = "springt"; t.glanz = performance.now() + 9000;
-      steige(t, "herz", "#ffd66b", 5); beginne("jubeln", EMOTES.jubeln);
+      t.partner = w.ziel = null; t.leben = undefined; t.vy = -7 * B; t.steht = false; t.tut = "springt"; t.glanz = performance.now() + 9000;      // der Apfel macht ihn wieder heil
+      steige(t, "herz", "#ffd66b", 5); welt.klang("herz", t.x, t.y); beginne("jubeln", EMOTES.jubeln);
     }
   }
   // 10 Mal in einer Minute geworfen: Jetzt reicht es ihm
@@ -796,7 +811,7 @@ export async function zeigeSkin(baue){
   w.beiSchlag = aergere;                              // mit dem Schwert getroffen
   w.loese = () => {                                   // der Knopf in der Leiste. Kann er gerade nicht angeln, kommt das TNT von allein
     if (kracht()) return;
-    if (!w.steht || w.schwebt || w.liegt > 0 || w === gehalten || w.y > (w.boden ?? 0) + 2) return feuere(w, zielpunkt(w));
+    if (!w.steht || w.schwebt || w.liegt > 0 || w.tot || w === gehalten || w.y > (w.boden ?? 0) + 2) return feuere(w, zielpunkt(w));
     unterbrich(w); aergere();
   };
   uebernimm(w);
@@ -808,7 +823,7 @@ export async function zeigeSkin(baue){
       if (w.y <= (w.boden ?? 0) + 2) return starte("kanone");
       w.wuetend = false; w.wuerfe = []; return feuere(w, zielpunkt(w));               // sitzt in einem Loch
     }
-    if (w.schaden && w.tut !== "fuettert") return starte("reparieren");
+    if (w.schaden && w.tut !== "fuettert" && (!w.vorhaben || w.vorhaben.geduldig)) return starte("reparieren");      // mitten in einem Geheimnis erst danach
     if (w.wunsch && w.tut !== "fuettert"){             // Knopf auf der Startseite
       const tut = w.wunsch; w.wunsch = null;
       if (tut !== "fuettern") return starte(tut);
@@ -852,7 +867,7 @@ export async function zeigeVorfuehrung(eltern, baue){
   function setze(wer, wo){
     if (wer === gehalten) return;
     unterbrich(wer);
-    Object.assign(wer, { x: rand[0] + (rand[1] - rand[0]) * wo, y: rand[2], von: rand[0], bis: rand[1], boden: rand[2], vx: 0, vy: 0, dreh: 0, steht: true, auf: null, tut: "steht", rest: 1, unten: 0, ziel: null });
+    Object.assign(wer, { x: rand[0] + (rand[1] - rand[0]) * wo, y: rand[2], von: rand[0], bis: rand[1], boden: rand[2], vx: 0, vy: 0, dreh: 0, schlaff: false, liegt: 0, steht: true, auf: null, tut: "steht", rest: 1, unten: 0, ziel: null });
     wer.heim = () => {                                 // dabei wachsen die Bretter nach
       if (!w.zerstoert){ neu(); return setze(wer, wo); }
       const B = welt.block, orte = []; for (let i = Math.round(rand[0] / B); i < Math.round(rand[1] / B); i++) if (welt.fest(i, Math.round(rand[2] / B))) orte.push((i + .5) * B);

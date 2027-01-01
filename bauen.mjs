@@ -10,7 +10,7 @@ import { wandle } from "./public/modell-datei.js";
 import { baueNetze } from "./public/modelle.js";
 
 const hier = import.meta.dirname, VON = join(hier, "public"), NACH = join(hier, "dist");
-const SEITEN = ["start", "seite", "login", "konto", "admin"];              // je Seite ein Skript, was mehrere brauchen, landet in js/
+const SEITEN = ["start", "seite", "login", "konto", "admin", "film/arbeiter"];      // je Seite ein Skript, was mehrere brauchen, landet in js/. film/arbeiter läuft neben der Startseite her
 
 await rm(NACH, { recursive: true, force: true });
 

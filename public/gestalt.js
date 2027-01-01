@@ -349,7 +349,7 @@ export function baueGestalt(w, figur){
   const klotz = (ziel, farbe, [b, h, t], [x, y, z], leuchtet) => { const m = new Netz(new Form(b, h, t), new Stoff({ color: farbe, ...(leuchtet && { emissive: leuchtet }) })); m.position.set(x, y, z); ziel.add(m); return m; };
 
   const dinge = {}, halte = (name, netz, dazu) => { netz.visible = false; handR.add(netz); return dinge[name] = Object.assign(netz, dazu); };
-  const { form, licht } = hammer(), hammerLage = inHand(HAMMER_GRIFF, .52, -PI / 2), glut = new Stoff({ color: "#1c5f86", emissive: "#6fe0ff", emissiveIntensity: .9 });
+  const { form, licht } = hammer(), hammerLage = inHand(HAMMER_GRIFF, .52, -PI / 2), glut = new Stoff({ color: "#a63208", emissive: "#ff7a2c", emissiveIntensity: .9 });
   const keule = halte("hammer", netzAus(form, hammerLage, bunt({ metalness: .25, roughness: .55 })), { spitze: [0, 0, 11] }); keule.add(netzAus(form, hammerLage, glut, licht));
   const holz = halte("holz", klotz(handR, "#a27c4d", [5, 5, 5], [0, -1.5, 1.5])); klotz(holz, "#7d5c36", [5.1, .6, 5.1], [0, 0, 0]);
   const lies = async (url, nr, groesse) => { const b = new Image(); b.src = url; await b.decode(); const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); c.canvas.width = c.canvas.height = groesse; c.drawImage(b, nr * groesse, 0, groesse, groesse, 0, 0, groesse, groesse); const d = c.getImageData(0, 0, groesse, groesse).data; return (x, y) => { const o = (y * groesse + x) * 4; return x >= 0 && y >= 0 && x < groesse && y < groesse && d[o + 3] > 60 ? [d[o], d[o + 1], d[o + 2]] : null; }; };
@@ -456,7 +456,7 @@ export function baueGestalt(w, figur){
     while (spur.length && (t - spur.at(-1).t > .13 || spur.length > REIHEN)) spur.pop();
     const lang = spur.length > 1 ? spur[0].b.distanceTo(spur.at(-1).b) : 0;
     schweif.visible = lang > 5; if (!schweif.visible) return;
-    schweif.material.emissive.set(ding === keule ? "#8fe6ff" : "#d8fbff");
+    schweif.material.emissive.set(ding === keule ? "#ffb27a" : "#d8fbff");
     for (let i = 0; i < REIHEN; i++){ const s = spur[Math.min(i, spur.length - 1)], alt = klemme(1 - (t - s.t) / .13) * klemme(lang / 22); schweifOrt.setXYZ(i * 2, s.a.x, s.a.y, s.a.z); schweifOrt.setXYZ(i * 2 + 1, s.b.x, s.b.y, s.b.z); schweifFarbe.setXYZW(i * 2, 1, 1, 1, 0); schweifFarbe.setXYZW(i * 2 + 1, 1, 1, 1, alt * .75); }
     schweifOrt.needsUpdate = schweifFarbe.needsUpdate = true;
   }

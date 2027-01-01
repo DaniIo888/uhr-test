@@ -1,6 +1,7 @@
 // Neuigkeiten auf der Startseite. Bei jeder neuen Funktion oben einen Eintrag ergänzen (siehe CLAUDE.md).
 // icon: ein Name aus icons.js, ort: wohin ein Klick führt (darf fehlen)
 export const NEUES = [
+  { datum: "2027-01-01", icon: "hammer", titel: "Ein neuer Hammer", text: "Er ist jetzt aus dunklem Stein mit roten Ringen und glühenden Rissen. Dein Skin trägt ihn auf deiner Seite und im Film ganz oben.", ort: "#walker" },
   { datum: "2027-01-01", icon: "tanzen", titel: "Dein Skin tanzt zur Musik", text: "Zu jedem der vier Lieder gibt es einen eigenen Tanz, genau im Takt. Auch Winken, Jubeln, Springen und viele andere Bewegungen sind neu und haben mehr Schwung.", ort: "#walker" },
   { datum: "2027-01-01", icon: "tonAn", titel: "Ganz neue Geräusche", text: "Jede Sache klingt jetzt anders, und du hörst nie zweimal hintereinander genau dasselbe. Beim Tanzen läuft Musik dazu, es gibt vier Lieder.", ort: "#walker" },
   { datum: "2027-01-01", icon: "herz", titel: "Jetzt gibt es Herzen", text: "Dein Skin hat 10 Herzen, ein Truthahn 3. Trifft ein Orbital-Schlag, fliegen alle schlaff durch die Luft und prallen überall ab. Ohne Herzen ist dein Skin kurz weg und kommt dann wieder.", ort: "#walker" },
@@ -12,7 +13,7 @@ export const NEUES = [
   { datum: "2027-01-01", icon: "bombe", titel: "Jetzt wackelt wirklich alles", text: "Bei einer Explosion wackeln auch das Holz, die Uhr, die Links und die Leiste mit.", ort: "#walker" },
   { datum: "2027-01-01", icon: "blitz", titel: "Deine Seite ist sofort da", text: "Sie kommt fertig vom Server, mit Namen, Links und Farben. Vorher musste der Browser sie erst zusammenbauen.", ort: "/_danilo" },
   { datum: "2027-01-01", icon: "kein", titel: "Keine schlimmen Namen", text: "Beleidigungen und Nazi-Namen gehen nicht mehr, weder als Adresse noch als Anzeigename." },
-  { datum: "2026-12-31", icon: "blitz", titel: "Ein Hammer wie von Thor", text: "Das Mace ist jetzt ein schwerer Hammer mit leuchtenden Runen. Damit ruft dein Skin Blitze vom Himmel. Auch das Schwert ist neu gezeichnet.", ort: "#walker" },
+  { datum: "2026-12-31", icon: "blitz", titel: "Ein schwerer Hammer", text: "Das Mace ist jetzt ein schwerer Hammer. Damit ruft dein Skin Blitze vom Himmel. Auch das Schwert ist neu gezeichnet.", ort: "#walker" },
   { datum: "2026-12-31", icon: "schlafen", titel: "Dein Skin schläft im Bett", text: "Er stellt ein Bett auf, legt sich hinein und schläft 5 Minuten, oder bis du ihn anklickst. Er hat jetzt auch Knie und Ellenbogen, und fast alle Bewegungen sind neu.", ort: "#walker" },
   { datum: "2026-12-31", icon: "fluegel", titel: "Der Film sieht jetzt aus wie mit Shadern", text: "Echte Schatten, Sonnenstrahlen, Wolken zum Durchfliegen und ein Krater, der wirklich aufbricht. Dein Cape hängt am Rücken und wird beim Abheben zur Elytra.", ort: "#top" },
   { datum: "2026-12-31", icon: "fluegel", titel: "Ein Film zum Scrollen", text: "Scroll ganz oben los: Dein Skin fliegt bis zu den Sternen, zeigt dir alle fünf Welten und stürzt mit dem Mace zurück. Gib vorher deinen Namen ein, dann fliegst du selbst.", ort: "#top" },

@@ -2,7 +2,8 @@
 // Knie und Ellenbogen biegen sich wirklich, und zwischen zwei Haltungen geht es weich über.
 import { welt, ruhig, kisten, spalte } from "/leben.js";
 import { maleFluegel } from "/figur.js";
-import { hammer, HAMMER_GRIFF, ausBild, SCHWERT_GRIFF, bett, decke, huegel, lagerfeuer, flamme, BETT, WOLLE } from "/formen.js";
+import { baueRuestung, verzaubert, uhr } from "/ruestung.js";
+import { hammer, HAMMER_GRIFF, ausBild, SCHWERT_GRIFF, netherit, bett, decke, huegel, lagerfeuer, flamme, BETT, WOLLE } from "/formen.js";
 
 export const RAND = 2.1;                               // so viel größer als die Figur ist ihre Zeichenfläche, damit auch Flügel, Schwert und Bett hineinpassen
 const EIN = 48.73 * Math.tan(Math.PI * 25 / 180) * 2 / 2.62;      // so viele Pixel der Figur sind ein Block
@@ -200,6 +201,13 @@ const HALTUNG = {
 HALTUNG.ausbett = HALTUNG.insbett;
 function schneidersitz(p, s){ p.sitz = [2]; p.beinL = [-1.4 * s, .95 * s, .45 * s, 2.0 * s]; p.beinR = [-1.4 * s, -.95 * s, -.45 * s, 2.0 * s]; }
 
+// Hat er seine Waffe in der Hand (w.waffe), zeigt die Klinge schräg nach vorn oben, im Flug nach vorn. OHNE: Dafür braucht er die Hand
+function mitWaffe(p, tut, ph){
+  if (tut === "steht"){ p.armR = [p.armR[0] - .28, -.55, p.armR[2] - .08, .5]; p.griff = [.05, 0]; }      // etwas nach außen, sonst ist sie vor dem Gesicht
+  if (tut === "geht"){ p.armR = [-.42 + .16 * Math.sin(ph), 0, -.08, .72]; p.griff = [.42, 0]; }
+  if (tut === "fliegt") p.griff = [1.25, 0];
+}
+const OHNE = new Set(["laptop", "liest", "winken", "klatschen", "pfeift", "tanzen", "umsehen", "schaut", "sitzen", "verbeugen", "gaehnt", "insbett", "schlaeft", "wacht", "ausbett", "bettet", "setzt", "wirft"]);
 // Wie weit er sich dabei zur Seite dreht. VORNE: Dann schaut er den Besucher an
 const SEITLICH = { liest: .55, geht: 1.15, springt: 1.1, fuettert: 1.15, wirft: 1.05, wasser: .8, zielt: 1.0, schoepft: .9, laptop: .75, sitzen: .75, schwert: .95, verbeugen: .7, baut: .7, setzt: 1.05, bettet: 1.0, haemmert: .8, duckt: 1.1, salto: 1.15, breitet: 2.5, zuendet: 1.3, fliegt: 1.9, stuerzt: 1.4, graebt: 1.0, holtaus: 1.15, angelt: 1.15, holtein: 1.15, schaut: .5, hebt: .5, geladen: .5, schmettert: .95, kniet: .95, umsehen: .25 };
 const VORNE = new Set(["winken", "tanzen", "klatschen", "jubeln", "pfeift", "huepfen", "feuerwerk", "gaehnt"]);
@@ -247,7 +255,7 @@ export function baueGestalt(w, figur){
     return [(y >= BOGEN ? y : r ? BOGEN - r * Math.sin(a) : Math.max(y, -BOGEN)) - rest * Math.cos(a), (r ? r * (1 - Math.cos(a)) : 0) + rest * Math.sin(a), a];
   }
   const glieder = [[leftArm, 1], [rightArm, 1], [leftLeg, -1], [rightLeg, -1]].map(([teil, vor]) => { const netze = [teil.innerLayer, teil.outerLayer].map(biegsam); return { kleide: () => netze.forEach(n => n.kleide()), biege: k => netze.forEach(n => n.biege(k * vor)) }; });
-  let schmal = null;
+  let schmal = null, ruestung = null;
   const handR = new Gruppe(); rightArm.innerLayer.parent.add(handR);
 
   // ---------- Dinge aus Klötzen ----------
@@ -285,7 +293,11 @@ export function baueGestalt(w, figur){
   const keule = halte("hammer", netzAus(form, hammerLage, bunt({ metalness: .25, roughness: .55 })), { spitze: [0, 0, 11] }); keule.add(netzAus(form, hammerLage, glut, licht));
   const holz = halte("holz", klotz(handR, "#a27c4d", [5, 5, 5], [0, -1.5, 1.5])); klotz(holz, "#7d5c36", [5.1, .6, 5.1], [0, 0, 0]);
   const lies = async (url, nr, groesse) => { const b = new Image(); b.src = url; await b.decode(); const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); c.canvas.width = c.canvas.height = groesse; c.drawImage(b, nr * groesse, 0, groesse, groesse, 0, 0, groesse, groesse); const d = c.getImageData(0, 0, groesse, groesse).data; return (x, y) => { const o = (y * groesse + x) * 4; return x >= 0 && y >= 0 && x < groesse && y < groesse && d[o + 3] > 60 ? [d[o], d[o + 1], d[o + 2]] : null; }; };
-  lies("/figuren/schwert.png", 0, 32).then(feld => halte("schwert", netzAus(ausBild(feld, 32, 2, .5), inHand(SCHWERT_GRIFF, .5, -PI / 4), bunt({ metalness: .15, roughness: .45 })), { spitze: [0, 0, 17] })).catch(console.warn);
+  let schmiede = () => {};                             // macht aus dem Schwert eins aus Netherit, erst wenn es jemand hat
+  lies("/figuren/schwert.png", 0, 32).then(feld => {
+    const schwert = (name, feld, stoff) => halte(name, netzAus(ausBild(feld, 32, 2, .5), inHand(SCHWERT_GRIFF, .5, -PI / 4), stoff), { spitze: [0, 0, 17] });
+    schwert("schwert", feld, bunt({ metalness: .15, roughness: .45 })); schmiede = () => dinge.netherit ?? schwert("netherit", netherit(feld), verzaubert(bunt({ metalness: .2, roughness: .45 })));
+  }).catch(console.warn);
   const schimmer = bunt({ emissive: "#7a2cff" });
   // aus gegenstaende.png: [Name, Nummer im Bild, Griff, Größe, Drehung, dick, bauchig]. aufrecht: bleibt gerade und zeigt zum Betrachter, egal wie der Arm steht
   [["apfel", 0, [8, 9], .62, 0, 4, 1.5], ["voll", 1, [8, 2], .58, 0, 5, 2], ["leer", 2, [8, 2], .58, 0, 5, 2], ["perle", 4, [8, 8], .42, 0, 4, 2], ["rakete", 5, [8.5, 12], .62, -PI / 2, 2, .5], ["hacke", 7, [4.5, 11.5], 1.0, -PI / 4, 1, 0], ["angel", 8, [3, 12], 1.05, -PI / 4, 1, 0]].forEach(([name, nr, griff, gross, dreh, dick, rund]) =>
@@ -379,12 +391,12 @@ export function baueGestalt(w, figur){
     e.updateRightWing();
   };
   const inDerHand = () => {
-    const t = w.tut;
+    const t = w.tut, klinge = dinge[w.waffe] ? w.waffe : "schwert";
     if (t === "holtaus" || t === "angelt" || t === "holtein") return "angel";
     if (t === "hebt" || t === "geladen" || t === "schmettert" || t === "kniet" || t === "stuerzt" || t === "haemmert") return "hammer";
     if (t === "baut" || (t === "setzt" && w.rest > .25)) return "holz";
     if (t === "bettet") return w.bett ? null : "bettchen";
-    return t === "fuettert" || (w.ziel && t === "geht") ? "apfel" : t === "zielt" ? "voll" : t === "wasser" || t === "schoepft" ? (w.eimer === "voll" ? "voll" : "leer") : t === "schwert" ? "schwert" : t === "wirft" ? (w.rest / w.dauer > .27 ? "perle" : null) : t === "feuerwerk" || t === "zuendet" || (t === "fliegt" && w.schub) ? "rakete" : t === "graebt" ? "hacke" : null;
+    return t === "fuettert" || (w.ziel && t === "geht") ? "apfel" : t === "zielt" ? "voll" : t === "wasser" || t === "schoepft" ? (w.eimer === "voll" ? "voll" : "leer") : t === "schwert" ? klinge : t === "wirft" ? (w.rest / w.dauer > .27 ? "perle" : null) : t === "feuerwerk" || t === "zuendet" || (t === "fliegt" && w.schub) ? "rakete" : t === "graebt" ? "hacke" : w.waffe && !OHNE.has(t) && !(w.liegt > .3) ? klinge : null;
   };
   // Wo etwas von ihm auf der Seite ist, zum Beispiel die Spitze der Angel: [x, y] in Bildpunkten wie w.x und w.y
   w.punkt = (name, stelle) => {
@@ -402,11 +414,15 @@ export function baueGestalt(w, figur){
     if (!sichtbar) return;
     if (figur.width !== w.element.clientWidth) figur.setSize(w.element.clientWidth, w.element.clientWidth);
     if (schmal !== skin.slim){ schmal = skin.slim; glieder.forEach(g => g.kleide()); }      // anderer Skin
+    if (w.ruestung) ruestung ??= baueRuestung({ skin, Netz, Leer, Werte, Stoff, Bild, haut, bogen, BOGEN });
+    ruestung?.zeige(!!w.ruestung); uhr.value = ruhig.matches ? 0 : t;
     const tut = w.liegt > .3 ? "platt" : w.liegt > 0 ? "duckt" : w.tut;
     if (tut !== davor){ davor = tut; beginn = t; von = jetzt; uebergang = 0; }
+    if (w.waffe === "netherit") schmiede();
     const name = inDerHand(), ding = dinge[name], rest = Math.max(0, w.rest), zeit = Math.max(0, w.dauer - w.rest) || 0;
     // Erst die Haltung ausrechnen, dann von der letzten weich dorthin
     const p = neu(); (HALTUNG[tut] ?? HALTUNG.steht)(p, { t: ruhig.matches && !w.ablauf ? 0 : t, seit: t - beginn, zeit, rest: w.rest > 0 ? w.rest : tut === "sitzen" || tut === "winken" || tut === "umsehen" || tut === "klatschen" || tut === "tanzen" ? 0 : 9, s: w.dauer ? klemme(1 - rest / w.dauer) : 1, ph: w.phase, w, ding });
+    if (ding && w.waffe && (name === "schwert" || name === w.waffe)) mitWaffe(p, tut, w.phase);
     uebergang += dt / (FLOTT[tut] ?? .2);
     if (von && uebergang < 1){ const m = uebergang * uebergang * (3 - 2 * uebergang); for (const teil in p) if (teil !== "dreh") p[teil] = p[teil].map((q, i) => von[teil][i] + (q - von[teil][i]) * m); }
     jetzt = p;
@@ -417,6 +433,7 @@ export function baueGestalt(w, figur){
     koerper.position.z = BETTZEUG.has(tut) ? -3 * (w.lage || 0) : 0;
     skin.rotation.set(...p.ganz); rumpf.rotation.set(...p.rumpf); head.rotation.set(...p.kopf);
     [leftArm, rightArm, leftLeg, rightLeg].forEach((teil, i) => { const q = p[["armL", "armR", "beinL", "beinR"][i]]; teil.rotation.set(q[0], q[1], q[2]); glieder[i].biege(q[3]); });
+    if (w.ruestung) ruestung.biege(p.armL[3], p.armR[3], p.beinL[3], p.beinR[3]);
     // So hoch muss die Hüfte sein, damit das tiefere Bein genau auf dem Boden steht: am Fuß oder am Knie, die Ecken zählen mit
     const tief = ([x, y, z, k]) => {
       const runter = (a, b, c) => { const u = a * Math.cos(y) + c * Math.sin(y), v = c * Math.cos(y) - a * Math.sin(y), h = u * Math.sin(z) + b * Math.cos(z); return v * Math.sin(x) - h * Math.cos(x); }, s = Math.sin(k), c = Math.cos(k), breit = 2 * Math.abs(runter(1, 0, 0));
@@ -432,7 +449,8 @@ export function baueGestalt(w, figur){
 
     // Unter der Decke sieht man nur den Kopf
     const zu = !!w.bett && tut === "schlaeft" && w.bett.decke > .97; for (const teil of [leftArm, rightArm, leftLeg, rightLeg, skin.body]) teil.visible = !zu;
-    spieler.cape.position.z = BETTZEUG.has(tut) ? -1.6 : -2;
+    const platte = w.ruestung ? 1.15 : 0;              // über der Brustplatte hängt alles etwas weiter hinten
+    spieler.cape.position.z = (BETTZEUG.has(tut) ? -1.6 : -2) - platte; spieler.elytra.position.z = -2 - platte;
     maske.visible = tut === "schlaeft" || (tut === "wacht" && t - beginn < .3);
     // Sitzt er auf dem Boden, brennt vor ihm ein Lagerfeuer
     if (tut === "sitzen" && !w.auf && !w.feuer && rest > 1.5) w.feuer = feuerplatz();

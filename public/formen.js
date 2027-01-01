@@ -56,6 +56,8 @@ export function ausBild(feld, groesse, dick = 1, rund = 0){
   return form;
 }
 export const SCHWERT_GRIFF = [5.5, 26.5];
+// Dasselbe Schwert aus Netherit: Klinge und Gold werden dunkel, nur die Rinne leuchtet so blau wie der Besatz der Rüstung
+export const netherit = feld => (x, y) => { const f = feld(x, y); if (!f) return null; const [r, g, b] = f, v = 20 + 185 * ((r + g + b) / 765) ** 1.6; return r === 27 ? [32, 158, 226] : r > 100 && r < 180 && b > 30 || r > b + 40 && g < 70 ? f : [v, v * .91, v * .92]; };
 
 // ---------- Das Bett ----------
 // 35 lang, 15 tief. Das Kopfende ist links. Die Decke und der Hügel darunter sind eigene Teile, weil sie sich bewegen

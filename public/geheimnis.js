@@ -275,12 +275,13 @@ function* egg(S, E){
     if (E.stuhl) yield* hin(1.35);
     while (E.stuhl?.da > 0){ E.richtung = -platz.d; E.tut = "graebt"; E.tiefer = 0; for (let t = 0; t < .5;) t += yield; baue(E, -1); }
     E.stuhl = null;
-    for (const t of regal.splice(0).reverse()){
-      regal.push(t); if (!t.da) continue;              // das hat schon jemand anders abgebaut
+    for (const t of [...regal].reverse()){
+      if (!t.da) continue;                             // das hat schon jemand anders abgebaut
       if (Math.abs(E.x - stelle(2.2)) > 2) yield* geh(E, stelle(2.2));
       E.richtung = -platz.d; yield* hacke(E, t.s, t.r, .55); if (t.da) welt.grabe(t.s, t.r);
       yield* warte(.12);
     }
+    regal.length = 0;
   };
   while (rest > 0){
     // Ist der Boden weg, sucht er sich einen neuen Platz
@@ -298,7 +299,10 @@ function* egg(S, E){
     yield* setzDich(E);
     if (E.stuhl) S.raster = null;                      // Beim Lesen darf sich das Fenster ändern, dann rückt er einfach mit
     rest = yield* lies(E, rest, UMBLAETTERN);
-    if (E.stuhl){ S.raster = raster(); platz.r = E.stuhl.r; yield* stehAuf(E, stelle(1.35)); }
+    if (E.stuhl){
+      S.raster = raster(); if (E.stuhl.r === platz.r) yield* stehAuf(E, stelle(1.35));
+      else { yield* stehAuf(E); yield* wirf(E, { x: stelle(1.35), y: platz.r * welt.block }); E.vorn = 0; }      // er ist mit dem Stuhl in ein Loch gefallen
+    }
   }
   yield* abbau();
   yield* geheWeg(S, E);

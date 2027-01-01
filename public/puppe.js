@@ -41,17 +41,11 @@ const LIEGT = {
   }
 };
 const haengt = () => ({ rumpf: [zufall(-.05, .25), 0, 0], kopf: [zufall(-.1, .3), zufall(-.3, .3), 0], ...Object.fromEntries(["armL", "armR"].map(n => [n, [zufall(-.7, .2), zufall(-.5, .5), zufall(.4, 1.5), zufall(.25, .9)]])), ...Object.fromEntries(["beinL", "beinR"].map(n => [n, [zufall(-.65, .1), zufall(-.2, .2), zufall(.08, .36), zufall(.25, 1)]])) });
-// Und so steht er auf: Hände an den Boden, hochdrücken, in die Hocke, hoch
-const AUF = {
-  bauch: () => [{ armL: [.3, 0, .35, 1.75], armR: [.3, 0, .35, 1.75], beinL: [-.5, .5, .4, 1.2], beinR: [0, 0, .1, .25], rumpf: [-.3, 0, 0], kopf: [-.4, 0, 0] }, { armL: [-1.2, 0, .14, .1], armR: [-1.2, 0, .14, .1], beinL: [-1.5, 0, .14, 1.9], beinR: [-.75, 0, .08, 1.75], rumpf: [.3, 0, 0], kopf: [-.3, 0, 0] }],
-  ruecken: () => [{ armL: [.8, 0, .5, .25], armR: [.8, 0, .5, .25], beinL: [-1.1, 0, .16, 1.9], beinR: [-.7, 0, .1, 1.4], rumpf: [.6, 0, 0], kopf: [.3, 0, 0] }, { armL: [.95, 0, .3, .1], armR: [-.7, 0, .2, .5], beinL: [-1.6, 0, .16, 2], beinR: [-1.2, 0, .1, 1.9], rumpf: [.8, 0, 0], kopf: [-.1, 0, 0] }],
-  seite(links){                                        // rollt sich auf den Bauch: Der untere Arm stützt zuerst
-    const [u, o] = links ? ["L", "R"] : ["R", "L"];
-    return [{ ["arm" + u]: [-.6, 0, .8, .9], ["arm" + o]: [-1.3, 0, -.1, .8], ["bein" + u]: [-.5, 0, .05, 1.1], ["bein" + o]: [-1.15, 0, -.1, 1.7], rumpf: [.25, 0, 0], kopf: [-.1, 0, 0] }, { ["arm" + u]: [-1, 0, .4, .1], ["arm" + o]: [-1.15, 0, .05, .2], ["bein" + u]: [-.8, 0, .1, 1.75], ["bein" + o]: [-1.5, 0, .1, 1.9], rumpf: [.35, 0, 0], kopf: [-.3, 0, 0] }];
-  },
-  hoch: { armL: [-.3, 0, .16, .7], armR: [-.25, 0, .14, .6], beinL: [-.55, 0, .08, 1.05], beinR: [-.4, 0, .06, .9], rumpf: [.26, 0, 0], kopf: [-.15, 0, 0] }
-};
-export const STEHT_AUF = .45;                            // so viele Sekunden vor dem Ende fängt er damit an
+// Und so steht er auf. Vom Bauch: erst auf alle viere, dann in die Hocke. Vom Rücken: stützt sich hinten ab und setzt sich auf. Von der Seite rollt er sich auf den Bauch
+const AUF = [[{ armL: [-1.2, 0, .1, .9], armR: [-1.1, 0, .14, .8], beinL: [-1.5, 0, .1, 1.5], beinR: [-1.3, 0, .1, 1.6], rumpf: [-.2, 0, 0], kopf: [-.35, 0, 0] }, { armL: [-1.25, 0, .12, .1], armR: [-1.05, 0, .14, .25], beinL: [-1.6, 0, .14, 1.9], beinR: [-.85, 0, .08, 1.75], rumpf: [.3, 0, 0], kopf: [-.3, 0, 0] }],
+  [{ armL: [.8, 0, .5, .25], armR: [.8, 0, .5, .25], beinL: [-1.1, 0, .16, 1.9], beinR: [-.7, 0, .1, 1.4], rumpf: [.6, 0, 0], kopf: [.3, 0, 0] }, { armL: [.95, 0, .3, .1], armR: [-.7, 0, .2, .5], beinL: [-1.6, 0, .16, 2], beinR: [-1.2, 0, .1, 1.9], rumpf: [.8, 0, 0], kopf: [-.1, 0, 0] }]];
+const HOCH = { armL: [-.3, 0, .16, .7], armR: [-.25, 0, .14, .6], beinL: [-.55, 0, .08, 1.05], beinR: [-.4, 0, .06, .9], rumpf: [.26, 0, 0], kopf: [-.15, 0, 0] };
+export const STEHT_AUF = .6;                             // so viele Sekunden vor dem Ende fängt er damit an
 
 // ---------- Die Puppe ----------
 const teil = (q, K, D) => ({ q: [...q], v: q.map(() => 0), K: K.map(k => k * zufall(.7, 1.4)), D: D.map(d => d * zufall(.75, 1.25)), takt: [zufall(5, 8), zufall(6, 10), zufall(0, 9)] });
@@ -80,12 +74,13 @@ export function schlackere(z, dt, f){
   if (!f.steht){ if (z.liegt) z.ziel = haengt(); z.liegt = null; }
   else if (!z.liegt){
     const s = f.dreh < 0 ? -1 : 1, da = z.blick + z.vblick * .12, wahl = [["bauch", s * PI / 2], ["ruecken", -s * PI / 2], ["seite", 0], ["seite", PI]].map(([art, um]) => [art, da + rund(um - da), Math.cos(um) * s > 0]).sort((a, b) => Math.abs(a[1] - da) - Math.abs(b[1] - da)), [art, um, links] = wahl[Math.random() < .2 ? 1 : 0];
-    z.liegt = { art, um: um + (art === "seite" ? zufall(-.25, .25) : zufall(-.4, .4)) }; z.ziel = LIEGT[art](links); z.auf = AUF[art](links); z.nach = (art === "ruecken" ? -s : s) * 1.15;
+    z.liegt = { art, um: um + (art === "seite" ? zufall(-.25, .25) : zufall(-.4, .4)) }; z.ziel = LIEGT[art](links); z.auf = AUF[+(art === "ruecken")]; z.nach = (art === "ruecken" ? -s : s) * 1.15;
   }
   if (auf > 0){                                        // steht auf: von einer Haltung zur nächsten
-    const [a, b] = z.auf, u = auf < .7 ? weich(.15, .7, auf) : weich(.7, 1, auf), [von, nach] = auf < .7 ? [a, b] : [b, AUF.hoch];
-    z.ziel = Object.fromEntries(Object.keys(von).map(k => [k, von[k].map((q, i) => q + (nach[k][i] - q) * u)]));
+    const [a, b] = z.auf, u = weich(.42, .78, auf), v = weich(.72, 1, auf);
+    z.ziel = Object.fromEntries(Object.keys(HOCH).map(k => [k, HOCH[k].map((q, i) => { const r = a[k][i] + (b[k][i] - a[k][i]) * u; return r + (q - r) * v; })]));
   }
+  const fest = 80 + 440 * weich(0, .5, auf), frei = 1 - weich(.15, .45, auf);      // beim Aufstehen werden die Glieder fest, und die Hände dürfen auf den Boden drücken
   const rest = Math.exp(-z.alt * 14), ab = [z.ort[0] * rest, -4 + z.ort[1] * rest, z.ort[2] * rest];      // die Hüfte, am Anfang noch da, wo sie war
   let unten, R, tiefste, H;
   for (let i = 1; i <= n; i++){
@@ -101,7 +96,7 @@ export function schlackere(z, dt, f){
       return plus(plus(mal(F, stark > 60 ? 60 / stark : 1), dreht, -1), stoss);
     };
     // In der Luft sind die Federn weich, am Boden zieht es ihn in die Lage, in der er liegen bleibt
-    const ziehe = (t, ziel, kraft, K, D) => { for (let j = 0; j < t.q.length; j++){ const k = auf > 0 ? 520 : still ? 60 : t.K[j] + (K - t.K[j]) * g, d = auf > 0 ? 40 : still ? 15 : t.D[j] + (D - t.D[j]) * g; t.v[j] = klemme((t.v[j] + h * (kraft[j] + k * (ziel[j] - t.q[j]))) / (1 + h * d), -26, 26); t.q[j] += h * t.v[j]; } };
+    const ziehe = (t, ziel, kraft, K, D) => { for (let j = 0; j < t.q.length; j++){ const k = auf > 0 ? fest : still ? 60 : t.K[j] + (K - t.K[j]) * g, d = auf > 0 ? 1.8 * Math.sqrt(fest) : still ? 15 : t.D[j] + (D - t.D[j]) * g; t.v[j] = klemme((t.v[j] + h * (kraft[j] + k * (ziel[j] - t.q[j]))) / (1 + h * d), -26, 26); t.q[j] += h * t.v[j]; } };
     const brust = mal(feld([0, 9, 0], rumpf), 1 - g), nacken = mal(feld([0, 17, 0], kopf), 1 - g);      // am Boden liegen sie auf
     ziehe(rumpf, z.ziel.rumpf, [brust[2] * 1.1, 0, -brust[0] * 1.1], 110, 15); halte(rumpf, RUMPF, h);
     ziehe(kopf, z.ziel.kopf, [nacken[2] * 1.5, 0, -nacken[0] * 1.5], 100, 13); halte(kopf, KOPF, h);
@@ -117,10 +112,10 @@ export function schlackere(z, dt, f){
       // Der Boden drückt Ellenbogen, Hand, Knie und Fuß weg, und am Boden bremst er sie
       l = lage(t.q, art); const nach = her(unten), platz = grund - punkt(dort, unten), dickX = 2 + dick * .9, quer = Math.abs(punkt(l.X, nach)) * dickX;
       const druecke = (p, zuviel, ab4) => {
-        const G = l.um.map((a, j) => j < 3 ? punkt(kreuz(a, p), nach) : ab4 ? punkt(kreuz(a, plus(p, l.p1, -1)), nach) : 0), W = [1, .6, 1, 1.5], summe = G.reduce((s, q, j) => s + q * q * W[j], 5), rein = G.reduce((s, q, j) => s + q * t.v[j], 0), weg = zuviel * (1 - Math.exp(-h * 50));
-        G.forEach((q, j) => { t.q[j] -= q * W[j] * weg / summe; if (rein > 0) t.v[j] -= q * W[j] * rein / summe; t.v[j] *= 1 - h * 8; });
+        const G = l.um.map((a, j) => j < 3 ? punkt(kreuz(a, p), nach) : ab4 ? punkt(kreuz(a, plus(p, l.p1, -1)), nach) : 0), W = [1, .6, 1, 1.5], summe = G.reduce((s, q, j) => s + q * q * W[j], 5), rein = G.reduce((s, q, j) => s + q * t.v[j], 0), weg = zuviel * frei * (1 - Math.exp(-h * 50));
+        G.forEach((q, j) => { t.q[j] -= q * W[j] * weg / summe; if (rein > 0) t.v[j] -= q * W[j] * rein * frei / summe; t.v[j] *= 1 - h * 8 * frei; });
       };
-      if (auf > 0) continue;
+      if (!frei) continue;
       const z1 = punkt(l.p1, nach) + quer + dickX * Math.min(Math.abs(punkt(l.Z, nach)), Math.abs(punkt(l.quer, nach))) - platz; if (z1 > 0) druecke(l.p1, z1, false);
       const z2 = punkt(l.p2, nach) + quer + dickX * Math.abs(punkt(l.quer, nach)) - platz; if (z2 > 0) druecke(l.p2, z2, true);
     }

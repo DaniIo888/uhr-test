@@ -5,7 +5,6 @@ import { zeigeModelle } from "/modelle.js";
 import { baueBlockwelt, bau, sobaldNah } from "/blockwelt.js";
 
 const $ = id => document.getElementById(id);
-for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon), " ");
 const hoehlen = [...document.querySelectorAll(".hoehle")];
 const welt = baueBlockwelt({ boden: document.querySelector(".kopf"), hoehlen: () => hoehlen.filter(h => !h.hidden) });
 const wache = new ResizeObserver(() => welt.aendere({}));       // die Höhlen wachsen mit ihrem Inhalt

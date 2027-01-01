@@ -25,40 +25,17 @@
 </header>
 
 <main>
-  <p id="laden" class="kopf auf-himmel" role="status">Lädt …</p>
-
-  <section id="zugang" hidden>
-    <div class="kopf auf-himmel"><h1 id="zugangTitel">Anmelden</h1></div>
-    <div class="hoehle schmal">
-      <form id="zugangForm" class="tafel">
-        <div class="tasten" role="group" aria-label="Anmelden oder neues Konto">
-          <button id="zuAnmelden" class="taste" type="button" aria-pressed="true">Anmelden</button>
-          <button id="zuNeu" class="taste" type="button" aria-pressed="false">Neues Konto</button>
-        </div>
-        <label id="namensFeld" hidden>Name deiner Seite
-          <input id="neuName" autocorrect="off" disabled autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" title="3 bis 20 Zeichen: a–z, Zahlen, _ und -. Keine Umlaute oder Leerzeichen.">
-          <small>3 bis 20 Zeichen: a–z, Zahlen, _ und -. Keine Umlaute oder Leerzeichen.<br>Deine Seite steht dann unter <b id="adresse"></b>. Den Namen kannst du später nicht ändern.</small></label>
-        <label>E-Mail <input id="email" type="email" autocomplete="username" maxlength="200" required></label>
-        <label>Passwort <input id="passwort" type="password" autocomplete="current-password" minlength="10" maxlength="200" required>
-          <small id="passwortHinweis" hidden>Mindestens 10 Zeichen. Merk es dir gut: Es kann nicht zurückgesetzt werden.</small></label>
-        <button id="zugangLos" class="taste gold">Anmelden</button>
-        <p id="zugangMeldung" class="antwort" role="status"></p>
-        <small>Deine E-Mail wird nicht öffentlich angezeigt. <a href="/privacy">Datenschutz</a></small>
-      </form>
-    </div>
-  </section>
-
-  <section id="bearbeiten" hidden>
+  <section id="bearbeiten">
     <div class="kopf auf-himmel">
       <h1>Deine Seite</h1>
       <div class="tasten">
-        <a id="ansehen" class="taste gold" target="_blank"></a>
-        <button id="abmelden" class="taste" type="button"></button>
+        <a id="ansehen" class="taste gold" target="_blank" data-icon="auge"></a>
+        <button id="abmelden" class="taste" type="button" data-icon="abmelden">Abmelden</button>
         <a id="admin" class="taste" href="/admin" data-icon="admin" hidden>Admin</a>
       </div>
       <p id="ausgeblendet" hidden>Deine Seite ist gerade ausgeblendet. Besucher können sie nicht sehen.</p>
     </div>
-    <form id="profilForm">
+    <form id="profilForm" autocomplete="off">
       <div class="hoehle">
         <h2>Aussehen</h2>
         <div class="tafel">
@@ -107,7 +84,7 @@
         <h2>Links</h2>
         <div class="tafel">
           <div id="linkListe"></div>
-          <button id="linkNeu" class="taste" type="button"></button>
+          <button id="linkNeu" class="taste" type="button" data-icon="plus">Link hinzufügen</button>
           <p id="linkVoll" class="klein" hidden>Mehr als 20 Links gehen nicht.</p>
           <fieldset><legend>So sehen die Knöpfe aus</legend><div id="knopfWahl" class="kacheln breit"></div></fieldset>
           <label>Akzentfarbe <input id="akzent" type="color"></label>
@@ -135,7 +112,7 @@
         </div>
       </div>
       <div id="speicherLeiste">
-        <button class="taste gold" id="speichern"></button>
+        <button class="taste gold" id="speichern" data-icon="speichern">Speichern</button>
         <p id="meldung" class="antwort" role="status"></p>
       </div>
     </form>

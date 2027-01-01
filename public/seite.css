@@ -1,5 +1,4 @@
 /* Nur für die Seiten der Nutzer (/<name>), zusätzlich zu style.css und block.css */
-.laedt :is(header,main,footer){visibility:hidden}      /* erst zeigen, wenn klar ist, wie die Seite aussieht. So springt nichts */
 header .taste{white-space:nowrap}
 body{min-height:100svh;display:flex;flex-direction:column}
 main{flex:1}

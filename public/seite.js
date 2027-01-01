@@ -1,46 +1,14 @@
-// Baut die Seite eines Nutzers auf: test.danilo888.de/<name>
-import { icon } from "/icons.js";
-import { baueBlockwelt, bau, sobaldNah, rgb, helligkeit, schriftAuf } from "/blockwelt.js";
+// Bringt Leben in die Seite eines Nutzers: test.danilo888.de/<name>. Name, Text, Links und Farben stehen schon da, die füllt der Server aus (src/nutzer-seite.js).
+import { baueBlockwelt, sobaldNah } from "/blockwelt.js";
 import { baueFigur, kleineFigur, holeSpieler, holeCapes, zeigeCapes } from "/figur.js";
 
-// Aussehen, wenn es die Seite nicht gibt
-const LEER = { uhr: "", akzent: "#ffd66b", hintergrund: "#10141c", welt: "wiese", himmel: "auto", knoepfe: "stein" };
 const $ = id => document.getElementById(id);
-const name = location.pathname.slice(1).toLowerCase();
+const p = JSON.parse($("angaben").textContent);
 const handy = matchMedia("(max-width:760px)");          // wie in block.css
-for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon));
-
-// ---------- Farben ----------
-function aufhellen(farbe){                               // damit dunkle Akzentfarben auf dunklem Grund zu sehen sind
-  let c = rgb(farbe);
-  while (helligkeit(c) < .25) c = c.map(w => w + (255 - w) * .15);
-  return `rgb(${c.map(Math.round)})`;
-}
-function farben(p){
-  const stil = document.documentElement.style;
-  stil.setProperty("--akzent", p.akzent); stil.setProperty("--auf-akzent", schriftAuf(p.akzent));
-  stil.setProperty("--akzent-hell", aufhellen(p.akzent));
-}
-
-// ---------- Name und Links ----------
-function titel(text){
-  $("titel").textContent = text;
-  $("titel").style.setProperty("--zeichen", Math.max(text.length / 2.2, ...text.split(/[\s-]+/).map(w => w.length)));    // je länger, desto kleiner
-}
-function links(p){
-  const liste = $("linkliste");
-  liste.hidden = !p.links.length; liste.dataset.art = p.knoepfe; liste.classList.toggle("viele", p.links.length > 5);
-  liste.append(...p.links.map(l => {
-    const a = bau("a", "taste", bau("i", "", icon(l.icon)), bau("span", "", l.name));
-    a.href = l.url; a.rel = "noopener nofollow ugc";
-    if (!l.url.startsWith("mailto:")) a.target = "_blank";
-    return a;
-  }));
-}
 
 // ---------- Capes ----------
 // laeufer: der Skin, der oben herumläuft
-async function capes(p, laeufer, spieler){
+async function capes(laeufer, spieler){
   const daten = await holeCapes(spieler.id);
   if (!daten.capes.length && !p.cape) return;             // sonst wäre die Höhle leer
   const unten = $("modellHoehle"), vorher = unten.getBoundingClientRect().top;
@@ -64,32 +32,16 @@ async function capes(p, laeufer, spieler){
 
 // ---------- Aufbau ----------
 // Der Hinweis zum Graben klappt 10 Sekunden, nachdem man ihn zum ersten Mal sieht, wieder zu
-function tippWeg(){
-  const tipp = document.querySelector(".tipp");
-  sobaldNah(tipp, () => setTimeout(() => tipp.classList.add("zu"), 10000), 0);
-}
-function zeige(p){
-  tippWeg();
-  farben(p);
-  document.body.classList.toggle("ohne-uhr", !p.uhr);
-  document.body.classList.remove("laedt");
-  return baueBlockwelt({
-    boden: () => handy.matches ? $("szene") : $("oben"),   // am Handy stehen Name und Links schon unter der Erde
-    hoehlen: () => [handy.matches && $("worte"), $("capeHoehle"), $("modellHoehle")].filter(h => h && !h.hidden),
-    welt: p.welt, himmel: p.himmel, farbe: p.hintergrund
-  });
-}
-async function start(){
-  const antwort = await fetch("/api/profile/" + encodeURIComponent(name), { signal: AbortSignal.timeout(12000) }).catch(() => null);
-  let p = antwort?.ok ? (await antwort.json().catch(() => null))?.profil : null;
-  if (!p) return keineSeite(antwort?.status === 404);
-  document.title = p.titel; titel(p.titel);
-  $("kurztext").textContent = p.bio; $("kurztext").hidden = !p.bio;
-  links(p);
-  const mitFigur = !!p.mc;
-  $("uhr").hidden = $("datum").hidden = !p.uhr;      // der Platz ist damit schon frei
-  $("modellHoehle").hidden = !p.modelle.length;
-  const blockwelt = zeige(p), spieler = mitFigur && holeSpieler(p.mc);
+const tipp = document.querySelector(".tipp");
+sobaldNah(tipp, () => setTimeout(() => tipp.classList.add("zu"), 10000), 0);
+const blockwelt = baueBlockwelt({
+  boden: () => handy.matches ? $("szene") : $("oben"),   // am Handy stehen Name und Links schon unter der Erde
+  hoehlen: () => [handy.matches && $("worte"), $("capeHoehle"), $("modellHoehle")].filter(h => h && !h.hidden),
+  welt: p.welt, himmel: p.himmel, farbe: p.farbe
+});
+if (p.verirrt) import("/truthaehne.js").then(m => m.zeigeVerirrten($("szene"))).catch(e => console.warn(e));
+else {
+  const mitFigur = !!p.mc, spieler = mitFigur && holeSpieler(p.mc);
   if (p.uhr) import("/uhren.js").then(m => m.baueUhr(p.uhr)).catch(e => { console.warn(e); $("uhr").hidden = $("datum").hidden = true; });
   try { localStorage.removeItem("uhr:" + location.pathname); } catch {}       // früher konnten Besucher die Uhr wechseln
   $("modellReihe").addEventListener("leer", () => { $("modellHoehle").hidden = true; });      // keins ließ sich laden
@@ -101,23 +53,5 @@ async function start(){
     if (p.truthaehne) m.zeigeTruthaehne([$("worte"), $("capeHoehle"), $("modellHoehle")]);
     if (mitFigur) return import("/laeufer.js").then(l => l.zeigeSkin(async box => kleineFigur(box, await spieler, p.cape, p.elytra)));
   }).catch(e => console.warn(e));
-  if (mitFigur) spieler.then(d => { sobaldNah(document.querySelector(".tipp"), () => capes(p, laeufer, d).catch(e => console.warn(e)), 400); }).catch(e => console.warn(e));
+  if (mitFigur) spieler.then(d => { sobaldNah(tipp, () => capes(laeufer, d).catch(e => console.warn(e)), 400); }).catch(e => console.warn(e));
 }
-
-// ---------- Unbekannte Seite oder Störung ----------
-function ausweg(text, ziel, klasse = ""){
-  return Object.assign(bau("a", "taste " + klasse, text), { href: ziel });
-}
-async function keineSeite(unbekannt){
-  const gueltig = /^[a-z0-9_-]{3,20}$/.test(name);
-  const frei = unbekannt && gueltig && await fetch("/api/available/" + name).then(a => a.json()).then(d => d.frei === true).catch(() => false);
-  titel(frei ? "Diese Seite gibt es noch nicht" : unbekannt ? "Diese Seite gibt es nicht" : "Die Seite lädt gerade nicht");
-  $("kurztext").textContent = !unbekannt ? "Versuch es in einer Minute noch einmal." : frei ? `${location.host}/${name} ist noch frei. Willst du sie haben?` : "Vielleicht ist die Adresse falsch geschrieben.";
-  $("kurztext").hidden = $("auswege").hidden = false;
-  $("auswege").append(!unbekannt ? ausweg("Noch einmal laden", location.href, "gold") : frei ? ausweg("Diese Adresse nehmen", "/account#name=" + name, "gold") : ausweg("Eigene Seite erstellen", "/account#new", "gold"),
-    ausweg("Zur Startseite", "/"));
-  document.body.classList.add("verirrt");
-  zeige(LEER);
-  import("/truthaehne.js").then(m => m.zeigeVerirrten($("szene"))).catch(e => console.warn(e));
-}
-start();

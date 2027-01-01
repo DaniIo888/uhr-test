@@ -3,11 +3,9 @@ import { icon } from "/icons.js";
 import { baueBlockwelt, bau, sobaldNah, ohneLeerzeichen } from "/blockwelt.js";
 import { WELTEN } from "/welt.js";
 import { baueFigur, kleineFigur, holeSpieler, holeCapes, zeigeCapes, ladeBild } from "/figur.js";
-import { NEUES, AUSSERDEM } from "/neues.js";
 
 const $ = id => document.getElementById(id);
 const bewegt = !matchMedia("(prefers-reduced-motion:reduce)").matches;
-for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon), " ");
 $("domain").textContent = location.host;
 
 // ---------- Blockwelt ----------
@@ -25,12 +23,22 @@ const BEISPIEL = "jeb_";                              // bis der Besucher selbst
 let vorschlag = "";                                    // Wunschadresse, solange der Besucher selbst nichts eingetippt hat
 let auftrag = 0, spieler = null, cape = "", elytra = false;
 let nurUnten = false;                                  // das Beispiel gehört nur in die Höhle, nicht zur Figur ganz oben
-// Ganz oben läuft der Film. Ohne 3D bleiben dort nur Himmel und Text
+// Ganz oben läuft der Film als fertiges Video. Erst wenn der Besucher seinen Namen eintippt, malt ihn der Browser selbst, dann mit dem eigenen Skin
 const film = $("film");
-const CAPE = "vanilla:2340c0e03dd24a11b15a8b33c2a7e9e32abb2051b2481d0ba7defd635ca7a933";       // trägt die Figur, bis der Besucher seinen Namen eintippt
-const held = import("/film/film.js").then(m => m.starteFilm(film, { datei: "/skin.png", schmal: true, cape: CAPE }));
-held.then(f => { f.winken(); film.addEventListener("click", e => { if (!e.target.closest("a,button,input,label")) f.winken(); }); })
-  .catch(e => { console.warn(e); film.classList.add("ohne"); document.documentElement.classList.remove("im-film"); if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView(); });
+const video = import("/film/video.js").then(m => m.starteVideo(film));
+let live = null, videoGeht = true;
+function maleSelbst(d){
+  const zurueck = () => { live = Promise.reject(new Error("Zu langsam für den eigenen Film")); live.catch(() => {}); film.querySelector("canvas").style.opacity = 0; video.then(v => v.weiter(), () => {}); };
+  return live ||= import("/film/film.js").then(async m => {
+    const f = await m.starteFilm(film, d, videoGeht && zurueck);
+    f.aendere(lage); setTimeout(() => video.then(v => v.halt(), () => {}), 600); return f;
+  });
+}
+video.then(v => v.geladen).catch(e => {                // der Browser kann das Video nicht: dann eben selbst malen, und ohne 3D bleiben nur Himmel und Text
+  console.warn(e); videoGeht = false;
+  return maleSelbst({ datei: "/skin.png", schmal: true, cape: "vanilla:2340c0e03dd24a11b15a8b33c2a7e9e32abb2051b2481d0ba7defd635ca7a933" });
+}).catch(e => { console.warn(e); film.classList.add("ohne"); document.documentElement.classList.remove("im-film"); if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView(); });
+film.addEventListener("click", e => { if (!e.target.closest("a,button,input,label")) (live || video).then(f => f.winken()).catch(() => {}); });
 let laeufer = null;                                    // der kleine, der herumläuft
 let hinten = null;                                     // zweite Figur, sie zeigt das Cape
 
@@ -39,7 +47,7 @@ function antwort(text, art = ""){
 }
 async function setzeCape(){
   const id = cape;
-  const [, geht] = await Promise.all([nurUnten ? null : held.then(f => f.cape(id, elytra, false)), hinten?.then(f => f.cape(id, elytra, true))].map(p => p?.catch(() => false)));
+  const [, geht] = await Promise.all([nurUnten ? null : live?.then(f => f.cape(id, elytra, false)), hinten?.then(f => f.cape(id, elytra, true))].map(p => p?.catch(() => false)));
   if (id === cape) $("elytraKnopf").hidden = !geht;
 }
 $("elytraKnopf").onclick = () => { elytra = !elytra; $("elytraKnopf").setAttribute("aria-pressed", elytra); setzeCape(); };
@@ -53,7 +61,7 @@ async function zeigeSpieler(name, beispiel = false){
   if (nr !== auftrag) return;
   spieler = d; cape = ""; setzeCape();                  // das alte Cape sofort abnehmen
   if (!beispiel){
-    held.then(f => f.skin(d).then(() => f.winken())).catch(e => console.warn(e));
+    const schon = live; maleSelbst(d).then(async f => { if (schon) await f.skin(d); f.winken(); }).catch(e => console.warn(e));
     probeSkin("/api/image/" + d.skin, d.schmal); $("probeName").textContent = d.name;
     if ($("wunsch").value === vorschlag){ $("wunsch").value = vorschlag = d.name.toLowerCase(); pruefeWunsch(); }
   }
@@ -161,7 +169,7 @@ for (const [id, [name]] of Object.entries(HIMMEL)){
 }
 function verwandle(knopf){
   if (knopf && bewegt) zerfalle(knopf);
-  welt.aendere(lage); held.then(f => f.aendere(lage)).catch(() => {});
+  welt.aendere(lage); live?.then(f => f.aendere(lage)).catch(() => {});
   $("probe").dataset.welt = lage.welt; probeBoden(lage.welt).catch(e => console.warn(e));
   const fest = lage.welt === "nether" || lage.welt === "ende";       // die haben ihren eigenen Himmel
   for (const b of $("himmelWahl").children) b.disabled = fest;
@@ -210,7 +218,7 @@ verwandle();
 sobaldNah($("clocks"), () => import("/uhren.js").then(m => m.baueUhr("spieluhr")).catch(e => console.warn(e)));
 
 // Eigene Modelle bleiben hier im Browser, hochgeladen wird erst auf der Konto-Seite
-const BEISPIELE = ["anarchy", "xp", "briefkasten", "hut"].map(id => ({ id }));
+const BEISPIELE = [["anarchy", "Anarchy Trophy"], ["xp", "XP Trophy"], ["briefkasten", "Briefkasten"], ["hut", "Silvester-Hut 2027"]].map(([id, name]) => ({ id, name }));
 let gezeigt = null;
 async function zeigeModell(eigenes){
   const { zeigeModelle } = await import("/modelle.js");
@@ -250,21 +258,6 @@ addEventListener("drop", e => {
   $("models").scrollIntoView({ block: "nearest" }); probiereModell(e.dataTransfer.files[0]);
 });
 sobaldNah($("models"), () => { if (!gezeigt) zeigeModell().catch(e => console.warn(e)); });
-
-// ---------- Neuigkeiten ----------
-const zeile = e => {
-  const titel = e.ort ? Object.assign(bau("a", "", e.titel), { href: e.ort }) : e.titel;
-  return bau("li", "", icon(e.icon), bau("b", "", titel), e.text);
-};
-let tag, liste;
-for (const e of NEUES){
-  if (e.datum !== tag){
-    tag = e.datum; liste = bau("ul");
-    $("neues").append(bau("h3", "", new Date(tag + "T12:00").toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })), liste);
-  }
-  liste.append(zeile(e));
-}
-$("ausserdem").append(...AUSSERDEM.map(zeile));
 
 // ---------- Eigene Adresse ----------
 let warte;

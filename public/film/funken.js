@@ -1,7 +1,8 @@
 // Alles, was fliegt, glüht und staubt: Blüten, Schnee und Glühwürmchen, Grashalme beim Abheben, der Strahl der Rakete, die Glut beim Sturz, der Aufprall, Funken im Schacht.
 // Kein Teilchen hat ein Gedächtnis: Der Shader rechnet jedes aus seiner Nummer, der Zeit und der Stelle im Film aus. Deshalb läuft alles auch rückwärts richtig.
 import { schaue } from "/film/motor.js";
-import { szene, K, weich, misch, klemme } from "/film/drehbuch.js";
+import { szene, K } from "/film/drehbuch.js";
+import { weich, misch, klemme } from "/film/ablauf.js";
 
 const BAHN = 32, DP = .0011, UHR = 45;                 // so viele Stellen der Flugbahn kennt der Shader, ihr Abstand in p, Sekunden je p
 

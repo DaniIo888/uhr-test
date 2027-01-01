@@ -1,13 +1,17 @@
-/* Der Film ganz oben auf der Startseite (film/film.js). Die Bühne bleibt beim Scrollen stehen, der Text darüber scrollt normal weg */
+/* Der Film ganz oben auf der Startseite: als Video (film/video.js) oder mit eigenem Skin (film/film.js). Die Bühne bleibt beim Scrollen stehen, der Text darüber scrollt normal weg */
 header{position:absolute;inset:0 0 auto;z-index:2}
 #film{--rand:0px;position:relative}                          /* --rand: so viel verdeckt am Handy die Adressleiste, solange sie da ist */
 .buehne{position:absolute;inset:0;overflow:hidden;contain:strict}
 .buehne canvas{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0;transition:opacity .5s}
+.video{position:absolute;inset:0;transform:scale(1.035)}
+.video :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 65%}
+.video video{opacity:0;transition:opacity .3s}
+.video .an{opacity:1}
 .buehne.bereit canvas{opacity:1}
 .buehne.bereit.los canvas{transition:none}
 #film #oben{position:relative;z-index:1;box-sizing:border-box;max-width:1120px;min-height:100svh;margin:0 auto;padding:96px 20px 40px;display:grid;align-content:center;pointer-events:none}
 #oben .worte{position:relative;width:min(56%,600px)}
-#film:not(.ohne) .bereit~#oben .worte::before{content:"";position:absolute;inset:-70px -160px;z-index:-1;background:radial-gradient(closest-side,#07080c99,#07080c70 50%,#07080c00)}      /* weicher Schatten, damit man den Text vor Blumen und Gras lesen kann */
+#film:not(.ohne) #oben .worte::before{content:"";position:absolute;inset:-70px -160px;z-index:-1;background:radial-gradient(closest-side,#07080c99,#07080c70 50%,#07080c00)}      /* weicher Schatten, damit man den Text vor Blumen und Gras lesen kann */
 header :is(.marke,nav a:not(.taste)){color:#fff;text-shadow:0 1px 2px #000c,0 0 8px #000c,0 0 20px #000a}
 #oben :is(a,form){pointer-events:auto}
 #oben .worte{color:#fff}                                   /* steht vor Hügeln und Bäumen, deshalb immer hell mit dunklem Rand */
@@ -25,7 +29,8 @@ header :is(.marke,nav a:not(.taste)){color:#fff;text-shadow:0 1px 2px #000c,0 0 
 .los-gehts{position:absolute;inset:auto 0 calc(22px + var(--rand));margin:0;text-align:center;transition:opacity .3s;pointer-events:none}
 .los-gehts span{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:#0c0d12d9;color:#fff;font-weight:600;animation:wippt 1.8s ease-in-out infinite}
 @keyframes wippt{50%{translate:0 7px}}
-.los .los-gehts{opacity:0}
+.los .los-gehts,.laedt-noch{opacity:0}
+.los.wartet .laedt-noch{opacity:1;transition-delay:.4s}
 /* Höhe wie die Punkteleiste im Spiel */
 .hoehe{position:absolute;left:50%;bottom:calc(18px + var(--rand));translate:-50%;width:min(420px,100% - 210px);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
 .hoehe b{font:400 1.6rem/1 Pixel,system-ui,sans-serif;color:#a4ec4c;text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000;font-variant-numeric:tabular-nums}
@@ -44,7 +49,7 @@ header :is(.marke,nav a:not(.taste)){color:#fff;text-shadow:0 1px 2px #000c,0 0 
   #oben .worte{width:auto}
   #oben .worte>p{font-size:1.05rem;margin-bottom:16px}
   #oben .schild{margin-top:max(270px,52svh)}                   /* davor steht der Skin */
-  #film:not(.ohne) .bereit~#oben .worte::before{inset:-90px -16px auto;height:420px;background:linear-gradient(#07080c99,#07080c80 60%,#07080c00)}
+  #film:not(.ohne) #oben .worte::before{inset:-90px -16px auto;height:420px;background:linear-gradient(#07080c99,#07080c80 60%,#07080c00)}
   .szene,.szene.rechts{inset:auto 18px calc(84px + var(--rand));width:auto;font-size:1.05rem}
   .szene:not(.gross)::before{inset:-60px -18px -100px;background:linear-gradient(#07080c00,#07080ca6 45%,#07080c99)}
   .hoehe{left:16px;translate:none;width:calc(100% - 168px)}

@@ -4,31 +4,15 @@
 //
 // 0–.055 Wiese · .055–.1 Anlauf · .1–.145 Tiefflug · .145–.21 steil hoch durch die Wolken · .21–.27 Gleiten über den Wolken · .29–.45 Links
 // .45–.555 Rakete · .56–.72 Inseln · .72–.84 Sturz mit dem Hammer · .84 Aufprall · .872–1 Fall durch den Schacht
-export const KNALL = .84, ENDE = .92;
+import { KNALL, HOEHE, ALL, spur, misch, klemme, weich, zwischen } from "/film/ablauf.js";
 const PI = Math.PI, GRAD = PI / 180;
-export const misch = (a, b, t) => a + (b - a) * t, klemme = (w, von = 0, bis = 1) => Math.max(von, Math.min(bis, w));
 export const mischF = (a, b, t) => a.map((x, i) => misch(x, b[i], t));
-export const weich = (von, bis, w) => { const t = klemme((w - von) / (bis - von)); return t * t * (3 - 2 * t); };
-export const zwischen = (p, von, bis, rand = .02) => weich(von, von + rand, p) * (1 - weich(bis - rand, bis, p));
-// Eine Kurve durch die Punkte [p, Wert]. Sie schießt nie darüber hinaus und hat keine Knicke
-export function spur(...punkte){
-  const steil = punkte.slice(1).map(([x, y], i) => (y - punkte[i][1]) / (x - punkte[i][0]));
-  const m = punkte.map((_, i) => !i || i === punkte.length - 1 || steil[i - 1] * steil[i] <= 0 ? 0 : 2 * steil[i - 1] * steil[i] / (steil[i - 1] + steil[i]));
-  return p => {
-    if (p <= punkte[0][0]) return punkte[0][1];
-    const i = punkte.findIndex(q => q[0] > p) - 1;
-    if (i < 0) return punkte.at(-1)[1];
-    const [a, ya] = punkte[i], [b, yb] = punkte[i + 1], h = b - a, t = (p - a) / h, u = 1 - t;
-    return ya * (1 + 2 * t) * u * u + yb * t * t * (3 - 2 * t) + h * t * u * (m[i] * u - m[i + 1] * t);
-  };
-}
 // Für die Kamera noch etwas glatter, damit nichts ruckt
 const sanft = (...punkte) => { const f = spur(...punkte), b = .008; return p => (f(p - b) + 2 * f(p - b / 2) + 2 * f(p) + 2 * f(p + b / 2) + f(p + b)) / 8; };
 
 // ---------- Der Skin: wo er ist und wie er liegt ----------
 // Nach dem Aufprall sackt die Scholle unter ihm so viel ab
 const GRUND = .6;
-const HOEHE = spur([.098, 0], [.106, 1.15], [.118, .45], [.131, .8], [.145, 5], [.165, 15], [.185, 26], [.202, 36], [.213, 44], [.228, 47.5], [.25, 49.5], [.268, 54], [.292, 92], [.45, 200], [.47, 228], [.53, 560], [.55, 626], [.565, 639], [.6, 640], [.71, 641.5], [.733, 642.4], [.75, 600], [.775, 405], [.795, 192], [.807, 92], [.814, 52], [.8205, 31], [.829, 17], [.835, 8], [KNALL, 0], [.872, 0], [.884, -5], [.9, -16], [.92, -30], [.95, -43], [.985, -53], [1, -55]);
 const FX = spur([.072, 0], [.1, -.3], [.125, -.9], [.15, -.4], [.19, .7], [.225, 0], [.25, -.9], [.28, .4], [.32, 0], [.885, 0], [.93, -1.25]);
 const FZ = spur([.072, 0], [.098, -6.4], [.118, -14], [.132, -19.5], [.158, -27], [.2, -35], [.262, -56], [.3, -62], [.455, -62], [.545, 0]);
 const DREH = spur([0, .24], [.05, .3], [.08, -PI], [.3, -PI], [.36, -2.8], [.42, -2.65], [.445, -2.55], [.482, -1.5], [.54, -1.3], [.575, -1.25], [.62, -.75], [.66, -.25], [.695, .15], [.735, .42], [.812, .5], [KNALL, -.12]);
@@ -101,9 +85,6 @@ const BLENDE = sanft([0, .34], [.055, .36], [.1, .2], [.15, .1], [.2, .08], [.22
 const BODENKAM = .5;                                   // tiefer kommt die Kamera auf der Wiese nicht
 
 export const K = { HOEHE, FX, FZ, DREH, NEIGUNG, SCHRAEG, SCHRAUBE, KREIS };      // inseln.js und funken.js richten sich danach
-const ALL = p => weich(.268, .375, p) * (1 - weich(.765, .822, p));          // 0: unser Himmel, 1: Weltall
-// Was die Höhenanzeige sagt
-export const hoeheFuer = p => 64 + HOEHE(p) * (p > .26 && p < .83 ? misch(1, 15.5, ALL(p)) : 1);
 
 // Skin und Kamera an der Stelle p, ohne alles, was von der Zeit abhängt. seiten: Breite durch Höhe des Bildes. winkel in Bogenmaß
 // sackt: so viel ist der Boden unter ihm gesunken · dreh, kippt, hoch: so viel ist die Kamera noch verstellt

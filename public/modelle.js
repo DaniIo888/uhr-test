@@ -1,13 +1,5 @@
 // Zeigt Blockbench-Modelle in 3D. Jedes bekommt eine Karte (<figure>), drehbar mit Maus, Finger oder Pfeiltasten.
 // Wie groß eine Karte ist, bestimmt das CSS der Seite: figure.klein, figure.mittel, figure.gross.
-// Danilos eigene Modelle. Neues Modell: Datei nach public/modelle/ legen, hier und im Server eintragen. Kürzel: [Datei, Name]
-export const MODELLE = {
-  figur:       ["skin.bbmodel",               "Danilos Figur"],
-  anarchy:     ["anarchy_trophy.bbmodel",     "Anarchy Trophy"],
-  xp:          ["xp_trophy.bbmodel",          "XP Trophy"],
-  briefkasten: ["briefkasten.bbmodel",        "Briefkasten"],
-  hut:         ["silvester_hut_2027.bbmodel", "Silvester-Hut 2027"]
-};
 
 // liste: [{id, name, groesse}], mit {daten} auch ein Modell, das noch nicht hochgeladen ist. weg() räumt alles wieder auf.
 export function zeigeModelle(liste, ziel){
@@ -24,7 +16,7 @@ export function zeigeModelle(liste, ziel){
 
   for (const m of liste){
     const rahmen = document.createElement("figure"), bild = document.createElement("canvas"), titel = document.createElement("figcaption");
-    const name = m.name || (Object.hasOwn(MODELLE, m.id) ? MODELLE[m.id][1] : "");
+    const { name } = m;
     rahmen.className = ["klein", "mittel", "gross"].includes(m.groesse) ? m.groesse : "mittel";
     bild.style.cssText = "display:block;width:100%;aspect-ratio:1;touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none";   // senkrecht wischen scrollt weiter die Seite
     bild.tabIndex = 0; bild.setAttribute("role", "img"); bild.setAttribute("aria-label", (name || "3D-Modell") + ", mit den Pfeiltasten drehbar");
@@ -37,7 +29,7 @@ export function zeigeModelle(liste, ziel){
 
   async function lade(k){
     try {
-      const { netze, zoom } = baueNetze(await hole(k.m));
+      const modell = await hole(k.m), { netze, zoom } = modell.netze ? modell : baueNetze(modell);
       for (const n of netze){ n.bild = new Image(); n.bild.src = n.quelle; await n.bild.decode(); }
       if (signal.aborted) return;
       k.netze = netze; k.zoom = zoom; wach();
@@ -48,11 +40,12 @@ export function zeigeModelle(liste, ziel){
   }
   async function hole({ id, daten }){
     if (daten) return daten;
-    const eigenes = Object.hasOwn(MODELLE, id);
-    const antwort = await fetch(eigenes ? "/modelle/" + MODELLE[id][0] : "/api/model/" + encodeURIComponent(id), { signal });
+    const eigenes = !/^[0-9a-f]{32}$/.test(id);        // Danilos Modelle haben kurze Kürzel und sind schon fertig ausgerechnet (siehe bauen.mjs)
+    const antwort = await fetch(eigenes ? `/modelle/${id}.json` : "/api/model/" + id, { signal });
     if (!antwort.ok) throw new Error(`Modell ${id}: ${antwort.status}`);
     const m = await antwort.json();
-    return eigenes ? (await import("/modell-datei.js")).wandle(m) : m;   // Danilos Dateien kommen direkt aus Blockbench
+    for (const n of m.netze ?? []) n.daten = new Float32Array(Uint8Array.from(atob(n.daten), z => z.charCodeAt()).buffer);
+    return m;
   }
   function entferne(k){
     for (const o of [lader, seher, mass]) o.unobserve(k.bild);

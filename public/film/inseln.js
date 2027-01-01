@@ -2,7 +2,8 @@
 import { raum, sammle, streu, BLOCK_VERTEX, BLOCK_STOFF, KACHEL, SEITEN, LAMPEN, DURCHSICHTIG } from "/film/bloecke.js";
 import { icon } from "/icons.js";
 import { stelle, minus, plus, punkt, kreuz, norm } from "/film/motor.js";
-import { stand, K, misch, klemme, weich } from "/film/drehbuch.js";
+import { stand, K } from "/film/drehbuch.js";
+import { misch, klemme, weich } from "/film/ablauf.js";
 
 const PI = Math.PI, hex = f => [1, 3, 5].map(i => (parseInt(f.slice(i, i + 2), 16) / 255) ** 2.2);
 // Weiches Rauschen, 0 bis 1

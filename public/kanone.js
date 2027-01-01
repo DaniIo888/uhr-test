@@ -2,6 +2,7 @@
 // auf den Knopf zum Wiederherstellen drückt. Nur die Uhr baut der Skin selbst wieder auf (reparieren() in laeufer.js).
 // Kaputte Links sind nur unsichtbar: Mit der Tastatur kommt man weiter hin.
 import { bau } from "/blockwelt.js";
+import { rahmen } from "/welt.js";
 import { wesen, welt, gehalten, ruhig, zufall, eins, landung, spalte, messe, feste, nebenbei, unterbrich, allesHeil } from "/leben.js";
 import { ton } from "/sounds.js";
 
@@ -57,7 +58,7 @@ function maleSchnur(c, X, Y){
 }
 
 // ---------- Zielen ----------
-const lageVon = e => { const r = e.getBoundingClientRect(), hier = scrollY - welt.oben; return { e, l: r.left, r: r.right, o: r.top + hier, u: r.bottom + hier }; };
+const lageVon = e => { const r = rahmen(e), hier = scrollY - welt.oben; return { e, l: r.left, r: r.right, o: r.top + hier, u: r.bottom + hier }; };
 export const lagen = liste => liste.filter(e => e.isConnected).map(lageVon).filter(k => k.r > k.l && k.u > k.o);
 // Uhr, Datum und Links. Die Knöpfe auf der Startseite bleiben heil, die braucht man noch
 const ziele = () => lagen(feste("[data-sprengbar]").filter(e => e.localName !== "button"));

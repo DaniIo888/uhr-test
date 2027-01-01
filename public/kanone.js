@@ -3,7 +3,7 @@
 // Kaputte Links sind nur unsichtbar: Mit der Tastatur kommt man weiter hin.
 import { bau } from "/blockwelt.js";
 import { rahmen } from "/welt.js";
-import { wesen, welt, gehalten, ruhig, zufall, eins, landung, spalte, messe, feste, nebenbei, unterbrich, allesHeil } from "/leben.js";
+import { wesen, gaeste, welt, gehalten, ruhig, zufall, eins, landung, spalte, messe, feste, nebenbei, schleudere, verletze, schrei, allesHeil } from "/leben.js";
 import { ton } from "/sounds.js";
 
 const blatt = new Image(); blatt.src = "/figuren/gegenstaende.png";
@@ -146,7 +146,7 @@ function* krater(schaden, x){
     zeige();                                            // die Zeichenfläche hat sich in der Stille abgebaut
     beben(true); welt.klang("tief", mitte, sicht + innerHeight / 2, { hoch: 1 });
     for (const k of ziele()) if (k.l < mitte + R && k.r > mitte - R && k.u > sicht - 2 * B && (!schaden.demo || k.u > schaden.boden - 9 * B)){ zerbrich(k); schaden.dinge.push(k.e); }
-    messe(); stosse(mitte, von * B, R);
+    messe(); stosse(mitte, von * B, R, 9);
     for (let r = von, bis = von; r < unten;){
       bis += 75 * (yield);
       if (B !== welt.block) break;
@@ -170,18 +170,20 @@ function knall(x, y, kraft, schaden){
   for (let j = z - n; j <= z + n; j++) for (let i = s - n; i <= s + n; i++) if (Math.hypot((i + .5) * B - x, (j + .5) * B - y) <= r * zufall(.85, 1.05)) sprenge(i, j, schaden);
   let kaputt = false;
   for (const k of ziele()) if (Math.hypot(Math.max(k.l - x, 0, x - k.r), Math.max(k.o - y, 0, y - k.u)) < r * .75){ zerbrich(k); schaden.dinge.push(k.e); kaputt = true; }
-  stosse(x, y, r); rauche(x, y, r, 11);
+  stosse(x, y, r, 6); rauche(x, y, r, 11);
   return kaputt;
 }
-// Schleudert alle weg, die in der Nähe stehen
-function stosse(x, y, r){
-  const B = welt.block;
-  for (const t of wesen){
-    if (t === gehalten || t.tot || t.brett || t.element.hidden || Math.hypot(t.x - x, t.y - B - y) > r + 1.6 * B || t.flog > performance.now()) continue;
-    unterbrich(t); t.flog = performance.now() + 1500;
-    const d = Math.sign(t.x - x) || eins([-1, 1]);
-    Object.assign(t, { steht: false, auf: null, tut: "faellt", geworfen: true, partner: null, ziel: null, liegt: 0, vx: d * zufall(3, 7) * B, vy: -zufall(8, 13) * B, vdreh: ruhig.matches ? 0 : d * zufall(200, 500) });
-    welt.klang(t.art ? "huhn-weh" : "weh", t.x, t.y, { laut: .6, ...(t.art && { hoch: .8 }) });
+// Die Druckwelle schleudert alle weg, auch Gäste. Je näher, desto weiter fliegen sie und desto mehr Herzen kostet es. herzen: genau in der Mitte, Truthähne verlieren nur halb so viele
+function stosse(x, y, r, herzen){
+  const B = welt.block, jetzt = performance.now();
+  for (const t of [...wesen, ...gaeste]){
+    const dx = t.x - x, dy = t.y - t.hoch * B / 2 - y, fern = Math.hypot(dx, dy) || 1, nah = 1 - fern / (r + 2 * B);
+    if (nah <= 0 || t === gehalten || t.geschuetzt || t.element.hidden || t.flog > jetzt) continue;
+    t.flog = jetzt + 250;                              // der nächste Knall wirft ihn gleich noch einmal herum
+    const tempo = (9 + 12 * nah) * B, d = Math.sign(dx) || eins([-1, 1]), grenze = v => Math.max(-20 * B, Math.min(20 * B, v));
+    if (!(t.verschont > jetzt)) schrei(t, .6);
+    verletze(t, Math.max(1, herzen * nah * (t.art ? .5 : 1)));
+    schleudere(t, grenze(t.vx * .4 + d * tempo * Math.max(.3, Math.abs(dx / fern)) * zufall(.5, .9)), grenze(-tempo * (.75 + .25 * Math.max(0, -dy / fern)) * zufall(.8, 1.1)), d * zufall(250, 620));
   }
 }
 function rauche(x, y, r, zahl){

@@ -151,7 +151,9 @@ function* funkeln(K){
   for (let t = 0; !K.ende; t -= yield){
     const offen = K.portale.filter(q => q.an && !q.zu), q = eins(offen); if (!q) continue;
     welt.halteKlang("portal", K.tor.x, K.tor.y, { laut: Math.min(1, .4 + offen.length * .1) });
-    if (t <= 0){ t = .3; welt.funken(q.x + zufall(-.4, .4) * q.b, q.y - zufall(.2, .8) * q.h, LILA, 3); }
+    if (t > 0) continue;
+    t = .3; welt.funken(q.x + zufall(-.4, .4) * q.b, q.y - zufall(.2, .8) * q.h, LILA, 3);
+    for (const q of K.portale) q.el.classList.toggle("lahm", K.lahm && q !== K.tor);      // auf langsamen Rechnern bewegt sich nur noch die Fläche vom großen Tor
   }
 }
 // Die Fläche flackert und geht aus, dann bricht der Rahmen Stein für Stein weg, der oben in der Mitte zuletzt: Auf dem steht vielleicht noch der Skin
@@ -207,7 +209,7 @@ function* maler(K){
   // Solange die Portale aufgehen, ist Zeit: Da malt er schon alles vor, was sie gleich brauchen
   const vorrat = [["geht", "duckt", "springt", "faellt", "steht"], 0, ["umsehen", "schaut", "schwert"], 1, 2].flatMap(was => Array.isArray(was) ? was.flatMap(tut => Array.from({ length: BILDER[tut][0] }, (_, i) => () => hole(`${tut} ${i}`, true, tut, false, i, null))) : Array(27).fill(() => filme[was].weiter.next()));
   M.male = () => {
-    const t = performance.now() / 1000; bildzeit += (Math.min(.1, t - zuletzt) - bildzeit) * .1; zuletzt = t; nr++; frei = bildzeit > .021 ? 1 : 2;
+    const t = performance.now() / 1000; bildzeit += (Math.min(.1, t - zuletzt) - bildzeit) * .1; zuletzt = t; nr++; frei = bildzeit > .021 ? 1 : 2; K.lahm = bildzeit > (K.lahm ? .024 : .032);
     while (frei > (K.phase === "ankunft" || K.phase === "antreten" ? 0 : 1) && vorrat.length) vorrat.shift()();
   };
   // Schlaff: Der Film läuft weiter, bis etwas passiert. Fliegt er länger, geht es in der Luft hin und her
@@ -229,7 +231,7 @@ function* maler(K){
     return (s.davor && seit < .1 && hole(`${s.war}>${tut}`, frei > 1, tut, vorne, nr, s.davor.haltung)) || hole(`${tut} ${nr}${vorne ? " vorne" : ""}`, frei > 0 || !s.bild, tut, vorne, nr, null);
   };
   K.zeige = s => {
-    if (s.element.hidden) return;
+    if (s.element.hidden || (K.lahm && s.bild && (nr + s.nr) % 2)) return;      // auf langsamen Rechnern bekommt jeder nur jedes zweite Mal ein neues Bild
     const b = (s.schlaff || s.liegt > .3 ? fliegt : bewegt)(s, performance.now() / 1000), { canvas } = s.c, mass = `${s.seite * s.gross} ${s.gross}`;
     if (mass !== s.mass) canvas.style.scale = s.mass = mass;
     if (!b || b === s.bild) return;
@@ -242,7 +244,7 @@ function* maler(K){
   [A, Z].forEach((g, i) => { const { male, figur } = g; g.male = () => { figur.canvas.style.scale = g.gross; if (bildzeit > .021 && (nr + i) % 2 && g.war === g.element.hidden) return; g.war = g.element.hidden; male(); const an = !figur.renderPaused; figur.renderPaused = true; if (an) figur.render(); }; });
 }
 function neuerSoldat(K, q){
-  const { M, A } = K, s = neues("skin soldat", M.breit, M.hoch, { bildBreit: M.bildBreit, bildHoch: M.bildHoch, voll: 5, von: A.von, bis: A.bis, boden: A.boden, gross: 1, phase: zufall(0, 9), takt: zufall(0, 9) }, gaeste);
+  const { M, A } = K, s = neues("skin soldat", M.breit, M.hoch, { bildBreit: M.bildBreit, bildHoch: M.bildHoch, voll: 5, von: A.von, bis: A.bis, boden: A.boden, gross: 1, phase: zufall(0, 9), takt: zufall(0, 9), nr: K.leute.length }, gaeste);
   s.c = leinwand(1, 1); s.element.append(s.c.canvas); s.element.hidden = true; s.male = () => K.zeige(s);
   s.punkt = () => [s.x + s.richtung * .45 * welt.block, s.y - 1.3 * welt.block];
   K.leute.push(s); return s;

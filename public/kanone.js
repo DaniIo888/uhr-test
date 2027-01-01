@@ -127,7 +127,7 @@ function* falle(schaden){
           continue;
         }
         t.y = grund; t.vy = 0;
-        if (!t.liegt){ t.liegt = true; welt.klang("schritt-sand", t.x, t.y, { laut: .7 }); welt.klang("lunte", t.x, t.y, { laut: .5, abstand: .3 }); }
+        if (!t.liegt){ t.liegt = true; welt.klang("tnt-landung", t.x, t.y, { laut: .7 }); welt.klang("lunte", t.x, t.y, { laut: .5, abstand: .3 }); }
       }
       if (kaputt) messe();                              // was weg ist, hält das nächste TNT nicht mehr auf
     }
@@ -140,11 +140,11 @@ function* krater(schaden, x){
   x = welt.breite > 2 * R ? Math.max(R, Math.min(welt.breite - R, x)) : welt.breite / 2;
   const s = Math.round(x / B), mitte = s * B, von = Math.round(schaden.boden / B), unten = Math.ceil(welt.tief / B), sicht = scrollY - welt.oben;
   try {
-    welt.klang("lade", mitte, sicht + innerHeight / 2, { hoch: 1 });
+    welt.klang("lade", mitte, sicht + innerHeight / 2);
     for (let zeit = 0; zeit < LUNTE;) zeit += yield;
     if (!ruhig.matches) blitz = .45;
     zeige();                                            // die Zeichenfläche hat sich in der Stille abgebaut
-    beben(true); welt.klang("tief", mitte, sicht + innerHeight / 2, { hoch: 1 });
+    beben(true); welt.klang("tief", mitte, sicht + innerHeight / 2);
     for (const k of ziele()) if (k.l < mitte + R && k.r > mitte - R && k.u > sicht - 2 * B && (!schaden.demo || k.u > schaden.boden - 9 * B)){ zerbrich(k); schaden.dinge.push(k.e); }
     messe(); stosse(mitte, von * B, R, 9);
     for (let r = von, bis = von; r < unten;){
@@ -154,7 +154,7 @@ function* krater(schaden, x){
         const l = s - TIEF - (r > von && Math.random() < .3), n = s + TIEF + (r > von && Math.random() < .3);      // der Rand ist ein bisschen zackig
         for (let i = l; i < n; i++) sprenge(i, r, schaden, true);
         if (r % 2 === 0) rauche(mitte + zufall(-.7, .7) * R, (r + .5) * B, 2.6 * B, 8);
-        if (r % 4 === 0) welt.klang("explosion", mitte, r * B, { hoch: zufall(.55, .9), abstand: .05 });
+        if (r % 4 === 0) welt.klang("explosion", mitte, r * B, { hoch: zufall(.6, .95), laut: .7, abstand: .05 }); else if (r % 4 === 2) welt.klang("brocken", mitte, r * B, { laut: .8, abstand: .1 });
       }
     }
     for (let zeit = 0; zeit < .5;) zeit += yield;
@@ -166,7 +166,7 @@ function* krater(schaden, x){
 const sprenge = (i, j, schaden, alles) => welt.sprenge(i, j, alles) || (welt.istBrett(i, j) && welt.grabe(i, j));
 function knall(x, y, kraft, schaden){
   const B = welt.block, r = kraft * B, s = spalte(x), z = Math.floor(y / B), n = Math.ceil(kraft);
-  welt.klang("explosion", x, y, { hoch: zufall(.7, 1.05), laut: .8, abstand: .07 });
+  welt.klang("explosion", x, y, { hoch: zufall(.85, 1.1), laut: .85, abstand: .07 }); welt.klang("brocken", x, y, { laut: .9, abstand: .18 });
   for (let j = z - n; j <= z + n; j++) for (let i = s - n; i <= s + n; i++) if (Math.hypot((i + .5) * B - x, (j + .5) * B - y) <= r * zufall(.85, 1.05)) sprenge(i, j, schaden);
   let kaputt = false;
   for (const k of schaden.schone ? [] : ziele()) if (Math.hypot(Math.max(k.l - x, 0, x - k.r), Math.max(k.o - y, 0, y - k.u)) < r * .75){ zerbrich(k); schaden.dinge.push(k.e); kaputt = true; }
@@ -204,7 +204,7 @@ function zerbrich({ e, l, r, o, u }){
     brocken.push({ x, y, b, h, bild, farbe: eins(farben), teil: bild && [(i % sp) / sp * bild.width, Math.floor(i / sp) / re * bild.height, bild.width / sp, bild.height / re],
       vx: ((x - (l + r) / 2) / (r - l) * 9 + zufall(-3, 3)) * B, vy: -zufall(3, 11) * B, dreh: 0, vdreh: zufall(-9, 9), leben: zufall(.8, 1.5) });
   }
-  if (bild) welt.klang("bruch-glas", (l + r) / 2, o); else if (e.id !== "datum") welt.klang("bruch-block", (l + r) / 2, o);
+  if (bild) welt.klang("uhr-kaputt", (l + r) / 2, o); else if (e.id !== "datum") welt.klang("link-kaputt", (l + r) / 2, o);
   e.classList.remove("heil"); e.classList.add("kaputt");
 }
 

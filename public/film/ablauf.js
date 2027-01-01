@@ -1,5 +1,5 @@
 // Der Ablauf des Films beim Scrollen. Er gilt für das fertige Video (video.js) und für den Film, den der Browser selbst malt (film.js).
-import { ton } from "/sounds.js";
+import { ton, halte, hole } from "/sounds.js";
 
 export const KNALL = .84, ENDE = .92;                  // hier schlägt er auf, ab hier wird der Film durchsichtig
 export const misch = (a, b, t) => a + (b - a) * t, klemme = (w, von = 0, bis = 1) => Math.max(von, Math.min(bis, w));
@@ -25,13 +25,14 @@ export const ALL = p => weich(.268, .375, p) * (1 - weich(.765, .822, p));      
 const hoeheFuer = p => 64 + HOEHE(p) * (p > .26 && p < .83 ? misch(1, 15.5, ALL(p)) : 1);
 
 export const ruhig = matchMedia("(prefers-reduced-motion:reduce)"), handy = matchMedia("(max-width:760px)");
-const KLAENGE = [[.102, "rakete", .5], [.455, "rakete", .8], [.68, "metall", .5], [KNALL, "explosion", 1], [KNALL + .012, "bruch-block", .8]];
+const KLAENGE = [[.102, "film-start"], [.455, "film-schub"], [.68, "film-hammer"], [KNALL, "film-einschlag"], [KNALL + .012, "film-truemmer"]];
 
 // bilder: Was beim Fall durch den Schacht durchsichtig wird, darunter kommt die Blockwelt der Seite
 export function baueAblauf(film, bilder){
   const buehne = film.querySelector(".buehne"), hoehe = buehne.querySelector(".hoehe b"), balken = buehne.querySelector(".hoehe i"), wurzel = document.documentElement;
   const szenen = [...buehne.querySelectorAll("[data-von]")].map(e => ({ e, von: +e.dataset.von, bis: +e.dataset.bis, war: -1 }));
-  let ist = null, vorher = null, zuletzt = 0, weite = innerWidth;
+  let ist = null, vorher = null, zuletzt = 0, weite = innerWidth, saust = 0, still = 0;
+  if (!ruhig.matches) hole("film");
   function schrift(p){
     for (const s of szenen){ const an = zwischen(p, s.von, s.bis, .018); if (an !== s.war){ s.war = an; s.e.style.opacity = an; s.e.style.translate = `0 ${(1 - an) * (p < (s.von + s.bis) / 2 ? 26 : -26)}px`; } }
     for (const b of bilder) b.style.opacity = 1 - weich(ENDE, .985, p);
@@ -48,8 +49,13 @@ export function baueAblauf(film, bilder){
         if (zuletzt > 0 && zuletzt < 1) scrollTo({ top: film.offsetTop + zuletzt * (film.offsetHeight - buehne.offsetHeight), behavior: "instant" });
       }
       const z = zuletzt = ziel(); ist = ist === null ? z : Math.abs(z - ist) < .0002 ? z : misch(ist, z, 1 - Math.exp(-dt * 5.5));
-      if (vorher !== null && ist > vorher && ist - vorher < .05) for (const [wann, name, laut] of KLAENGE) if (vorher < wann && ist >= wann) ton(name, { laut });
-      const schritt = vorher === null ? 0 : ist - vorher; schrift(ist); vorher = ist;
+      if (vorher !== null && ist > vorher && ist - vorher < .05) for (const [wann, name] of KLAENGE) if (vorher < wann && ist >= wann) ton(name);
+      const schritt = vorher === null ? 0 : ist - vorher, schnell = Math.abs(schritt) / Math.max(dt, .004); schrift(ist); vorher = ist;
+      // Der Wind saust so schnell, wie gescrollt wird. Im Weltall summt es, und ein paar Sekunden nach dem Scrollen wird es still
+      saust += (schnell - saust) * Math.min(1, dt * 6); still = schnell > .002 ? 0 : still + dt;
+      const wind = (zwischen(ist, .745, KNALL, .008) + .5 * zwischen(ist, .104, .27, .03)) * weich(.008, .1, saust), all = ALL(ist) * weich(7, 3, still);
+      if (wind > .02) halte("film-wind", { laut: wind, hoch: .8 + Math.min(.5, saust * 2), hell: Math.min(1, .6 + saust * 2) });
+      if (all > .02) halte("film-all", { laut: all });
       return { p: ist, schritt };
     },
     neu(){ ist = vorher = null; weite = innerWidth; schrift(ziel()); },      // nach einer Pause: beim nächsten Mal gleich an der richtigen Stelle

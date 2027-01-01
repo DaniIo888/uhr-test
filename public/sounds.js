@@ -1,29 +1,61 @@
-// Alle Geräusche. Die Dateien liegen in sounds/ (woher sie kommen, steht in sounds/QUELLEN.md), der Rest wird hier selbst gemacht.
+// Alle Geräusche. Fertig gemischt liegen sie in sounds/<gruppe>/<name>-<nummer>.mp3, jede Sache hat ihre eigenen. Woher sie kommen, steht in
+// sounds/QUELLEN.md, die Rezepte in klaenge/. bauen.mjs packt jede Gruppe in eine Datei und setzt die Adressen in KLANG_DATEIEN ein.
 // Browser erlauben Ton erst nach dem ersten Klick oder Tastendruck. Bis dahin, und wenn der Ton aus ist, wird nichts geladen.
-const DATEIEN = {
-  "schritt-gras": 3, "schritt-erde": 2, "schritt-sand": 3, "schritt-kies": 2, "schritt-stein": 3, "schritt-holz": 2, "schritt-eis": 3, "hacke-stein": 3, "hacke-erde": 1, "hacke-holz": 3,
-  "bruch-block": 2, "bruch-kies": 3, "bruch-eis": 1, "bruch-glas": 3, "setze-holz": 3, "setze-stein": 2, metall: 1, explosion: 1, lunte: 1, rakete: 1, wurf: 1, puff: 1, biss: 1, essen: 1, huhn: 3, "huhn-weh": 1,
-  "perle-weg": 1, "perle-da": 1, "wasser-hin": 1, "wasser-weg": 1, platsch: 1, blubb: 1, rolle: 1, weh: 1, sturz: 1, knack: 1
-};
-const MERKER = "ton";                                 // im Browser gemerkt: "aus", wenn der Besucher den Ton ausgemacht hat
-let ctx = null, ausgang, rauschen, wind = null, erlaubt = false, an = true, laufend = 0;
+let gewollt = new Set(["welt", "figur", "krach"]);     // kommen nacheinander, der Rest erst mit hole()
+// Diese laufen im Kreis: so viele Sekunden, dann geht es nahtlos von vorn los. Die Aufnahme ist .2 s länger, damit an der Naht nichts fehlt
+const RUNDE = { wind: 8, feuer: 7, strom: 3, portal: 6, "film-wind": 8, "film-all": 12, "tanz-klotz": 6.72, "tanz-disko": 6.72, "tanz-phonk": 6.72, "tanz-insel": 6.72 };
+const VIELE = 7;                                       // so oft darf ein Klang gleichzeitig laufen, dann hört der älteste auf
+const MERKER = "ton";                                  // im Browser gemerkt: "aus", wenn der Besucher den Ton ausgemacht hat
+let ctx = null, ausgang, hall = null, erlaubt = false, an = true;
 try { an = localStorage.getItem(MERKER) !== "aus"; } catch {}
-const puffer = new Map(), zuletzt = new Map();
 
-function lade(datei){
-  if (!puffer.has(datei)) puffer.set(datei, fetch(`/sounds/${datei}.mp3`).then(a => a.ok ? a.arrayBuffer() : Promise.reject(a.status)).then(d => ctx.decodeAudioData(d)).catch(e => { console.warn(datei, e); return null; }));
-  return puffer.get(datei);
+// ---------- Laden ----------
+const klaenge = new Map(), gruppen = new Map(), da = new Set();      // klaenge: Name zu { fassungen, beutel, dran, zuletzt, laufen }
+let kette = Promise.resolve();
+async function ladeGruppe(name){
+  const a = await fetch(KLANG_DATEIEN[name], { priority: "low" }); if (!a.ok) throw new Error(a.status);
+  const d = await a.arrayBuffer(), kopf = new DataView(d).getUint32(0, true), neu = [];
+  let ab = 4 + kopf;
+  for (const [n, laengen] of Object.entries(JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, kopf))))){
+    const k = { fassungen: laengen.map(l => ({ daten: d.slice(ab, ab += l) })), beutel: [], zuletzt: -9, laufen: [] };
+    k.dran = ziehe(k); klaenge.set(n, k); neu.push(k);
+  }
+  da.add(name);
+  for (const k of neu) await packeAus(k.dran);         // eins nach dem anderen, damit der Rechner nichts davon merkt
 }
+function ladeAlle(){
+  for (const g of ctx ? gewollt : []) if (!gruppen.has(g)) gruppen.set(g, kette = kette.then(() => ladeGruppe(g)).catch(e => { gruppen.delete(g); console.warn("Geräusche fehlen:", g, e); }));
+}
+// Holt Geräusche, die nicht jeder Besucher braucht: "geheim", "musik", "film". Vor dem ersten Klick kommen sie an den Anfang der Schlange
+export function hole(...namen){ gewollt = new Set(ctx ? [...gewollt, ...namen] : [...namen, ...gewollt]); ladeAlle(); }
+
+// Wie aus einem Beutel: Erst wenn alle Fassungen dran waren, geht es von vorn los, und nie zweimal dieselbe hintereinander
+function ziehe(k){
+  if (!k.beutel.length){
+    k.beutel = k.fassungen.map(f => [Math.random(), f]).sort((a, b) => a[0] - b[0]).map(([, f]) => f);
+    if (k.beutel.length > 1 && k.beutel.at(-1) === k.dran) k.beutel.unshift(k.beutel.pop());
+  }
+  return k.beutel.pop();
+}
+// Lange Aufnahmen bleiben klein im Speicher und werden vor jedem Abspielen neu ausgepackt
+function packeAus(f){
+  return f.packt ??= ctx.decodeAudioData(f.daten.slice(0)).then(b => {
+    const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .003) i++;      // am Anfang einer mp3 ist immer ein Stückchen Stille
+    f.ab = Math.max(0, i / b.sampleRate - .003); f.puffer = b;
+  }).catch(e => console.warn("Geräusch kaputt:", e));
+}
+
+// ---------- An und aus ----------
 function wecke(){
   if (!erlaubt || !an) return;
   if (!ctx){
     const Ton = window.AudioContext || window.webkitAudioContext;
     if (!Ton) return;
     ctx = new Ton();
-    const bremse = ctx.createDynamicsCompressor(); bremse.connect(ctx.destination);       // viele Explosionen auf einmal sollen nicht übersteuern
-    ausgang = ctx.createGain(); ausgang.gain.value = .55; ausgang.connect(bremse);
-    rauschen = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = rauschen.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    for (const [name, zahl] of Object.entries(DATEIEN)) for (let i = 1; i <= zahl; i++) lade(zahl > 1 ? `${name}-${i}` : name);
+    const bremse = ctx.createDynamicsCompressor();     // viele Explosionen auf einmal sollen nicht übersteuern
+    bremse.threshold.value = -10; bremse.knee.value = 8; bremse.ratio.value = 6; bremse.attack.value = .003; bremse.release.value = .18; bremse.connect(ctx.destination);
+    ausgang = ctx.createGain(); ausgang.gain.value = .8; ausgang.connect(bremse);
+    ladeAlle();
   }
   if (ctx.state !== "running" && !document.hidden) ctx.resume().catch(() => {});
 }
@@ -39,74 +71,68 @@ export function schalteTon(neu){
 export function erlaubeTon(){
   if (erlaubt) return;
   erlaubt = true;
-  addEventListener("click", e => { if (e.target instanceof Element && e.target.closest("a,button")) ton("klick"); }, { passive: true });
+  addEventListener("click", e => { if (e.target instanceof Element && e.target.closest("a,button") && !e.target.closest("#leiste")) ton("klick"); }, { passive: true });
 }
-
-// ---------- Selbst gemachte Töne ----------
-// Ein Ton von Tonhöhe a nach b. wann: Sekunden ab jetzt
-function piep(ziel, form, a, b, dauer, laut, wann = 0){
-  const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + wann;
-  o.type = form; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, b), t + dauer);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + dauer);
-  o.connect(g).connect(ziel); o.start(t); o.stop(t + dauer + .02);
-}
-// Rauschen durch einen Filter, der von a nach b wandert
-function zisch(ziel, art, a, b, dauer, laut, wann = 0, guete = 1){
-  const q = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime + wann;
-  q.buffer = rauschen; f.type = art; f.Q.value = guete; f.frequency.setValueAtTime(a, t); f.frequency.exponentialRampToValueAtTime(b, t + dauer);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut, t + dauer * .15); g.gain.exponentialRampToValueAtTime(.001, t + dauer);
-  q.connect(f).connect(g).connect(ziel); q.start(t, Math.random() * 1.5); q.stop(t + dauer + .02);
-}
-const TANZ = [523, 659, 784, 659, 587, 698, 880, 698], ZEILE = [131, 131, 147, 147];
-let takt = 0;
-const SELBST = {
-  klick: z => { piep(z, "square", 900, 500, .035, .12); zisch(z, "highpass", 3000, 2000, .02, .15); },
-  punkt: (z, h) => { piep(z, "sine", 1500 * h, 1900 * h, .12, .22); piep(z, "sine", 3000 * h, 3100 * h, .08, .06); },
-  stufe: z => [523, 659, 784, 1047, 1319].forEach((f, i) => { piep(z, "triangle", f, f, .5, .3, i * .07); piep(z, "sine", f * 2, f * 2, .3, .1, i * .07); }),
-  heil: z => { [392, 523, 659, 784, 1047, 1568].forEach((f, i) => piep(z, "sine", f, f * 1.01, .7, .24, i * .06)); zisch(z, "bandpass", 400, 5000, .7, .3); },
-  hieb: (z, h) => zisch(z, "bandpass", 700 * h, 2600 * h, .16, .9, 0, 2),
-  treffer: z => { piep(z, "sine", 190, 55, .14, .9); zisch(z, "lowpass", 2400, 300, .1, .7); },
-  mace: z => { piep(z, "sine", 150, 32, .5, 1.1); zisch(z, "lowpass", 3000, 120, .4, 1); piep(z, "triangle", 620, 590, .5, .16); },
-  tief: z => { piep(z, "sine", 70, 24, 2.2, 1.3); zisch(z, "lowpass", 900, 60, 2.4, 1.4); zisch(z, "lowpass", 260, 50, 3.2, .9, .3); },      // der Krater bis ganz unten
-  lade: z => { piep(z, "sawtooth", 50, 420, 1.95, .16); piep(z, "sine", 100, 1300, 1.95, .16); zisch(z, "bandpass", 200, 4200, 1.95, .3); },       // kurz davor
-  knister: z => { for (let i = 0; i < 14; i++) zisch(z, "highpass", 2500, 4000, .03, .25 + Math.random() * .3, .06 + Math.random() * .6); },
-  fluegel: z => { zisch(z, "lowpass", 300, 1300, .2, .9); zisch(z, "lowpass", 1100, 250, .25, .7, .16); },
-  tippen: (z, h) => zisch(z, "bandpass", 2600 * h, 1700 * h, .025, .7, 0, 2),
-  klatsch: (z, h) => zisch(z, "bandpass", 1500 * h, 900 * h, .07, 1, 0, 1.4),
-  pfiff: z => { piep(z, "sine", 1100, 1900, .16, .28); piep(z, "sine", 1900, 1250, .24, .28, .2); },
-  schnarch: z => { zisch(z, "lowpass", 160, 420, .7, .5); zisch(z, "lowpass", 500, 200, .6, .25, .75); },
-  donner: z => { zisch(z, "highpass", 5200, 1400, .14, .9); zisch(z, "lowpass", 3600, 90, 1.1, 1.4, .02); zisch(z, "lowpass", 260, 45, 2.6, 1.2, .15); piep(z, "sine", 92, 27, 1.1, .8); },
-  strom: z => { piep(z, "sawtooth", 98, 104, .85, .07); for (let i = 0; i < 9; i++) zisch(z, "highpass", 3200, 5200, .025, .2 + Math.random() * .3, Math.random() * .8); },
-  gaehn: z => { piep(z, "triangle", 230, 410, .55, .16); piep(z, "triangle", 410, 165, .75, .16, .5); zisch(z, "bandpass", 600, 1300, 1.1, .16, 0, 2); },
-  decke: (z, h) => zisch(z, "bandpass", 500 * h, 1300 * h, .28, .5, 0, .7),
-  tanz: z => { const i = takt++; piep(z, "square", TANZ[i % 8], TANZ[i % 8], .16, .09); if (i % 2 === 0) piep(z, "triangle", ZEILE[(i >> 1) % 4], ZEILE[(i >> 1) % 4], .22, .3); }
-};
 
 // ---------- Abspielen ----------
-// laut: 0 bis 1, seite: -1 links bis 1 rechts, hoch: 1 ist normal hoch, ohne Angabe jedes Mal ein bisschen anders. abstand: so viele Sekunden mindestens bis zum nächsten gleichen
-export function ton(name, { laut = 1, seite = 0, hoch = .92 + Math.random() * .16, abstand = .04 } = {}){
-  if (!ctx || !an || ctx.state !== "running" || !(laut > .02) || laufend > 40) return;
-  const jetzt = ctx.currentTime;
-  if (jetzt - (zuletzt.get(name) ?? -9) < abstand) return;
-  zuletzt.set(name, jetzt);
-  const g = ctx.createGain(); g.gain.value = laut;
-  if (ctx.createStereoPanner){ const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, seite)); g.connect(p).connect(ausgang); } else g.connect(ausgang);
-  if (SELBST[name]) return SELBST[name](g, hoch);
-  const zahl = DATEIEN[name];
-  if (!zahl) return console.warn("Geräusch fehlt:", name);
-  lade(zahl > 1 ? `${name}-${1 + Math.floor(Math.random() * zahl)}` : name).then(b => {
-    if (!b || !an || ctx.currentTime - jetzt > .25) return;      // zu spät geladen
-    const q = ctx.createBufferSource(); q.buffer = b; q.playbackRate.value = hoch; q.connect(g);
-    laufend++; q.onended = () => { laufend--; g.disconnect(); }; q.start();
-  });
+// Echo unter der Erde: Rauschen, das in gut einer Sekunde leise wird
+function echo(){
+  if (hall) return hall;
+  const r = ctx.sampleRate, b = ctx.createBuffer(2, r * 1.3, r);
+  for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); let v = 0; for (let i = 0; i < d.length; i++){ const t = i / r; v += (Math.random() * 2 - 1 - v) * (.5 - .3 * Math.min(1, t)); d[i] = t < .012 ? 0 : v * Math.exp(-t * 5.2); } }
+  hall = ctx.createConvolver(); hall.buffer = b; const g = ctx.createGain(); g.gain.value = .55; hall.connect(g).connect(ausgang);
+  return hall;
 }
-// Wind beim Fliegen, läuft weiter, bis laut 0 ist
-export function setzeWind(laut){
-  if (!ctx || (!wind && !laut)) return;
-  if (!wind){
-    const q = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    q.buffer = rauschen; q.loop = true; f.type = "bandpass"; f.Q.value = .8; g.gain.value = 0; q.connect(f).connect(g).connect(ausgang); q.start(); wind = { q, f, g };
-  }
-  wind.g.gain.setTargetAtTime(laut * .5, ctx.currentTime, .12); wind.f.frequency.setTargetAtTime(250 + 900 * laut, ctx.currentTime, .15);
-  if (!laut){ wind.q.stop(ctx.currentTime + 1); wind = null; }
+// Der Weg eines Klangs: wie laut, links oder rechts, und wie viel Echo
+function weg(laut, seite, tiefe){
+  const g = ctx.createGain(), p = ctx.createStereoPanner?.() ?? ctx.createGain();
+  g.gain.value = laut; if (p.pan) p.pan.value = Math.max(-1, Math.min(1, seite));
+  g.connect(p).connect(ausgang); if (tiefe > .04) { const e = ctx.createGain(); e.gain.value = Math.min(1, tiefe); p.connect(e).connect(echo()); }
+  return { g, p };
+}
+const geht = () => ctx && an && ctx.state === "running", spaet = () => ctx.outputLatency || 0;      // spaet: so lange braucht der Ton noch bis zum Lautsprecher
+
+// laut: 1 ist so wie gemischt, seite: -1 links bis 1 rechts, hoch: 1 ist normal hoch, tiefe: 0 draußen bis 1 tief unter der Erde, abstand: so viele Sekunden mindestens bis zum nächsten gleichen
+export function ton(name, { laut = 1, seite = 0, hoch = 1, tiefe = 0, abstand = .04 } = {}){
+  if (!geht() || !(laut > .02)) return;
+  const k = klaenge.get(name), jetzt = ctx.currentTime;
+  if (!k) return void ([...gewollt].every(g => da.has(g)) && console.warn("Geräusch fehlt:", name));
+  if (jetzt - k.zuletzt < abstand) return;
+  k.zuletzt = jetzt;
+  const f = k.dran; k.dran = ziehe(k);
+  const los = () => {
+    packeAus(k.dran);
+    if (!f.puffer || !geht() || ctx.currentTime - jetzt > .25) return;      // zu spät geladen
+    const q = ctx.createBufferSource(), { g, p } = weg(laut * (.88 + Math.random() * .24), seite, tiefe), ich = { q, g };
+    q.buffer = f.puffer; q.playbackRate.value = hoch * (.96 + Math.random() * .08); q.connect(g); k.laufen.push(ich);
+    if (k.laufen.length > VIELE){ const alt = k.laufen.shift(); alt.g.gain.setTargetAtTime(0, ctx.currentTime, .03); alt.q.stop(ctx.currentTime + .15); }
+    q.onended = () => { g.disconnect(); p.disconnect(); const i = k.laufen.indexOf(ich); if (i >= 0) k.laufen.splice(i, 1); if (f.puffer?.duration > .7 && k.dran !== f && !k.laufen.some(l => l.q.buffer === f.puffer)) f.puffer = f.packt = null; };
+    q.start(0, f.ab);
+  };
+  if (f.puffer) los(); else packeAus(f).then(los);
+}
+
+// Läuft im Kreis, solange es immer wieder gerufen wird, zum Beispiel in jedem Bild. Ruft es keiner mehr, wird es von selbst leise und hört auf.
+// hell: 0 dumpf bis 1 klar, wer: von wem es kommt, falls es mehrere auf einmal gibt. Gibt zurück, wie viele Sekunden es schon läuft, oder null, solange nichts zu hören ist
+const laeuft = new Map(), nummern = new WeakMap();
+let wache = 0, nummer = 0;
+export function halte(name, { laut = 1, seite = 0, hoch = 1, hell = 1, tiefe = 0, wer } = {}){
+  if (!geht()) return null;
+  if (wer && !nummern.has(wer)) nummern.set(wer, ++nummer);
+  const jetzt = ctx.currentTime, id = name + (wer ? nummern.get(wer) : ""); let l = laeuft.get(id);
+  if (!l){
+    const f = klaenge.get(name)?.dran;
+    if (!f?.puffer || !(laut > .02)) return null;
+    const q = ctx.createBufferSource(), t = ctx.createBiquadFilter(), { g, p } = weg(0, seite, tiefe);
+    q.buffer = f.puffer; q.loop = true; q.loopStart = .1; q.loopEnd = .1 + RUNDE[name]; t.type = "lowpass"; t.frequency.value = 20000; q.connect(t).connect(g); q.start(0, .1);
+    laeuft.set(id, l = { q, g, p, t, seit: jetzt, zuletzt: -9, laut: 0 });
+    wache ||= setInterval(() => {
+      for (const [n, w] of laeuft) if (ctx.currentTime - w.zuletzt > 1.2){ w.q.stop(); w.g.disconnect(); w.p.disconnect(); laeuft.delete(n); }
+      if (!laeuft.size) wache = clearInterval(wache) ?? 0;
+    }, 400);
+  } else if (jetzt - l.zuletzt < .09 && Math.abs(laut - l.laut) < .1) return jetzt - l.seit - spaet();
+  l.zuletzt = jetzt; l.laut = laut;
+  l.g.gain.cancelScheduledValues(jetzt); l.g.gain.setTargetAtTime(laut, jetzt, .08); l.g.gain.setTargetAtTime(0, jetzt + .3, .12);
+  l.q.playbackRate.setTargetAtTime(hoch, jetzt, .1); l.t.frequency.setTargetAtTime(300 * 60 ** hell, jetzt, .1); l.p.pan?.setTargetAtTime(Math.max(-1, Math.min(1, seite)), jetzt, .05);
+  return jetzt - l.seit - spaet();
 }

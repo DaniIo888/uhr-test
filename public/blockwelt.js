@@ -26,11 +26,11 @@ export function baueBlockwelt({ boden, hoehlen, welt = "wiese", himmel = "auto",
   const brauche = () => 6 + stufe * 6;
   function punkt(){
     punkte++;
-    ton("punkt", { laut: .3, hoch: .9 + punkte / brauche() * .5 });
+    ton("punkt", { laut: .7, hoch: .9 + punkte / brauche() * .5 });
     $("xp").classList.add("an"); clearTimeout(ausblenden);          // verschwindet wieder, wenn man aufhört zu graben
     ausblenden = setTimeout(() => $("xp").classList.remove("an"), 3500);
     if (punkte >= brauche()){
-      punkte = 0; stufe++; ton("stufe", { laut: .7 });
+      punkte = 0; stufe++; ton("stufe");
       $("xp").classList.remove("hoch"); void $("xp").offsetWidth; $("xp").classList.add("hoch");
       for (let i = 0; i < 3; i++) setTimeout(() => bild.feuerwerk(innerWidth * (.3 + .2 * i), innerHeight * (.35 + .1 * (i % 2))), i * 180);
     }

@@ -146,8 +146,14 @@ function* oeffne(K, q){
   if (gross){ welt.klang("donner", q.x, mitte, { laut: .7 }); schlageEin(q.x, mitte, { laut: .5 }); }
   yield* warte(.28); q.an = 1;
 }
-// Ab und zu fliegen Funken heraus
-function* funkeln(K){ for (; !K.ende; yield* warte(.3)){ const q = eins(K.portale); if (q.an && !q.zu) welt.funken(q.x + zufall(-.4, .4) * q.b, q.y - zufall(.2, .8) * q.h, LILA, 3); } }
+// Die offenen Portale summen, und ab und zu fliegen Funken heraus
+function* funkeln(K){
+  for (let t = 0; !K.ende; t -= yield){
+    const offen = K.portale.filter(q => q.an && !q.zu), q = eins(offen); if (!q) continue;
+    welt.halteKlang("portal", K.tor.x, K.tor.y, { laut: Math.min(1, .4 + offen.length * .1) });
+    if (t <= 0){ t = .3; welt.funken(q.x + zufall(-.4, .4) * q.b, q.y - zufall(.2, .8) * q.h, LILA, 3); }
+  }
+}
 // Die Fläche flackert und geht aus, dann bricht der Rahmen Stein für Stein weg, der oben in der Mitte zuletzt: Auf dem steht vielleicht noch der Skin
 const geheZu = (K, q) => { q.zu = true; K.laufend.add(schliesse(K, q)); };
 function* schliesse(K, q){
@@ -157,7 +163,7 @@ function* schliesse(K, q){
   welt.klang("portal-zu", q.x, mitte, { laut: q === K.tor ? .9 : .6, abstand: .05 }); welt.funken(q.x, mitte, GLUT, 24);
   for (const [a, b] of steine){
     yield* warte(.95 / steine.length); q.c.clearRect(a * 16, b * 16, 16, 16);
-    welt.funken(q.x - q.b / 2 + (a + .5) * q.n, q.y - q.h + (b + .5) * q.n, DUNKEL, 4); welt.klang("bruch-block", q.x, q.y, { laut: .25, abstand: .09 });
+    welt.funken(q.x - q.b / 2 + (a + .5) * q.n, q.y - q.h + (b + .5) * q.n, DUNKEL, 4); welt.klang("bruch-stein", q.x, q.y, { laut: .3, abstand: .09 });
   }
   q.el.remove(); q.fort = true;
 }
@@ -429,7 +435,7 @@ function* held(K){
 }
 // Er sieht sie kommen und zieht sein Schwert
 function* staune(K){
-  const { w, phase, A } = K; if (A.da) w.waffe = "schwert";
+  const { w, phase, A } = K; if (A.da && w.waffe !== "schwert"){ w.waffe = "schwert"; welt.klang("schwert-raus", w.x, w.y, { laut: .8 }); }
   w.richtung = nach(w, (A.da ? A : K.neu ?? w).x); yield* solange(mache(w, A.da ? "steht" : "schaut", .6), () => K.phase === phase);
 }
 // Auf wen er sich stürzt: einmal auf Spoke, solange der sein Totem hat, sonst dorthin, wo viele stehen, aber nicht zweimal an dieselbe Stelle

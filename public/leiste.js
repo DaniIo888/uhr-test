@@ -27,13 +27,13 @@ export function baueLeiste(bereit = async () => {}){
   const folge = e => { klinge.style.translate = `${e.clientX}px ${e.clientY}px`; };
   function ziehe(an){
     if (schwert.an === an) return;
-    schwert.an = an; wurzel.classList.toggle("schwert", an); faecher[0].setAttribute("aria-pressed", an); klinge.classList.remove("da");
-    if (an){ sage("Schwert"); ton("metall", { laut: .5 }); }
+    schwert.an = an; wurzel.classList.toggle("schwert", an); faecher[0].setAttribute("aria-pressed", an); klinge.classList.remove("da"); ton(an ? "schwert-raus" : "schwert-weg");
+    if (an) sage("Schwert");
   }
   schwert.beiTod = orbital;                             // ein toter Truthahn wird gerächt
   schwert.hieb = e => {
     if (e.target instanceof Element && e.target.closest("a,button,input,select,label")) return;
-    folge(e); klinge.classList.add("da"); ton("hieb", { laut: .6 });
+    folge(e); klinge.classList.add("da"); ton("hieb");
     if (!ruhig.matches) klinge.firstChild.animate([{ rotate: "0deg" }, { rotate: "-75deg", offset: .35 }, { rotate: "0deg" }], { duration: 230 });
     if (e.pointerType === "touch") setTimeout(() => klinge.classList.remove("da"), 260);
   };
@@ -67,7 +67,7 @@ export function baueLeiste(bereit = async () => {}){
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable]"))) return;
     if (e.key === "Escape") return ziehe(false);
     if (!/^[1-9]$/.test(e.key) || document.documentElement.classList.contains("im-film")) return;      // im Film auf der Startseite ist die Leiste weg
-    ton("klick"); (tun[e.key - 1] ?? (() => ziehe(false)))();
+    ton("fach"); (tun[e.key - 1] ?? (() => ziehe(false)))();
   });
 
   // ---------- Ton ----------
@@ -76,7 +76,7 @@ export function baueLeiste(bereit = async () => {}){
   function zeigeTon(){ lauter.replaceChildren(icon(tonAn() ? "tonAn" : "tonAus")); lauter.setAttribute("aria-pressed", tonAn()); lauter.title = tonAn() ? "Ton ausmachen" : "Ton anmachen"; }
   zeigeTon();
 
-  leiste.append(schild, lauter, bau("div", "faecher", ...faecher));
+  leiste.append(schild, lauter, bau("div", "faecher", ...faecher)); leiste.addEventListener("click", () => ton("fach"));
   document.getElementById("xp").after(leiste); document.body.append(klinge); document.body.classList.add("mit-leiste");
   erlaubeTon();
   setInterval(() => faecher[7].classList.toggle("ruft", beschaedigt()), 500);      // leuchtet, solange etwas kaputt ist

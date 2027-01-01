@@ -26,6 +26,7 @@ let nurUnten = false;                                  // das Beispiel gehört n
 // Ganz oben läuft der Film als fertiges Video. Erst wenn der Besucher seinen Namen eintippt, malt ihn der Browser selbst, dann mit dem eigenen Skin
 const film = $("film");
 const video = import("/film/video.js").then(m => m.starteVideo(film));
+if (bewegt) import("/pfeiltasten.js").then(m => m.gleite(film));      // Pfeiltaste gedrückt halten
 let live = null, videoGeht = true;
 function maleSelbst(d){
   const zurueck = () => { live = Promise.reject(new Error("Zu langsam für den eigenen Film")); live.catch(() => {}); film.querySelector(".buehne>canvas").style.opacity = 0; video.then(v => v.weiter(), () => {}); };

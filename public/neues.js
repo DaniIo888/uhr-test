@@ -1,6 +1,7 @@
 // Neuigkeiten auf der Startseite. Bei jeder neuen Funktion oben einen Eintrag ergänzen (siehe CLAUDE.md).
 // icon: ein Name aus icons.js, ort: wohin ein Klick führt (darf fehlen)
 export const NEUES = [
+  { datum: "2027-01-01", icon: "runter", titel: "Gleiten mit der Pfeiltaste", text: "Halte am Computer die Pfeiltaste nach unten gedrückt, dann fliegst du ganz gleichmäßig durch den Film.", ort: "#top" },
   { datum: "2027-01-01", icon: "video", titel: "Der Film ruckelt nicht mehr", text: "Er läuft jetzt auch langsam, schnell und rückwärts ganz weich.", ort: "#top" },
   { datum: "2027-01-01", icon: "video", titel: "Der Film läuft jetzt flüssig", text: "Er ist jetzt ein fertiges Video in bester Qualität und läuft auch auf dem Handy. Gib deinen Namen ein, dann fliegst du selbst.", ort: "#top" },
   { datum: "2027-01-01", icon: "bombe", titel: "Jetzt wackelt wirklich alles", text: "Bei einer Explosion wackeln auch das Holz, die Uhr, die Links und die Leiste mit.", ort: "#walker" },

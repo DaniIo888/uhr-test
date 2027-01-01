@@ -57,6 +57,13 @@ const HALTUNG = {
     p.rumpf = [.26 * s - .1 * denkt * s, 0, .05 * denkt]; p.kopf = [.32 * auf - .3 * denkt, Math.sin(t * 1.7) * .1 * auf - .25 * denkt, .14 * denkt];
     p.armL = [-.5 * auf, -.3 * auf, .1, .14 + 1.0 * auf + Math.sin(t * 23) * .1 * tippt]; p.armR = [-.5 * auf - .55 * denkt, .3 * auf + .25 * denkt, -.1, .14 + 1.0 * auf + Math.sin(t * 19 + 1) * .1 * tippt + 1.05 * denkt];
   },
+  // Im Schneidersitz mit einem Buch. Die rechte Hand blättert um, w.blatt: 0 bis 1 (geheimnis.js)
+  liest(p, { t, seit, w }){
+    const s = weich(0, .5, seit), b = w.blatt > 0 && w.blatt < 1 ? Math.sin(w.blatt * PI) : 0, zeile = (t * .45 % 1) - .5;
+    schneidersitz(p, s);
+    p.rumpf = [(.14 + Math.sin(t * 1.5) * .012) * s, 0, 0]; p.kopf = [.44 * s, (zeile * .16 + b * .18) * s, Math.sin(t * .37) * .05 * s];
+    p.armL = [-.62 * s, -.28 * s, .1, .14 + 1.0 * s]; p.armR = [(-.62 - .3 * b) * s, (.28 + .55 * b) * s, -.1, .14 + (1.0 + .18 * b) * s];
+  },
   winken(p, { t, seit, rest }){
     const auf = Math.min(weich(0, .28, seit), weich(0, .25, rest)), w = Math.sin(seit * 9.5);
     p.armR = [-.1 * auf, -1.57 * auf, -.06 - 1.95 * auf, .14 + (.95 + w * .5) * auf]; p.armL = [0, -1.5 * auf, .06 + .62 * auf, .14 + 1.45 * auf];
@@ -194,7 +201,7 @@ HALTUNG.ausbett = HALTUNG.insbett;
 function schneidersitz(p, s){ p.sitz = [2]; p.beinL = [-1.4 * s, .95 * s, .45 * s, 2.0 * s]; p.beinR = [-1.4 * s, -.95 * s, -.45 * s, 2.0 * s]; }
 
 // Wie weit er sich dabei zur Seite dreht. VORNE: Dann schaut er den Besucher an
-const SEITLICH = { geht: 1.15, springt: 1.1, fuettert: 1.15, wirft: 1.05, wasser: .8, zielt: 1.0, schoepft: .9, laptop: .75, sitzen: .75, schwert: .95, verbeugen: .7, baut: .7, setzt: 1.05, bettet: 1.0, haemmert: .8, duckt: 1.1, salto: 1.15, breitet: 2.5, zuendet: 1.3, fliegt: 1.9, stuerzt: 1.4, graebt: 1.0, holtaus: 1.15, angelt: 1.15, holtein: 1.15, schaut: .5, hebt: .5, geladen: .5, schmettert: .95, kniet: .95, umsehen: .25 };
+const SEITLICH = { liest: .55, geht: 1.15, springt: 1.1, fuettert: 1.15, wirft: 1.05, wasser: .8, zielt: 1.0, schoepft: .9, laptop: .75, sitzen: .75, schwert: .95, verbeugen: .7, baut: .7, setzt: 1.05, bettet: 1.0, haemmert: .8, duckt: 1.1, salto: 1.15, breitet: 2.5, zuendet: 1.3, fliegt: 1.9, stuerzt: 1.4, graebt: 1.0, holtaus: 1.15, angelt: 1.15, holtein: 1.15, schaut: .5, hebt: .5, geladen: .5, schmettert: .95, kniet: .95, umsehen: .25 };
 const VORNE = new Set(["winken", "tanzen", "klatschen", "jubeln", "pfeift", "huepfen", "feuerwerk", "gaehnt"]);
 const BETTZEUG = new Set(["insbett", "schlaeft", "wacht", "ausbett"]);
 const FLOTT = { faellt: .1, gehalten: .1, stuerzt: .12, schmettert: .06, kniet: .05, salto: .1, geht: .14, insbett: .08, springt: .1, baut: .1 };      // so viele Sekunden dauert der Übergang, sonst .2
@@ -290,6 +297,19 @@ export function baueGestalt(w, figur){
   klotz(deckel, "#0f1a2b", [9, 5.6, .1], [0, 0, -.27], "#12304a"); klotz(deckel, "#eaf6ff", [1.6, 1.6, .1], [0, 0, .28], "#9fdcff");      // Bildschirm und das Zeichen hinten drauf
   const zeilen = [[-1.4, 1.7, 3.6], [-.4, .9, 4.6], [-1.8, .1, 2.6], [-.8, -.7, 4], [-1.6, -1.5, 3]].map(([x, y, b], i) => klotz(deckel, "#7fe3ff", [b, .45, .1], [-x - .8, y, -.35], ["#7fe3ff", "#8be0a4", "#ffd66b"][i % 3]));
 
+  // Das Buch liegt aufgeschlagen in beiden Händen. Gibt es erst, wenn jemand liest
+  let buch = null;
+  function baueBuch(){
+    const g = new Gruppe(), blatt = new Gruppe(); g.position.set(0, -7.2, 7.6); g.rotation.x = .62; skin.add(g);
+    for (const s of [-1, 1]){
+      const h = new Gruppe(); h.rotation.z = s * .2; g.add(h);
+      klotz(h, "#7a2f86", [5, .5, 7], [s * 2.5, 0, 0]); klotz(h, "#f0b84a", [1, .56, 1], [s * 4.4, 0, 2.9]); klotz(h, "#f0b84a", [1, .56, 1], [s * 4.4, 0, -2.9]); klotz(h, "#efe6cf", [4.5, .7, 6.3], [s * 2.3, .5, 0]);
+      for (let i = 0; i < 5; i++) klotz(h, "#8d8470", [i === 4 ? 1.8 : 3.2, .06, .35], [s * 2.4 + (i === 4 ? .7 : 0), .87, 2.2 - i * 1.1]);
+    }
+    blatt.position.y = .95; klotz(blatt, "#fffaf0", [4.4, .1, 6.1], [2.2, 0, 0]); g.add(blatt);
+    return { g, blatt };
+  }
+
   // ---------- Bett und Lagerfeuer ----------
   // Stehen im Bild der Figur, damit er wirklich darin liegen kann. w.bett = { x, y, kopf: -1 links oder 1 rechts, da, decke, drin }, w.feuer = { x, y, da }
   let liegt = null, brennt = null;
@@ -377,7 +397,7 @@ export function baueGestalt(w, figur){
   let blick = .4, davor = "", beginn = 0, zuletzt = 0, von = null, jetzt = null, uebergang = 0, hell = 0;
   w.male = () => {
     const t = performance.now() / 1000, dt = Math.min(.1, t - zuletzt), B = welt.block; zuletzt = t;
-    const sichtbar = welt.oben + w.y > scrollY - 200 && welt.oben + w.y < scrollY + innerHeight + 300;
+    const sichtbar = !w.element.hidden && welt.oben + w.y > scrollY - 200 && welt.oben + w.y < scrollY + innerHeight + 300;
     figur.renderPaused = !sichtbar;
     if (!sichtbar) return;
     if (figur.width !== w.element.clientWidth) figur.setSize(w.element.clientWidth, w.element.clientWidth);
@@ -391,7 +411,7 @@ export function baueGestalt(w, figur){
     if (von && uebergang < 1){ const m = uebergang * uebergang * (3 - 2 * uebergang); for (const teil in p) if (teil !== "dreh") p[teil] = p[teil].map((q, i) => von[teil][i] + (q - von[teil][i]) * m); }
     jetzt = p;
 
-    const seite = BETTZEUG.has(tut) && w.bett ? -w.bett.kopf * PI / 2 : VORNE.has(tut) ? 0 : tut === "sitzen" && w.auf ? 0 : w.richtung * (SEITLICH[tut] ?? .35);
+    const seite = w.blickt !== undefined ? w.blickt : BETTZEUG.has(tut) && w.bett ? -w.bett.kopf * PI / 2 : VORNE.has(tut) ? 0 : tut === "sitzen" && w.auf ? 0 : w.richtung * (SEITLICH[tut] ?? .35);
     blick += (seite - blick) * (1 - Math.exp(-dt * 12));
     koerper.rotation.y = blick + (w.schraube || 0) + p.dreh[0];
     koerper.position.z = BETTZEUG.has(tut) ? -3 * (w.lage || 0) : 0;
@@ -421,6 +441,9 @@ export function baueGestalt(w, figur){
 
     const offen = tut === "laptop" ? Math.min(weich(.45, .85, t - beginn), weich(.35, .75, rest)) : 0; laptop.visible = offen > .01;
     if (laptop.visible){ laptop.scale.setScalar(.4 + .6 * weich(0, .4, offen)); scharnier.rotation.x = -PI / 2 + (PI / 2 + .3) * weich(.25, 1, offen); zeilen.forEach((z, i) => { const l = klemme((t * 1.6 + i * .37) % 2.4); z.scale.x = .1 + .9 * l; }); }
+
+    if (tut === "liest") buch ??= baueBuch();
+    if (buch){ buch.g.visible = tut === "liest"; buch.g.scale.setScalar(weich(.1, .5, t - beginn) || .01); const u = weich(0, 1, w.blatt ?? 0); buch.blatt.visible = u > 0 && u < 1; buch.blatt.rotation.z = PI - .2 - (PI - .4) * u; }
 
     // Licht: Der Hammer glüht auf, wenn er geladen ist
     const strom = tut === "geladen" || tut === "schmettert" ? 1 : tut === "stuerzt" ? .5 + .5 * (w.schlag || 0) : tut === "hebt" ? weich(.4, 1.1, t - beginn) * .5 : tut === "kniet" ? weich(.5, 0, t - beginn) : 0;

@@ -51,7 +51,9 @@ else {
     m.starteLeben(blockwelt.bild, "#uhr canvas,#linkliste .taste");
     import("/leiste.js").then(l => l.baueLeiste()).catch(e => console.warn(e));
     if (p.truthaehne) m.zeigeTruthaehne([$("worte"), $("capeHoehle"), $("modellHoehle")]);
-    if (mitFigur) return import("/laeufer.js").then(l => l.zeigeSkin(async box => kleineFigur(box, await spieler, p.cape, p.elytra)));
+    const skin = mitFigur && import("/laeufer.js").then(l => l.zeigeSkin(async box => kleineFigur(box, await spieler, p.cape, p.elytra)));
+    Promise.resolve(skin).then(m.wuerfle, () => m.wuerfle());
+    return skin;
   }).catch(e => console.warn(e));
   if (mitFigur) spieler.then(d => { sobaldNah(tipp, () => capes(laeufer, d).catch(e => console.warn(e)), 400); }).catch(e => console.warn(e));
 }

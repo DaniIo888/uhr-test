@@ -22,8 +22,8 @@ html.haelt,html.haelt *{cursor:grabbing!important;user-select:none;-webkit-user-
 @keyframes hinlegen{from{transform:scale(.55);filter:brightness(1.7)}}
 .mit-brett{position:relative}
 .getroffen>*{filter:brightness(.75) sepia(1) hue-rotate(-50deg) saturate(7)}
-.herzen{position:absolute;left:0;top:0;display:flex;color:#ff3b3b;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000);will-change:transform}      /* über dem Kopf, leben.js hält sie gerade */
-.herzen .icon{width:18px;height:18px}.herzen.viele .icon{width:11px;height:11px}.herzen .leer{color:#2b2b33}
+.herzen{position:absolute;left:0;top:0;display:flex;color:#ff3b3b;will-change:transform}      /* über dem Kopf, leben.js hält sie gerade */
+.herzen .icon{width:18px;height:18px;overflow:visible;stroke:#000;stroke-width:3.5;paint-order:stroke}.herzen.viele .icon{width:11px;height:11px}.herzen .leer{color:#2b2b33}
 .wasser{position:absolute;overflow:hidden;opacity:.82;filter:saturate(1.7) brightness(1.1)}
 .wasser::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--b)*8);background:url(/figuren/wasser.png) 0 0/100% 100%;image-rendering:pixelated;animation:fliessen .9s steps(8) infinite}
 .perle{position:absolute;left:-12px;top:-12px;width:24px;height:24px;background:url(/figuren/gegenstaende.png) 40% 0/1100% 100%;image-rendering:pixelated}

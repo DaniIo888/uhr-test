@@ -1,6 +1,7 @@
 // Neuigkeiten auf der Startseite. Bei jeder neuen Funktion oben einen Eintrag ergänzen (siehe CLAUDE.md).
 // icon: ein Name aus icons.js, ort: wohin ein Klick führt (darf fehlen)
 export const NEUES = [
+  { datum: "2027-01-01", icon: "tanzen", titel: "Dein Skin tanzt zur Musik", text: "Zu jedem der vier Lieder gibt es einen eigenen Tanz, genau im Takt. Auch Winken, Jubeln, Springen und viele andere Bewegungen sind neu und haben mehr Schwung.", ort: "#walker" },
   { datum: "2027-01-01", icon: "tonAn", titel: "Ganz neue Geräusche", text: "Jede Sache klingt jetzt anders, und du hörst nie zweimal hintereinander genau dasselbe. Beim Tanzen läuft Musik dazu, es gibt vier Lieder.", ort: "#walker" },
   { datum: "2027-01-01", icon: "herz", titel: "Jetzt gibt es Herzen", text: "Dein Skin hat 10 Herzen, ein Truthahn 3. Trifft ein Orbital-Schlag, fliegen alle schlaff durch die Luft und prallen überall ab. Ohne Herzen ist dein Skin kurz weg und kommt dann wieder.", ort: "#walker" },
   { datum: "2027-01-01", icon: "geheim", titel: "Geheime Besuche, jetzt noch besser", text: "Alle vier sind schöner und länger. Bei einem davon kämpft dein Skin jetzt sogar selbst mit.", ort: "#walker" },

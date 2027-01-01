@@ -3,12 +3,12 @@ import { bau } from "/blockwelt.js";
 import { wesen, gaeste, welt, ebene, gehalten, kisten, ruhig, handy, zufall, eins, FALL, spalte, neues, neuerTruthahn, stelle, gehe, landung, messe, steige, unterbrich, schleudere, verletze, schrei, legeBretter, setzeBrett, untergrund } from "/leben.js";
 import { zielpunkt, feuere, setzeSchnur, heile, lagen, uebernimm } from "/kanone.js";
 import { hole } from "/sounds.js";
-import { RAND, baueGestalt } from "/gestalt.js";
+import { RAND, RAKETE, baueGestalt } from "/gestalt.js";
 import { schlageEin, welle, STROM } from "/blitz.js";
 
 const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], NASS = ["#5fa8e8", "#2f6fc0", "#bfe4ff"], GOLD = ["#ffd66b", "#f0a92e", "#c98bff"], FEUER = ["#ffb13d", "#ff7a2e", "#fff2c4", "#8d93a3"], WIND = ["#ffffff", "#cfe3ff"], BRUCH = ["#6b4a2f", "#8f6a44", "#e9ecf5"], KRIT = ["#ffffff", "#ffe08a", "#ffb13d", "#c98bff"], SPAENE = ["#a27c4d", "#7d5c36", "#b98f5b"];
 // Kurze Emotes an Ort und Stelle, mit ihrer Dauer in Sekunden. Die Haltung dazu steht in gestalt.js
-const EMOTES = { laptop: 5.8, winken: 2.8, ducken: 1.8, huepfen: 1.6, umsehen: 2.4, tanzen: 4.4, sitzen: 7, verbeugen: 2.2, klatschen: 2.2, schwert: 2.4, jubeln: 1.3 };
+const EMOTES = { laptop: 5.8, winken: 2.8, ducken: 1.8, huepfen: 1.6, umsehen: 2.4, tanzen: 6.72, sitzen: 7, verbeugen: 2.2, klatschen: 2.2, schwert: 2.4, jubeln: 1.3 };
 // Lange Auftritte, bei denen er sich bewegt: Generatoren, siehe fuehreAuf() in leben.js. yield antwortet mit der vergangenen Zeit
 const AUFTRITTE = { klettern, wasser, salto, schlafen, blitz, feuerwerk, perle, elytra, mace, graben, kanone, reparieren, aufstieg };
 const HIER = ["laptop", "winken", "winken", "ducken", "huepfen", "umsehen", "tanzen", "sitzen", "verbeugen", "klatschen", "schwert", "salto", "blitz", "feuerwerk"];
@@ -19,13 +19,13 @@ export function* mache(w, tut, sekunden = EMOTES[tut]){ w.tut = tut; w.vx = 0; w
 // Springt im Bogen an eine Stelle. unterwegs(t): von 0 bis 1
 export function* springe(w, x, y, hoch, dauer, unterwegs){
   const x0 = w.x, y0 = w.y;
-  w.schwebt = true;
+  w.schwebt = true; w.sprung = 0;
   for (let t = 0; t < 1;){
     t = Math.min(1, t + (yield) / dauer);
     w.x = x0 + (x - x0) * t; w.y = y0 + (y - y0) * t - 4 * hoch * t * (1 - t);
-    unterwegs?.(t);
+    w.sprung = t; unterwegs?.(t);
   }
-  w.vx = w.vy = 0; w.schwebt = false;
+  w.vx = w.vy = 0; w.schwebt = false; w.sprung = undefined;
 }
 // Läuft auf den Beinen zu x. Antwortet mit false, wenn der Weg versperrt ist
 export function* laufe(w, x){
@@ -156,7 +156,7 @@ function* stuerze(w, stelle, { hoch, dauer, klappt = true, salto: dreht, vor = e
       zeit += dt; vy = Math.min(vy + FALL * B * dt, 20 * B);
       if (see && klappt) vy = Math.min(vy, 7 * B);      // im Wasser bremst es
       w.x = x0 + (stelle.x - x0) * Math.min(1, zeit / (dauer || .1)); w.y = Math.min(stelle.y, w.y + vy * dt);
-      if (dreht){ const t = Math.min(1, 1 + vy / (hoch * B)); w.tut = t < 1 ? "salto" : "wasser"; w.dreh = t < 1 && !ruhig.matches ? -360 * w.richtung * t : 0; }
+      if (dreht){ const t = Math.min(1, 1 + vy / (hoch * B)); w.tut = t < 1 ? "salto" : "wasser"; w.sprung = t; w.dreh = t < 1 && !ruhig.matches ? -360 * w.richtung * t : 0; }
       if (!see && vy > 0 && stelle.y - w.y < (klappt ? 2 : 1.2) * B){
         const daneben = [w.richtung, -w.richtung].map(s => stelle.x + s * B).find(x => imFeld(w, x) && landung(w, x, stelle.y - B * .5, true) === stelle.y);
         if (klappt) giesse(stelle.x); else if (daneben) giesse(daneben);
@@ -173,7 +173,7 @@ function* stuerze(w, stelle, { hoch, dauer, klappt = true, salto: dreht, vor = e
     if (see) yield* mache(w, "schoepft", .7);
     see?.remove(); w.eimer = "voll";
     yield* mache(w, klappt ? "jubeln" : "umsehen");
-  } finally { see?.remove(); w.dreh = 0; }
+  } finally { see?.remove(); w.dreh = 0; w.sprung = undefined; }
 }
 
 // ---------- Was sonst noch passiert ----------
@@ -255,7 +255,7 @@ function* blitz(w){
 function* feuerwerk(w){
   w.tut = "feuerwerk";
   for (let i = 0; i < 3; i++){
-    yield* warte(.6);
+    yield* warte(RAKETE);
     welt.feuerwerk(w.x - scrollX + zufall(-1.5, 1.5) * welt.block, welt.oben + w.y - scrollY - zufall(4.5, 6.5) * welt.block);
   }
   yield* mache(w, "jubeln");
@@ -743,24 +743,27 @@ export async function neueFigur(baue, liste = wesen){
   return w;
 }
 // Was man dabei hört. TAKT: immer wieder [Geräusch, Abstand, zuerst nach], EINMAL: wenn es losgeht, DANN: [Sekunde, Geräusch, laut]. "" ist ein Schritt auf dem, worauf er gerade steht
-const LIEDER = ["tanz-klotz", "tanz-disko", "tanz-phonk", "tanz-insel"];
+const SCHLAG = .42, LIEDER = ["tanz-klotz", "tanz-disko", "tanz-phonk", "tanz-insel"];
 function vertone(w){
   const TAKT = { laptop: ["tippen", .11, .85], klatschen: ["klatsch", .314, .314], schlaeft: ["schnarch", 3.7, 1.2], fuettert: ["essen", .7, .5], huepfen: ["", .533, .45], jubeln: ["", .65, .55], ducken: ["ducken", .45, .12] };
   const EINMAL = { zuendet: "zuenden", wirft: "perle-wurf", angelt: "auswurf", holtein: "rolle", schoepft: "eimer-weg", salto: "salto", pfeift: "pfiff", jubeln: "jubel" };
   const DANN = { schwert: [[.3, "hieb"], [.86, "hieb"], [1.52, "hieb", 1.2]], gaehnt: [[.1, "gaehn"]], hebt: [[.3, "hammer-heben"]], schmettert: [[.14, "hammer-heben", .7]], laptop: [[.5, "laptop"]] };
-  let davor = "", bis = 0, seit = 0, dran = 0, brennt = false, offen = false, zu = false, lied = Math.floor(Math.random() * 4), ort = [w.x, w.y], tempo = 0;
+  let davor = "", bis = 0, seit = 0, dran = 0, brennt = false, offen = false, zu = false, lied = Math.floor(Math.random() * 4), ort = [w.x, w.y], tempo = 0, versatz = 0;
   w.klinge = dt => {
     const hier = (name, laut = 1) => welt.klang(name || "schritt-" + untergrund(w), w.x, w.y, { laut }), dauernd = (name, mehr) => welt.halteKlang(name, w.x, w.y, { wer: w, ...mehr });
     if (w.tut !== davor){
       davor = w.tut; seit = dran = 0; zu = false; bis = TAKT[davor]?.[2] ?? 0; if (EINMAL[davor]) hier(EINMAL[davor]);
-      if (davor === "tanzen"){ lied = (lied + 1 + Math.floor(Math.random() * 3)) % 4; hole("musik"); }
+      if (davor === "tanzen"){ w.lied = lied = (lied + 1 + Math.floor(Math.random() * 3)) % 4; versatz = 0; hole("musik"); }
     }
     seit += dt;
     const t = TAKT[davor], amLaptop = davor === "laptop";
     if (t && (bis -= dt) <= 0){ bis += t[1] * (amLaptop ? zufall(.6, 1.6) : 1); if (!amLaptop) hier(t[0]); else if ((seit < 2.9 || seit > 4) && w.rest > .7) hier(Math.random() < .07 ? "tippen-enter" : "tippen"); }
     for (; dran < (DANN[davor]?.length ?? 0) && seit >= DANN[davor][dran][0]; dran++) hier(...DANN[davor][dran].slice(1));
     if (amLaptop && !zu && seit > 1 && w.rest < .5){ zu = true; hier("laptop"); }
-    w.takt = davor === "tanzen" ? dauernd(LIEDER[lied], { laut: Math.min(1, Math.max(0, w.rest) * 3) }) : null;      // wie weit das Lied ist, danach tanzt er (gestalt.js)
+    if (davor === "tanzen"){                           // tanzt genau auf den Schlag: Liegt er daneben, holt er das im ersten Takt weich auf
+      const takt = dauernd(LIEDER[lied], { laut: Math.min(1, Math.max(0, w.rest) * 3) }); w.taktzahl = seit / SCHLAG + versatz;
+      if (takt > 0){ const neben = takt / SCHLAG - w.taktzahl; versatz += (neben - Math.round(neben)) * Math.min(1, dt * 4); }
+    }
     if (davor === "geladen") dauernd("strom");
     if (w.feuer) welt.halteKlang("feuer", w.feuer.x, w.feuer.y, { laut: w.feuer.da, wer: w });
     if (!!w.schub !== brennt){ brennt = !brennt; if (brennt) hier("rakete", .8); }
@@ -779,7 +782,7 @@ export async function zeigeSkin(baue){
   const beginne = (tut, rest) => { w.tut = tut; w.rest = w.dauer = rest; w.vx = 0; };
   const starte = tut => {
     w.ziel = null; w.vx = 0; w.dreh = 0;
-    if (tut === "tanzen") steige(w, "musik", "#ffd66b", 9);
+    if (tut === "tanzen") steige(w, "musik", "#ffd66b", 13);
     if (AUFTRITTE[tut]){ messe(); w.rest = 0; w.ablauf = AUFTRITTE[tut](w); w.ablauf.next(); } else beginne(tut, EMOTES[tut]);
   };
   const hungrig = () => wesen.filter(t => t.art === "truthahn" && t.steht && !t.liegt && t !== gehalten && Math.abs(t.y - w.y) < 2);

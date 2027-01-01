@@ -26,9 +26,9 @@ export function* soldaten(S, A, Z, M){
     if (w){ w.vorhaben = () => K.held = held(K); w.element.style.zIndex = 2; }      // vor den Soldaten
     K.bild = yield* hole(ladeBild("/figuren/geheim.png"));
     K.portale = plaetze(S, ruhig.matches ? 5 : S.hoehle ? (handy.matches ? 4 : 5) : handy.matches ? 6 : 10); K.tor = K.portale[0];
-    for (const g of [A, Z]){ const { male, figur } = g; g.element.style.zIndex = 1; Object.assign(g, { ruestung: "netherit", waffe: "netherit", gross: 1, einzug: 0, male: () => { male(); figur.canvas.style.scale = g.gross; } }); }
+    for (const g of [A, Z]){ g.element.style.zIndex = 1; Object.assign(g, { ruestung: "netherit", waffe: "netherit", gross: 1, einzug: 0 }); }
     Object.assign(A, { links: "totem", rettung: () => { if (A.links !== "totem") return 0; A.rettetSich(); welt.klang("totem", A.x, A.y); return 10; } });
-    maler(K);
+    yield* maler(K);
     yield* zugleich(alle(K), funkeln(K), ruhig.matches ? still(K) : spiel(K));
   } finally {
     K.phase = "ende"; K.laufend.forEach(g => g.return());
@@ -166,11 +166,20 @@ function* schliesse(K, q){
 // Je Haltung: wie viele Bilder es gibt, wie viele je Sekunde, wie weit er sich zur Seite dreht, und ob es beim letzten stehen bleibt (ende) oder hin und her geht (hin)
 const BILDER = { steht: [10, 4, .45, "hin"], geht: [12, 20, 1.15], springt: [1, 1, 1.1], faellt: [10, 24, .6], platt: [4, 6, .6], duckt: [1, 1, 1.1], umsehen: [19, 8, .3, "ende"], schaut: [4, 12, .5, "ende"], schwert: [24, 15, .95, "ende"], wirft: [6, 1, 1.05] };
 const AUS = .67;                                       // so viel aus der Mitte vom Bild braucht ein Soldat
-function maler(K){
-  const { M } = K, male = M.male, fertig = new Map(), ganz = Math.round(M.bildBreit * welt.block), rand = Math.round(ganz * (1 - AUS) / 2), g = ganz - 2 * rand;
-  const wer = { breit: M.breit, hoch: M.hoch, bildBreit: M.bildBreit, bildHoch: M.bildHoch, ruestung: "netherit", waffe: "netherit", richtung: 1, dreh: 0, x: 0, element: { hidden: false, clientWidth: ganz } };
-  let frei = 0, zuletzt = 0, bildzeit = .02;
-  M.male = () => { const t = performance.now() / 1000; bildzeit += (Math.min(.1, t - zuletzt) - bildzeit) * .1; zuletzt = t; frei = bildzeit > .025 ? 1 : 3; };
+function* maler(K){
+  const { A, Z, M } = K, male = M.male, fertig = new Map(), ganz = Math.round(M.bildBreit * welt.block), rand = Math.round(ganz * (1 - AUS) / 2), g = ganz - 2 * rand;
+  const vorbild = () => ({ breit: M.breit, hoch: M.hoch, bildBreit: M.bildBreit, bildHoch: M.bildHoch, ruestung: "netherit", waffe: "netherit", richtung: 1, dreh: 0, x: 0, y: scrollY - welt.oben + 300, element: { hidden: false, clientWidth: ganz } }), wer = vorbild();
+  // Solange die Portale aufgehen, ist Zeit: Da malt er schon alles vor, was sie gleich brauchen
+  const vorrat = ["geht", "duckt", "springt", "faellt", "steht", "umsehen", "schwert", "schaut", "platt"].flatMap(tut => Array.from({ length: BILDER[tut][0] * 2 }, (_, i) => [tut, i % 2 ? 1 : -1, i >> 1]));
+  let frei = 0, zuletzt = 0, bildzeit = .02, nr = 0;
+  M.male = () => {
+    const t = performance.now() / 1000; bildzeit += (Math.min(.1, t - zuletzt) - bildzeit) * .1; zuletzt = t; nr++; frei = bildzeit > .021 ? 1 : 2;
+    while (frei > 0 && vorrat.length && K.phase === "ankunft"){ const [tut, seite, i] = vorrat.shift(), name = `${tut} ${seite} ${i}`; if (!fertig.has(name)) fertig.set(name, malNeu(tut, seite, i, null)); }
+  };
+  // Das erste Bild dauert am längsten. Deshalb kommt es, bevor sich etwas bewegt
+  for (const g of [A, Z]){ yield; g.male(Object.assign(vorbild(), { tut: "steht", links: g.links })); g.figur.renderPaused = true; g.figur.render(); }
+  // Spoke und der Commander sind echte 3D-Figuren. Ist der Rechner langsam, kommen sie abwechselnd dran
+  [A, Z].forEach((g, i) => { const { male, figur } = g; g.male = () => { figur.canvas.style.scale = g.gross; if (bildzeit > .021 && (nr + i) % 2 && g.war === g.element.hidden) return; g.war = g.element.hidden; male(); const an = !figur.renderPaused; figur.renderPaused = true; if (an) figur.render(); }; });
   // von: die Haltung davor, dann ist es ein Bild auf halbem Weg
   const malNeu = (tut, seite, nr, von) => {
     const [, takt, blick] = BILDER[tut] ?? BILDER.steht, m = { blick: blick * seite, davor: tut, beginn: 100, zuletzt: 0, von, jetzt: null, uebergang: von ? .5 : 1, hell: 0, auf: 0, spur: [] };

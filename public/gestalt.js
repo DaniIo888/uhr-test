@@ -357,11 +357,11 @@ export function baueGestalt(w, figur){
   }
 
   // ---------- Schweif hinter Schwert und Hammer ----------
-  const REIHEN = 12, schweifForm = new Leer(), schweifOrt = new Werte(new Float32Array(REIHEN * 6), 3), schweifFarbe = new Werte(new Float32Array(REIHEN * 8), 4), spur = [];
+  const REIHEN = 12, schweifForm = new Leer(), schweifOrt = new Werte(new Float32Array(REIHEN * 6), 3), schweifFarbe = new Werte(new Float32Array(REIHEN * 8), 4);
   schweifForm.setAttribute("position", schweifOrt); schweifForm.setAttribute("color", schweifFarbe); schweifForm.setAttribute("normal", new Werte(new Float32Array(REIHEN * 6).map((_, i) => i % 3 === 2 ? 1 : 0), 3));
   schweifForm.setIndex(Array.from({ length: REIHEN - 1 }, (_, i) => [0, 1, 2, 1, 3, 2].map(q => q + i * 2)).flat());
   const schweif = new Netz(schweifForm, new Stoff({ color: "#000000", emissive: "#ffffff", emissiveIntensity: 1, vertexColors: true, transparent: true, depthWrite: false, side: 2 })); schweif.frustumCulled = false; schweif.visible = false; buehne.add(schweif);
-  function zeigeSchweif(ding, t){
+  function zeigeSchweif(ding, t, { spur }){
     const an = ding?.spitze && !ruhig.matches && ["schwert", "schmettert", "stuerzt", "haemmert"].includes(w.tut);
     if (an){ koerper.updateWorldMatrix(true, true); spur.unshift({ t, a: ding.localToWorld(new Ort(0, 0, ding === keule ? 6 : 5)), b: ding.localToWorld(new Ort(0, 0, ding.spitze[2])) }); }
     while (spur.length && (t - spur.at(-1).t > .13 || spur.length > REIHEN)) spur.pop();
@@ -376,8 +376,8 @@ export function baueGestalt(w, figur){
   // Trägt er keine eigene, bekommt er für den Flug eine graue
   const elytren = new Bild(maleFluegel());
   elytren.magFilter = elytren.minFilter = haut.magFilter; elytren.generateMipmaps = false; elytren.colorSpace = haut.colorSpace; elytren.needsUpdate = true;
-  let vorher = null, auf = 0;
-  const zeigeFluegel = () => {
+  let vorher = null;
+  const zeigeFluegel = m => {
     const e = spieler.elytra;
     if (w.fluegel){
       if (e.map !== elytren && spieler.backEquipment !== "elytra"){ vorher = { art: spieler.backEquipment, bild: e.map }; e.map = elytren; spieler.backEquipment = "elytra"; }
@@ -385,9 +385,9 @@ export function baueGestalt(w, figur){
       if (e.map === elytren){ e.map = vorher.bild; spieler.backEquipment = vorher.art; }      // sonst hat er inzwischen etwas anderes an
       vorher = null;
     }
-    if (!w.fluegel && !auf) return;
-    auf = w.fluegel ? auf + ((w.tut === "jubeln" ? .3 : 1) - auf) * .16 : 0;
-    const l = e.leftWing.rotation; l.x = .26 + .1 * auf; l.y = .01 + .12 * auf; l.z = .26 + 1.15 * auf + ((w.tut === "fliegt" || w.tut === "stuerzt") && !ruhig.matches ? Math.sin(performance.now() / 90) * .04 : 0);
+    if (!w.fluegel && !m.auf) return;
+    m.auf = w.fluegel ? m.auf + ((w.tut === "jubeln" ? .3 : 1) - m.auf) * .16 : 0;
+    const l = e.leftWing.rotation; l.x = .26 + .1 * m.auf; l.y = .01 + .12 * m.auf; l.z = .26 + 1.15 * m.auf + ((w.tut === "fliegt" || w.tut === "stuerzt") && !ruhig.matches ? Math.sin(performance.now() / 90) * .04 : 0);
     e.updateRightWing();
   };
   const inDerHand = () => {
@@ -406,9 +406,11 @@ export function baueGestalt(w, figur){
   };
 
   // ---------- Jedes Bild ----------
-  let blick = .4, davor = "", beginn = 0, zuletzt = 0, von = null, jetzt = null, uebergang = 0, hell = 0;
-  w.male = () => {
-    const t = performance.now() / 1000, dt = Math.min(.1, t - zuletzt), B = welt.block; zuletzt = t;
+  // Alles, was von Bild zu Bild bleibt, steht in merkt an der gemalten Figur. So kann ein Körper reihum für mehrere stehen: w.male(soldat)
+  const eigen = w;
+  w.male = (wer = eigen) => {
+    w = wer; const m = w.merkt ??= { blick: w.blickt ?? .4, davor: "", beginn: 0, zuletzt: 0, von: null, jetzt: null, uebergang: 0, hell: 0, auf: 0, spur: [] };
+    const t = performance.now() / 1000, dt = Math.min(.1, t - m.zuletzt), B = welt.block; m.zuletzt = t;
     const sichtbar = !w.element.hidden && welt.oben + w.y > scrollY - 200 && welt.oben + w.y < scrollY + innerHeight + 300;
     figur.renderPaused = !sichtbar;
     if (!sichtbar) return;
@@ -417,19 +419,20 @@ export function baueGestalt(w, figur){
     if (w.ruestung) ruestung ??= baueRuestung({ skin, Netz, Leer, Werte, Stoff, Bild, haut, bogen, BOGEN });
     ruestung?.zeige(!!w.ruestung); uhr.value = ruhig.matches ? 0 : t;
     const tut = w.liegt > .3 ? "platt" : w.liegt > 0 ? "duckt" : w.tut;
-    if (tut !== davor){ davor = tut; beginn = t; von = jetzt; uebergang = 0; }
+    if (tut !== m.davor){ m.davor = tut; m.beginn = t; m.von = m.jetzt; m.uebergang = 0; }
+    const seit = t - m.beginn;
     if (w.waffe === "netherit") schmiede();
     const name = inDerHand(), ding = dinge[name], rest = Math.max(0, w.rest), zeit = Math.max(0, w.dauer - w.rest) || 0;
     // Erst die Haltung ausrechnen, dann von der letzten weich dorthin
-    const p = neu(); (HALTUNG[tut] ?? HALTUNG.steht)(p, { t: ruhig.matches && !w.ablauf ? 0 : t, seit: t - beginn, zeit, rest: w.rest > 0 ? w.rest : tut === "sitzen" || tut === "winken" || tut === "umsehen" || tut === "klatschen" || tut === "tanzen" ? 0 : 9, s: w.dauer ? klemme(1 - rest / w.dauer) : 1, ph: w.phase, w, ding });
+    const p = neu(); (HALTUNG[tut] ?? HALTUNG.steht)(p, { t: ruhig.matches && !w.ablauf ? 0 : t, seit, zeit, rest: w.rest > 0 ? w.rest : tut === "sitzen" || tut === "winken" || tut === "umsehen" || tut === "klatschen" || tut === "tanzen" ? 0 : 9, s: w.dauer ? klemme(1 - rest / w.dauer) : 1, ph: w.phase, w, ding });
     if (ding && w.waffe && (name === "schwert" || name === w.waffe)) mitWaffe(p, tut, w.phase);
-    uebergang += dt / (FLOTT[tut] ?? .2);
-    if (von && uebergang < 1){ const m = uebergang * uebergang * (3 - 2 * uebergang); for (const teil in p) if (teil !== "dreh") p[teil] = p[teil].map((q, i) => von[teil][i] + (q - von[teil][i]) * m); }
-    jetzt = p;
+    m.uebergang += dt / (FLOTT[tut] ?? .2);
+    if (m.von && m.uebergang < 1){ const u = m.uebergang * m.uebergang * (3 - 2 * m.uebergang); for (const teil in p) if (teil !== "dreh") p[teil] = p[teil].map((q, i) => m.von[teil][i] + (q - m.von[teil][i]) * u); }
+    m.jetzt = p;
 
     const seite = w.blickt !== undefined ? w.blickt : BETTZEUG.has(tut) && w.bett ? -w.bett.kopf * PI / 2 : VORNE.has(tut) ? 0 : tut === "sitzen" && w.auf ? 0 : w.richtung * (SEITLICH[tut] ?? .35);
-    blick += (seite - blick) * (1 - Math.exp(-dt * 12));
-    koerper.rotation.y = blick + (w.schraube || 0) + p.dreh[0];
+    m.blick += (seite - m.blick) * (1 - Math.exp(-dt * 12));
+    koerper.rotation.y = m.blick + (w.schraube || 0) + p.dreh[0];
     koerper.position.z = BETTZEUG.has(tut) ? -3 * (w.lage || 0) : 0;
     skin.rotation.set(...p.ganz); rumpf.rotation.set(...p.rumpf); head.rotation.set(...p.kopf);
     [leftArm, rightArm, leftLeg, rightLeg].forEach((teil, i) => { const q = p[["armL", "armR", "beinL", "beinR"][i]]; teil.rotation.set(q[0], q[1], q[2]); glieder[i].biege(q[3]); });
@@ -451,23 +454,23 @@ export function baueGestalt(w, figur){
     const zu = !!w.bett && tut === "schlaeft" && w.bett.decke > .97; for (const teil of [leftArm, rightArm, leftLeg, rightLeg, skin.body]) teil.visible = !zu;
     const platte = w.ruestung ? 1.15 : 0;              // über der Brustplatte hängt alles etwas weiter hinten
     spieler.cape.position.z = (BETTZEUG.has(tut) ? -1.6 : -2) - platte; spieler.elytra.position.z = -2 - platte;
-    maske.visible = tut === "schlaeft" || (tut === "wacht" && t - beginn < .3);
+    maske.visible = tut === "schlaeft" || (tut === "wacht" && seit < .3);
     // Sitzt er auf dem Boden, brennt vor ihm ein Lagerfeuer
     if (tut === "sitzen" && !w.auf && !w.feuer && rest > 1.5) w.feuer = feuerplatz();
     if (w.feuer){ const an = tut === "sitzen" && rest > .45; w.feuer.da += (an ? 1 - w.feuer.da : -1) * Math.min(1, dt * (an ? 9 : 5)); if (w.feuer.da <= 0) w.feuer = null; }
-    zeigeRequisiten(t); zeigeFluegel(); zeigeSchweif(ding, t);
+    zeigeRequisiten(t); zeigeFluegel(m); zeigeSchweif(ding, t, m);
 
-    const offen = tut === "laptop" ? Math.min(weich(.45, .85, t - beginn), weich(.35, .75, rest)) : 0; laptop.visible = offen > .01;
+    const offen = tut === "laptop" ? Math.min(weich(.45, .85, seit), weich(.35, .75, rest)) : 0; laptop.visible = offen > .01;
     if (laptop.visible){ laptop.scale.setScalar(.4 + .6 * weich(0, .4, offen)); scharnier.rotation.x = -PI / 2 + (PI / 2 + .3) * weich(.25, 1, offen); zeilen.forEach((z, i) => { const l = klemme((t * 1.6 + i * .37) % 2.4); z.scale.x = .1 + .9 * l; }); }
 
     if (tut === "liest") buch ??= baueBuch();
-    if (buch){ buch.g.visible = tut === "liest"; buch.g.scale.setScalar(weich(.1, .5, t - beginn) || .01); const u = weich(0, 1, w.blatt ?? 0); buch.blatt.visible = u > 0 && u < 1; buch.blatt.rotation.z = PI - .2 - (PI - .4) * u; }
+    if (buch){ buch.g.visible = tut === "liest"; buch.g.scale.setScalar(weich(.1, .5, seit) || .01); const u = weich(0, 1, w.blatt ?? 0); buch.blatt.visible = u > 0 && u < 1; buch.blatt.rotation.z = PI - .2 - (PI - .4) * u; }
 
     // Licht: Der Hammer glüht auf, wenn er geladen ist
-    const strom = tut === "geladen" || tut === "schmettert" ? 1 : tut === "stuerzt" ? .5 + .5 * (w.schlag || 0) : tut === "hebt" ? weich(.4, 1.1, t - beginn) * .5 : tut === "kniet" ? weich(.5, 0, t - beginn) : 0;
-    hell += (strom - hell) * (1 - Math.exp(-dt * 14)); const zuckt = ruhig.matches ? 1 : .8 + .2 * Math.sin(t * 57) * Math.sin(t * 23);
-    glut.emissiveIntensity = .75 + .25 * Math.sin(t * 2.4) + 3.2 * hell * zuckt;
-    if (hell > .03 && ding === keule){ schein.color.set("#7fdcff"); schein.intensity = 26 * hell * zuckt; const o = keule.localToWorld(new Ort(0, 0, 14)); schein.position.copy(o); }
+    const strom = tut === "geladen" || tut === "schmettert" ? 1 : tut === "stuerzt" ? .5 + .5 * (w.schlag || 0) : tut === "hebt" ? weich(.4, 1.1, seit) * .5 : tut === "kniet" ? weich(.5, 0, seit) : 0;
+    m.hell += (strom - m.hell) * (1 - Math.exp(-dt * 14)); const zuckt = ruhig.matches ? 1 : .8 + .2 * Math.sin(t * 57) * Math.sin(t * 23);
+    glut.emissiveIntensity = .75 + .25 * Math.sin(t * 2.4) + 3.2 * m.hell * zuckt;
+    if (m.hell > .03 && ding === keule){ schein.color.set("#7fdcff"); schein.intensity = 26 * m.hell * zuckt; const o = keule.localToWorld(new Ort(0, 0, 14)); schein.position.copy(o); }
     else if (w.feuer){ schein.color.set("#ff9a3c"); schein.intensity = 13 * w.feuer.da * (ruhig.matches ? 1 : 1 + .18 * Math.sin(t * 13) + .1 * Math.sin(t * 31)); schein.position.set((w.feuer.x - w.x) / B * EIN, -9, 6); }
     else if (offen > .3){ schein.color.set("#8fd8ff"); schein.intensity = 5 * offen; schein.position.copy(laptop.localToWorld(new Ort(0, 4, 0))); }
     else schein.intensity = 0;

@@ -22,7 +22,7 @@ function* solange(ablauf, darf){ try { for (let dt; darf() && !ablauf.next(dt).d
 // K: alles, was die Szene gerade weiß. phase: ankunft, antreten, kampf, orbital, rueckzug, ende. zeit: Sekunden seit dem Angriff. laufend: Jede Figur und jedes Portal hat seinen eigenen Ablauf.
 // maces: so oft stürzt sich der Skin noch herunter, zugabe: und so oft beim zweiten Flug, reserve: so viele Soldaten kommen noch nach, hand: so viele Portale baut er selbst ab, auf: auf diesem steht er
 export function* soldaten(S, A, Z, M){
-  const w = S.wirt, eng = S.hoehle || handy.matches, K = { S, A, Z, M, w, phase: "ankunft", zeit: 0, leute: [], laufend: new Set(), portale: [], geraubt: [], maces: eng ? 3 : 4, zugabe: 2, reserve: eng ? 5 : 6, hand: 3, get weg(){ return [A, Z].every(g => g.weg || g.tot); } };
+  const w = S.wirt, eng = S.hoehle || handy.matches, K = { S, A, Z, M, w, phase: "ankunft", zeit: 0, leute: [], laufend: new Set(), portale: [], geraubt: [], maces: eng ? 3 : 4, zugabe: 2, reserve: eng ? 7 : 6, hand: 3, get weg(){ return [A, Z].every(g => g.weg || g.tot); } };
   try {
     if (w){ w.vorhaben = () => K.held = held(K); w.element.style.zIndex = 2; }      // vor den Soldaten
     K.bild = yield* hole(ladeBild("/figuren/geheim.png"));
@@ -236,7 +236,7 @@ function* maler(K){
   [A, Z].forEach((g, i) => { const { male, figur } = g; g.male = () => { figur.canvas.style.scale = g.gross; if (bildzeit > .021 && (nr + i) % 2 && g.war === g.element.hidden) return; g.war = g.element.hidden; male(); const an = !figur.renderPaused; figur.renderPaused = true; if (an) figur.render(); }; });
 }
 function neuerSoldat(K, q){
-  const { M, A } = K, s = neues("skin soldat", M.breit, M.hoch, { bildBreit: M.bildBreit, bildHoch: M.bildHoch, voll: 6, von: A.von, bis: A.bis, boden: A.boden, gross: 1, phase: zufall(0, 9), takt: zufall(0, 9) }, gaeste);
+  const { M, A } = K, s = neues("skin soldat", M.breit, M.hoch, { bildBreit: M.bildBreit, bildHoch: M.bildHoch, voll: 5, von: A.von, bis: A.bis, boden: A.boden, gross: 1, phase: zufall(0, 9), takt: zufall(0, 9) }, gaeste);
   s.c = leinwand(1, 1); s.element.append(s.c.canvas); s.element.hidden = true; s.male = () => K.zeige(s);
   s.punkt = () => [s.x + s.richtung * .45 * welt.block, s.y - 1.3 * welt.block];
   K.leute.push(s); return s;
@@ -325,7 +325,7 @@ function* fluechte(K, s){
   const B = welt.block, [l, r] = buehne(K.S), rein = x => klemme(x, l + .5 * B, r - .5 * B), weg = nach({ x: K.einschlag }, s.x);
   yield* tu(s, "schaut", zufall(.6, 1.3));
   if (Math.random() < .3) yield* geh(s, rein(K.einschlag + weg * (K.weit + zufall(3, 7)) * B), 5.5);
-  else for (let i = 0; i < 2; i++) yield* geh(s, rein(s.x + eins([-1, 1]) * zufall(1.2, 2.6) * B), zufall(4.5, 6));
+  else for (let i = 0; i < 3; i++) yield* geh(s, rein(K.einschlag + zufall(-.85, .85) * K.weit * B), zufall(4.5, 6));
   for (;;) yield* tu(s, "duckt", 1);
 }
 // Mit einer Enderperle ins nächste Portal

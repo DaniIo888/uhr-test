@@ -132,11 +132,13 @@ function* geh(g, ziel, tempo = 3.4){
   g.vx = 0; g.tut = "steht";
   return da;
 }
-function* falle(g){
-  const von = g.y;
-  for (let vy = 0;;){
-    const B = welt.block, y = grund(g.x, g.y);
-    if (y <= g.y + 1){ g.y = y; break; }
+// davor: Er landet auch auf der Uhr und den Links und hüpft davor weiter hinunter, von einem zum nächsten
+function* falle(g, davor){
+  const von = g.y, dinge = davor ? kisten.filter(k => k.l < g.x && k.r > g.x && k.o > von - 2) : [], oben = dinge.some(k => k.o < von + 2), halt = dinge.map(k => k.o).filter(o => o > von + 2);
+  if (oben) g.tut = "springt";
+  for (let vy = oben ? -5 * welt.block : 0;;){
+    const B = welt.block, y = Math.min(grund(g.x, g.y), ...halt);
+    if (y <= g.y + 1 && vy >= 0){ g.y = y; break; }
     if (y - von > 1.5 * B) g.tut = "faellt";
     g.steht = false; const dt = yield;
     vy = Math.min(22 * B, vy + 28 * B * dt); g.y = Math.min(y, g.y + vy * dt);
@@ -283,27 +285,32 @@ function regalplatz(S){
 // Er will hinaus, gräbt aber nach unten, bis es nicht mehr weitergeht. Dann holt ihn Theo
 function* parrot(S, P, T){
   const B = welt.block, R = buehne(S)[2], s = schacht(S), x = (s + .5) * B, gegraben = [];
+  const nachVorn = e => { e.style.zIndex = 6; };         // vor die Links, die Texte und die Leiste: In der Mitte ist viel im Weg, und man soll ihn sehen
+  nachVorn(S.worte); S.worte.prepend(P.element, T.element);
   const tief = Math.round(welt.tief / B) - R, dauer = Math.max(.2, Math.min(.55, 24 / tief)), pause = Math.max(4, Math.round(tief / 5));
   const grabe = function* (i, r){ yield* hacke(P, i, r, dauer); if (!welt.abbaubar(i, r)) return; if (welt.grabe(i, r) === "brett") S.brett = true; else gegraben.push([i, r]); };
   try {
-    Object.assign(P, { x, y: (R - 3.5) * B, richtung: eins([-1, 1]), tut: "faellt" }); P.element.hidden = false; perlenstaub(P, "perle-da");
-    yield* falle(P);
+    // Ist dort über dem Boden etwas im Weg (am Handy die Uhr), erscheint er oben drauf und hüpft davor hinunter, sonst fällt er vom Himmel
+    const dinge = kisten.filter(k => k.l < x && k.r > x && k.o < R * B), imWeg = dinge.filter(k => k.u > (R - 5.5) * B), dach = imWeg.find(k => welt.oben + k.o > 2.2 * B && !dinge.some(q => q.o < k.o && q.u > k.o - 2.2 * B));
+    Object.assign(P, { x, y: dach?.o ?? (R - (imWeg.length ? 0 : 3.5)) * B, richtung: eins([-1, 1]), tut: "faellt" }); P.element.hidden = false; perlenstaub(P, "perle-da");
+    if (dach) yield* mache(P, "umsehen", 1.3);
+    yield* falle(P, true);
     for (let unten = false; !unten;){
       yield* sage(S, P, SATZ, 3.6, "schaut");
       for (let n = 0; n < pause && !unten;){
         const r = Math.round(P.y / B);
-        if (!welt.fest(s, r)){ yield* falle(P); continue; }
+        if (!welt.fest(s, r)){ yield* falle(P, true); continue; }
         if (!welt.abbaubar(s, r)){ unten = true; break; }
         yield* grabe(s, r); n++;
       }
-      yield* falle(P);
+      while (!welt.fest(s, Math.round(P.y / B))) yield* falle(P, true);
     }
     yield* sage(S, P, SATZ, 3.6, "schaut");
-    // Eine Nische, damit Theo neben ihm landen kann
-    const r = Math.round(P.y / B), n = [1, -1].sort(() => Math.random() - .5).find(n => (s + n) * B > 0 && (s + n + 1) * B <= welt.breite && [1, 2].every(h => welt.abbaubar(s + n, r - h) || !welt.fest(s + n, r - h)) && welt.fest(s + n, r));
+    // Eine Nische, damit Theo neben ihm landen kann. Liegt dort auch schon Grundgestein, eine Stufe höher
+    const r = Math.round(P.y / B), nische = [0, 1].flatMap(h => [1, -1].sort(() => Math.random() - .5).map(n => [n, r - h])).find(([n, r]) => (s + n) * B > 0 && (s + n + 1) * B <= welt.breite && [1, 2].every(h => welt.abbaubar(s + n, r - h) || !welt.fest(s + n, r - h)) && welt.fest(s + n, r)), n = nische?.[0];
     if (n){
       P.richtung = n;
-      for (const h of [2, 1]) if (welt.fest(s + n, r - h)) yield* grabe(s + n, r - h);
+      for (const h of [2, 1]) if (welt.fest(s + n, nische[1] - h)) yield* grabe(s + n, nische[1] - h);
       yield* geh(P, (s + .5 + n * .95) * B, 2);
       P.richtung = -n;
     }
@@ -311,37 +318,39 @@ function* parrot(S, P, T){
     // Theo fliegt den Schacht hinunter
     const { decke } = luftraum(T), v = S.hoehle ? 1 : x < welt.breite / 2 ? 1 : -1, start = { x: S.hoehle ? Math.max(T.von + B, x - 5 * B) : v > 0 ? -2 * B : welt.breite + 2 * B, y: decke + .5 * B }, H = T.hoch * B / 2, rand = { x, y: (R - 2) * B };
     T.richtung = v; halte(T, start.x, start.y, 90 * v); T.element.hidden = false; if (S.hoehle) perlenstaub(T, "perle-da");
-    yield* zugleich(mitFluegeln(T, function* (){
-      yield* fliege(T, flugweg(start, v).nach({ x: start.x + (x - start.x) * .6, y: start.y }, { x, y: start.y }, rand, .5).nach({ x, y: rand.y + B }, { x, y: P.y - 3 * B }, { x, y: P.y - H }).punkte, true, 15);
-      Object.assign(T, { x, y: P.y, dreh: 0, steht: true });
+    yield* zugleich(mitFluegeln(T, function* (vorne){
+      nachVorn(vorne);
+      yield* fliege(T, flugweg(start, v).nach({ x: start.x + (x - start.x) * .6, y: start.y }, { x, y: start.y }, rand, .5).nach({ x, y: rand.y + B }, { x, y: (r - 3) * B }, { x, y: r * B - H }).punkte, true, 15);
+      Object.assign(T, { x, y: r * B, dreh: 0, steht: true });
     }, true), tu(P, "schaut", 3));
-    T.richtung = n || 1; welt.staub(T.x, T.y);
+    T.richtung = n || 1; welt.staub(T.x, T.y); if (P.y > T.y - 2) T.schild.style.marginTop = "-20px";      // sonst liegen die Namen übereinander
     yield* zugleich(tu(P, "jubeln", 1.3), tu(T, "winken", 1.5));
     // Parrot wird klein, hüpft auf die Schulter und fliegt mit
     welt.funken(P.x, P.y - B, FEDERN, 40); welt.klang("puff", P.x, P.y, { laut: .6 }); welt.klang("fluegel", P.x, P.y);
     for (const k of ["breit", "hoch", "bildBreit", "bildHoch"]) P[k] *= .42;
-    P.klein = true; P.tut = "springt";
+    P.klein = true; P.tut = "springt"; T.schild.style.marginTop = "";
     const schulter = () => T.punkt("kopf", [5.6, -.2, 0]), von = [P.x, P.y];
     for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / .5); const [zx, zy] = schulter(); P.x = von[0] + (zx - von[0]) * t; P.y = von[1] + (zy - von[1]) * t - 3 * B * t * (1 - t); }
     P.auf = {}; P.tut = "sitzen"; P.rest = P.dauer = 1e6; P.steht = false;
     const reite = function* (){ for (;;){ const [zx, zy] = schulter(), a = T.dreh * Math.PI / 180, h = P.hoch * B / 2; P.richtung = T.richtung; halte(P, zx + Math.sin(a) * h, zy - Math.cos(a) * h, T.dreh); if (T.element.hidden || T.fertig) return; yield; } };
-    yield* zugleich(fliegWeg(S, T, x < welt.breite / 2 ? 1 : -1, { x, y: (R - 3) * B }, function* (vorne){ vorne.append(P.element); }), reite());
+    yield* zugleich(fliegWeg(S, T, x < welt.breite / 2 ? 1 : -1, { x, y: (R - 3) * B }, function* (vorne){ nachVorn(vorne); vorne.append(P.element); }), reite());
     P.element.hidden = true;
   } finally {
     gegraben.forEach(([i, r]) => wachse(i, r, zufall(6, 30)));
     if (S.brett && S.wirt?.flicke) setTimeout(S.wirt.flicke, 9000);
   }
 }
-// In dieser Spalte kommt er ohne Lava bis zum Grundgestein, am liebsten ohne durch Höhlen zu fallen
+// Die Spalte in der Mitte der Seite (oder der Höhle). Geht es dort nicht, nimmt er eine daneben, höchstens zwei Blöcke weiter
 function schacht(S){
-  const B = welt.block, [l, re, R] = buehne(S), unten = Math.round(welt.tief / B), orte = [];
-  for (let s = Math.ceil(l / B) + 1; (s + 2) * B <= re; s++){
-    let schlecht = wesen.some(t => Math.abs(t.x - (s + .5) * B) < 1.2 * B) ? 3 : 0;
-    for (let r = R; r < unten; r++){ if (!welt.fest(s, r)) schlecht++; else if (!welt.abbaubar(s, r) && r < unten - 2) schlecht += 500; else if (welt.istBrett(s, r) && r !== R) schlecht += 40; }
-    orte.push([schlecht, s]);
-  }
-  orte.sort((a, b) => a[0] - b[0]);
-  return eins(orte.filter(o => o[0] <= orte[0][0] + 1))[1];
+  const B = welt.block, [l, re, R] = buehne(S), unten = Math.round(welt.tief / B) - 2, m = (l + re) / 2;
+  const strafe = s => {
+    const x = (s + .5) * B; let p = Math.abs(x - m) / B;
+    if (!welt.fest(s, R)) p += 5;                                                   // da ist schon ein Loch, er will ja graben
+    if (kisten.some(k => k.l < x + .25 * B && k.r > x - .25 * B && k.o < R * B)) p += 10;
+    for (let r = R; r < unten; r++) if (welt.fest(s, r)){ if (!welt.abbaubar(s, r)) p += 100; else if (r !== R && welt.istBrett(s, r)) p += 3; }      // Lava, und lieber nicht durch das Holz in den Höhlen
+    return p;
+  };
+  return [0, 1, -1, 2, -2].map(i => spalte(m) + i).map(s => [strafe(s), s]).sort((a, b) => a[0] - b[0])[0][1];
 }
 
 // ---------- Die Soldaten von Null ----------

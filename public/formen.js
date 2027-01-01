@@ -2,8 +2,8 @@
 // Eine Form ist eine Map von "x,y,z" zu einer Farbe [r, g, b]. x geht nach rechts, y nach unten, z zum Betrachter.
 // Benutzt von der Figur auf den Blöcken (gestalt.js) und vom Film (film/skin.js).
 
-const streu = (x, y, z) => Math.abs(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453) % 1;
-const tuene = ([r, g, b], m) => [r * m, g * m, b * m].map(f => Math.max(0, Math.min(255, Math.round(f))));
+export const streu = (x, y, z) => Math.abs(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453) % 1;
+export const tuene = ([r, g, b], m) => [r * m, g * m, b * m].map(f => Math.max(0, Math.min(255, Math.round(f))));
 
 // ---------- Der Hammer ----------
 // Auf beiden Seiten steht in Runen der Name von Thor. Was leuchtet, steht zusätzlich in der Menge licht

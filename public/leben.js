@@ -208,7 +208,7 @@ function denke(w, dt){
   if (w.liegt > 0){ w.liegt -= dt; if (w.liegt < .3){ const t = Math.max(0, w.liegt / .3); w.dreh = Math.sign(w.dreh) * 90 * t * t * (3 - 2 * t); } return; }      // zum Schluss steht es wieder auf
   w.dreh = 0;
   if (w.partner && w.partner.ziel !== w) w.partner = null;       // der Skin ist wieder weg
-  if (ruhig.matches && !w.ziel && !w.wunsch && !w.schaden && (w.tut === "steht" || w.tut === "geht")){ w.vx = 0; w.tut = "steht"; return; }
+  if (ruhig.matches && !w.ziel && !w.wunsch && !w.schaden && !w.vorhaben && (w.tut === "steht" || w.tut === "geht")){ w.vx = 0; w.tut = "steht"; return; }
   w.unten = (w.fort ? w.fort() : w.y > welt.block * .5 && !w.brett) ? w.unten + dt : 0;
   if (w.hinauf ? !w.schaden && w.unten > (w.y > (w.boden ?? 0) + 3.5 * welt.block ? .6 : 8) : w.unten > (w.heim ? 6 : 25)) return (w.hinauf ?? hinauf)(w);      // der Skin fliegt mit der Elytra
   w.rest -= dt;

@@ -77,8 +77,8 @@ function* nachschub(K){
 function* still(K){
   const { S, A, Z, tor } = K, B = welt.block, y = buehne(S)[2] * B, beute = tiere(S).slice(0, 2), teile = [];
   const blende = function* (an){ for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / 1.2); for (const e of teile) e.style.opacity = an ? t : 1 - t; } };
-  for (const q of K.portale){ rahme(K, q); for (const [a, b] of ring(q)) setzeStein(K, q, a, b); q.el.classList.add("an"); q.el.style.opacity = 0; teile.push(q.el); if (q !== tor) neuerSoldat(K, q).x = q.x; }
-  A.x = tor.x - 1.2 * B; Z.x = tor.x + 1.2 * B;
+  for (const q of K.portale){ rahme(K, q); for (const [a, b] of ring(q)) setzeStein(K, q, a, b); q.el.classList.add("an"); q.el.style.opacity = 0; teile.push(q.el); if (q !== tor) neuerSoldat(K, q); }
+  for (const g of [A, Z, ...K.leute]){ g.x = (K.w ?? tor).x + (g === Z ? -2 : 2) * B; g.x = platz(K, g, 1.6); }
   for (const g of [A, Z, ...K.leute]){ Object.assign(g, { y: grund(g.x, y), steht: true, da: true, richtung: nach(g, K.w?.x ?? tor.x) }); g.element.style.opacity = 0; g.element.hidden = false; teile.push(g.element); }
   yield* blende(true); yield* warte(5);
   teile.push(...beute.map(t => t.element)); yield* blende(false);

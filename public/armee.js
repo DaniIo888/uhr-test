@@ -7,6 +7,7 @@ import { warte, mache, wirf, luftraum, landeplaetze, fliege, halte, sturzflug, m
 import { feuere, laeuft } from "/kanone.js";
 import { schlageEin, welle } from "/blitz.js";
 import { ladeBild } from "/figur.js";
+import { STEHT_AUF } from "/puppe.js";
 import { buehne, tiere, mitte, zugleich, hole, grund, geh, falle, tu, flugweg, LILA, DUNKEL } from "/geheimnis.js";
 
 const GLUT = ["#c98bff", "#8b3dff", "#f0dcff", "#b06bff"], WIND = ["#ffffff", "#cfe3ff"], HIEB = ["#ffffff", "#ffe08a", "#c9f4ff"];
@@ -162,40 +163,71 @@ function* schliesse(K, q){
 }
 
 // ---------- Wie die Soldaten gemalt werden ----------
-// Sie sehen alle gleich aus. Deshalb malt eine einzige 3D-Figur jede Haltung nur einmal, danach zeigen alle nur noch Bilder davon. Kommen die Bilder nicht schnell genug, malt sie nur eins auf einmal.
+// Sie sehen alle gleich aus. Deshalb malt eine einzige 3D-Figur jedes Bild nur einmal, danach zeigen alle nur noch diese Bilder, nach links gespiegelt.
 // Je Haltung: wie viele Bilder es gibt, wie viele je Sekunde, wie weit er sich zur Seite dreht, und ob es beim letzten stehen bleibt (ende) oder hin und her geht (hin)
-const BILDER = { steht: [10, 4, .45, "hin"], geht: [12, 20, 1.15], springt: [1, 1, 1.1], faellt: [10, 24, .6], platt: [4, 6, .6], duckt: [1, 1, 1.1], umsehen: [19, 8, .3, "ende"], schaut: [4, 12, .5, "ende"], schwert: [24, 15, .95, "ende"], wirft: [6, 1, 1.05] };
+const BILDER = { steht: [10, 4, .45, "hin"], geht: [12, 20, 1.15], springt: [1, 1, 1.1], faellt: [10, 24, .6], duckt: [1, 1, 1.1], umsehen: [19, 8, .3, "ende"], schaut: [4, 12, .5, "ende"], schwert: [24, 15, .95, "ende"], wirft: [6, 1, 1.05] };
+// Schlaff schlenkern sie wie eine Stoffpuppe (puppe.js). Das rechnet er für drei Flüge einmal richtig aus, und jeder Soldat fliegt wie in einem davon. FLUEGE: Blöcke und Grad je Sekunde.
+// FILM: das erste Bild und wie viele es sind. luft: bis zum Aufprall, hopp: danach, boden: bis er liegt, auf: steht wieder auf
+const FLUEGE = [[7, 300], [4, 430], [10, 210]], FILM = { luft: [0, 10], hopp: [10, 4], boden: [14, 5], auf: [19, 8] }, TAKT = 14;
 const AUS = .67;                                       // so viel aus der Mitte vom Bild braucht ein Soldat
 function* maler(K){
   const { A, Z, M } = K, male = M.male, fertig = new Map(), ganz = Math.round(M.bildBreit * welt.block), rand = Math.round(ganz * (1 - AUS) / 2), g = ganz - 2 * rand;
-  const vorbild = () => ({ breit: M.breit, hoch: M.hoch, bildBreit: M.bildBreit, bildHoch: M.bildHoch, ruestung: "netherit", waffe: "netherit", richtung: 1, dreh: 0, x: 0, y: scrollY - welt.oben + 300, element: { hidden: false, clientWidth: ganz } }), wer = vorbild();
+  const vorbild = () => ({ breit: M.breit, hoch: M.hoch, bildBreit: M.bildBreit, bildHoch: M.bildHoch, ruestung: "netherit", waffe: "netherit", richtung: 1, dreh: 0, liegt: 0, x: -1e5, y: scrollY - welt.oben + 300, element: { hidden: false, clientWidth: ganz } }), wer = vorbild();
+  let frei = 0, zuletzt = 0, bildzeit = .02, nr = 0;      // frei: so viele Bilder darf er noch malen, bis das nächste auf den Bildschirm muss
+  const knipse = () => { M.figur.renderPaused = true; M.figur.render(); frei--; const c = leinwand(g, g); c.drawImage(M.figur.canvas, rand, rand, g, g, 0, 0, g, g); return c.canvas; };
+  // von: die Haltung davor, dann ist es ein Bild auf halbem Weg. vorne: er schaut den Besucher an
+  const malNeu = (tut, vorne, nr, von) => {
+    const [, takt, blick] = BILDER[tut] ?? BILDER.steht, m = { blick: vorne ? 0 : blick, davor: tut, beginn: 100, zuletzt: 0, von, jetzt: null, uebergang: von ? .5 : 1, hell: 0, auf: 0, spur: [], puppe: null, lose: 0 };
+    Object.assign(wer, { tut, y: scrollY - welt.oben + 300, blickt: m.blick, phase: nr * Math.PI / 6, dauer: tut === "wirft" ? 1 : 9, rest: tut === "wirft" ? 1 - nr / 6 : 9, merkt: m });
+    for (let i = tut === "schwert" ? 3 : 0; i >= 0; i--){ wer.uhr = m.zuletzt = 100 + Math.max(0, nr - i * .6) / takt; male(wer); }      // beim Hieb auch kurz davor, das gibt den Schweif
+    return { bild: knipse(), haltung: m.jetzt };
+  };
+  const hole = (name, darf, ...was) => { let b = fertig.get(name); if (!b && darf) fertig.set(name, b = malNeu(...was)); return b; };
+  function* drehe(film, [vx, vdreh]){
+    const B = welt.block, f = Object.assign(vorbild(), { tut: "steht", uhr: 200 }); male(f); f.schlaff = true;
+    const teile = { luft: { vx, vy: -10, prall: 12 }, hopp: { vx: vx * .7, vy: -4, prall: 10 }, boden: { steht: true, vx: vx * .3, vy: 0, liegt: 1, prall: 4 }, auf: { vx: 0 } };
+    for (const teil in FILM){
+      const t = Object.assign(f, teile[teil]), n = FILM[teil][1]; t.vx *= B; t.vy *= B;
+      if (teil === "boden"){ f.dreh = ((f.dreh + 180) % 360 + 360) % 360 - 180; film.seite = f.dreh < 0 ? -1 : 1; }
+      for (let i = 1; i <= n; i++){
+        f.uhr += 1 / TAKT; f.y = scrollY - welt.oben + 300;
+        if (teil === "auf"){ f.liegt = STEHT_AUF * (1 - i / n); const u = Math.min(1, f.liegt / .3); f.dreh = film.seite * 90 * u * u * (3 - 2 * u); }
+        else if (f.steht){ f.vx *= .6; f.dreh += (film.seite * 90 - f.dreh) * .85; } else { f.vy += FALL / TAKT * B; f.dreh += (teil === "luft" ? vdreh : vdreh * .3 + vx * 45) / TAKT; }
+        male(f); film.bilder.push({ bild: knipse(), haltung: f.merkt.jetzt }); yield;
+      }
+    }
+  }
+  const filme = FLUEGE.map(f => { const film = { bilder: [], seite: 1 }; film.weiter = drehe(film, f); return film; });
   // Solange die Portale aufgehen, ist Zeit: Da malt er schon alles vor, was sie gleich brauchen
-  const vorrat = ["geht", "duckt", "springt", "faellt", "steht", "umsehen", "schwert", "schaut", "platt"].flatMap(tut => Array.from({ length: BILDER[tut][0] * 2 }, (_, i) => [tut, i % 2 ? 1 : -1, i >> 1]));
-  let frei = 0, zuletzt = 0, bildzeit = .02, nr = 0;
+  const vorrat = [["geht", "duckt", "springt", "faellt", "steht"], 0, ["umsehen", "schaut", "schwert"], 1, 2].flatMap(was => Array.isArray(was) ? was.flatMap(tut => Array.from({ length: BILDER[tut][0] }, (_, i) => () => hole(`${tut} ${i}`, true, tut, false, i, null))) : Array(27).fill(() => filme[was].weiter.next()));
   M.male = () => {
     const t = performance.now() / 1000; bildzeit += (Math.min(.1, t - zuletzt) - bildzeit) * .1; zuletzt = t; nr++; frei = bildzeit > .021 ? 1 : 2;
-    while (frei > 0 && vorrat.length && K.phase === "ankunft"){ const [tut, seite, i] = vorrat.shift(), name = `${tut} ${seite} ${i}`; if (!fertig.has(name)) fertig.set(name, malNeu(tut, seite, i, null)); }
+    while (frei > (K.phase === "ankunft" || K.phase === "antreten" ? 0 : 1) && vorrat.length) vorrat.shift()();
   };
-  // von: die Haltung davor, dann ist es ein Bild auf halbem Weg
-  const malNeu = (tut, seite, nr, von) => {
-    const [, takt, blick] = BILDER[tut] ?? BILDER.steht, m = { blick: blick * seite, davor: tut, beginn: 100, zuletzt: 0, von, jetzt: null, uebergang: von ? .5 : 1, hell: 0, auf: 0, spur: [] };
-    Object.assign(wer, { tut, y: scrollY - welt.oben + 300, blickt: m.blick, phase: nr * Math.PI / 6, liegt: tut === "platt" ? 1 : 0, dauer: tut === "wirft" ? 1 : 9, rest: tut === "wirft" ? 1 - nr / 6 : 9, merkt: m });
-    for (let i = tut === "schwert" ? 3 : 0; i >= 0; i--){ wer.uhr = m.zuletzt = 100 + Math.max(0, nr - i * .6) / takt; male(wer); }      // beim Hieb auch kurz davor, das gibt den Schweif
-    M.figur.renderPaused = true; M.figur.render(); frei--;
-    const c = leinwand(g, g); c.drawImage(M.figur.canvas, rand, rand, g, g, 0, 0, g, g);
-    return { bild: c.canvas, haltung: m.jetzt };
+  // Schlaff: Der Film läuft weiter, bis etwas passiert. Fliegt er länger, geht es in der Luft hin und her
+  const fliegt = (s, jetzt) => {
+    const stoss = s.prall; s.prall = 0;
+    const teil = s.steht || !s.schlaff ? s.schlaff && !s.tot && s.liegt < STEHT_AUF ? "auf" : "boden" : stoss ? s.vy < -5.5 * welt.block ? "luft" : "hopp" : s.teil === "luft" ? "luft" : "hopp";
+    if (teil !== s.teil || (stoss && !s.steht)){ s.teil = teil; s.seit = jetzt; if (teil === "luft" || !s.film) s.film = eins(filme.filter(f => f.bilder.length === 27)) ?? filme[0]; }
+    const f = s.film, [ab, n] = FILM[teil], i = Math.floor(teil === "auf" ? (1 - s.liegt / STEHT_AUF) * n : (jetzt - s.seit) * TAKT), k = ab + (i < n ? i : n - 1 - (teil === "luft" || teil === "hopp" ? 3 - Math.abs((i - n + 1) % 6 - 3) : 0));
+    if (f.bilder.length <= k && (frei > 0 || !f.bilder.length)) f.weiter.next();
+    s.seite = (Math.sign(s.steht ? s.dreh : s.vdreh || s.vx) || 1) * (s.steht ? f.seite : 1); s.haltung = "schlaff";
+    return f.bilder[Math.min(k, f.bilder.length - 1)];
+  };
+  const bewegt = (s, jetzt) => {
+    const tut = s.liegt > 0 ? "duckt" : s.tut, [zahl, takt,, art] = BILDER[tut] ?? BILDER.steht, vorne = s.blickt === 0;
+    if (tut !== s.haltung){ s.davor = s.haltung && s.bild; s.war = s.haltung; s.haltung = tut; s.seit = jetzt; }
+    s.teil = s.film = null; s.seite = vorne ? 1 : s.richtung;
+    const seit = jetzt - s.seit, n = Math.floor(tut === "geht" ? s.phase / Math.PI * 6 : tut === "wirft" ? (1 - s.rest / s.dauer) * zahl : (seit + (art === "ende" ? 0 : s.takt)) * takt), m = zahl > 1 ? n % (2 * zahl - 2) : 0;
+    const nr = art === "ende" ? Math.min(zahl - 1, n) : art ? (m < zahl ? m : 2 * zahl - 2 - m) : n % zahl;
+    return (s.davor && seit < .1 && hole(`${s.war}>${tut}`, frei > 1, tut, vorne, nr, s.davor.haltung)) || hole(`${tut} ${nr}${vorne ? " vorne" : ""}`, frei > 0 || !s.bild, tut, vorne, nr, null);
   };
   K.zeige = s => {
     if (s.element.hidden) return;
-    s.c.canvas.style.scale = s.gross;
-    const jetzt = performance.now() / 1000, tut = s.liegt > .3 ? "platt" : s.liegt > 0 ? "duckt" : s.tut, [zahl, takt,, art] = BILDER[tut] ?? BILDER.steht, seite = s.blickt === 0 ? 0 : s.richtung;
-    if (tut !== s.haltung){ s.davor = s.haltung && s.bild; s.war = s.haltung; s.haltung = tut; s.seit = jetzt; }
-    const seit = jetzt - s.seit, n = Math.floor(tut === "geht" ? s.phase / Math.PI * 6 : tut === "wirft" ? (1 - s.rest / s.dauer) * zahl : (seit + (art === "ende" ? 0 : s.takt)) * takt), m = zahl > 1 ? n % (2 * zahl - 2) : 0;
-    const nr = art === "ende" ? Math.min(zahl - 1, n) : art ? (m < zahl ? m : 2 * zahl - 2 - m) : n % zahl;
-    const hole = (name, von) => { let b = fertig.get(name); if (!b && (frei > 0 || !s.bild)) fertig.set(name, b = malNeu(tut, seite, nr, von)); return b; };
-    const b = (s.davor && seit < .1 && frei > 1 && hole(`${s.war}>${tut} ${seite}`, s.davor.haltung)) || hole(`${tut} ${seite} ${nr}`, null);
+    const b = (s.schlaff || s.liegt > .3 ? fliegt : bewegt)(s, performance.now() / 1000), { canvas } = s.c, mass = `${s.seite * s.gross} ${s.gross}`;
+    if (mass !== s.mass) canvas.style.scale = s.mass = mass;
     if (!b || b === s.bild) return;
-    s.bild = b; if (s.c.canvas.width !== g) s.c.canvas.width = s.c.canvas.height = g; else s.c.clearRect(0, 0, g, g);
+    s.bild = b; if (canvas.width !== g) canvas.width = canvas.height = g; else s.c.clearRect(0, 0, g, g);
     s.c.drawImage(b.bild, 0, 0);
   };
   // Das erste Bild dauert am längsten. Deshalb kommt es, bevor sich etwas bewegt

@@ -1,8 +1,9 @@
 // Seltene Besuche aus dem Unstable SMP: Bei einem von hundert Besuchen passiert eine der vier Szenen. Gewürfelt wird in wuerfle() in leben.js.
 // Zum Ausprobieren: ?secret=wemmbu, egg, parrot oder null. Die Skins kommen über /api/player, hier liegen keine.
 // Gäste sind Figuren wie der Skin der Seite, aber ohne Schwerkraft: Sie stehen in gaeste und machen nur, was ihre Szene sagt.
+// Nur wen etwas trifft (Orbital, Schwert, Hammer), der fliegt erst einmal schlaff herum (leben.js). Was die Szene dann macht, steht bei standhaft().
 import { bau } from "/blockwelt.js";
-import { wesen, gaeste, welt, ebene, gehalten, kisten, lager, nebenbei, zufall, eins, spalte, unterbrich, nimm, setzeBrett } from "/leben.js";
+import { wesen, gaeste, welt, ebene, gehalten, kisten, lager, nebenbei, zufall, eins, spalte, unterbrich, nimm, ohneHerzen, setzeBrett } from "/leben.js";
 import { neueFigur, warte, mache, springe, wirf, luftraum, landeplaetze, fliege, halte, sturzflug, mitFluegeln, angle, maleRiss, wachse, perlenstaub } from "/laeufer.js";
 import { feuere, laeuft } from "/kanone.js";
 import { kleineFigur, holeSpieler, ladeBild } from "/figur.js";
@@ -11,9 +12,9 @@ const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], DUNKEL = ["#1a1030", "#2c1c4d", 
 const SATZ = "Some day, somehow, I will escape from here!", LESEN = 300, UMBLAETTERN = 10;      // Sekunden
 // leute: Minecraft-Namen, "" ist ein namenloser Soldat. wirt: braucht den Skin der Seite, tiere: braucht einen Truthahn, mit: wartet, bis der Skin Zeit hat
 const SZENEN = {
-  wemmbu: { leute: ["Wemmbu"], wirt: true, mit: true, spiele: wemmbu },
-  egg: { leute: ["eggchan"], spiele: egg },
-  parrot: { leute: ["ParrotX2", "TheobaldTheBird"], spiele: parrot },
+  wemmbu: { leute: ["Wemmbu"], wirt: true, mit: true, spiele: standhaft(wemmbu) },
+  egg: { leute: ["eggchan"], spiele: standhaft(egg) },
+  parrot: { leute: ["ParrotX2", "TheobaldTheBird"], spiele: standhaft(parrot) },
   null: { leute: ["SpokeIsHere", "____Z____", ""], tiere: true, mit: true, spiele: soldaten }
 };
 
@@ -33,15 +34,15 @@ export async function starte(w, art){
 // ---------- Regie ----------
 // Wo gespielt wird: [links, rechts, Reihe vom Boden]. Auf der Startseite ist das die Höhle, in der der Skin herumläuft
 const buehne = S => { const r = S.wirt?.rahmen?.(); return r ? [r[0], r[1], Math.round(r[2] / welt.block)] : [0, welt.breite, 0]; };
-const tiere = S => { const [l, r, R] = buehne(S); return wesen.filter(t => t.art === "truthahn" && t.steht && !t.ablauf && !t.tot && t !== gehalten && !t.element.hidden && Math.abs(t.y - R * welt.block) < 2 && t.x > l && t.x < r); };
-const steht = w => w.steht && !(w.liegt > 0) && w !== gehalten && Math.abs(w.y - (w.boden ?? 0)) < 2;
+const tiere = S => { const [l, r, R] = buehne(S); return wesen.filter(t => t.art === "truthahn" && t.steht && !t.ablauf && !t.tot && !t.schlaff && t !== gehalten && !t.element.hidden && Math.abs(t.y - R * welt.block) < 2 && t.x > l && t.x < r); };
+const steht = w => w.steht && !(w.liegt > 0) && !w.tot && w !== gehalten && Math.abs(w.y - (w.boden ?? 0)) < 2;
 function bereit(S, mit){
   const w = S.wirt, y = welt.oben + buehne(S)[2] * welt.block - scrollY;
   if (y < innerHeight * .25 || y > innerHeight || laeuft()) return false;
   if (!w || !mit) return true;
   // Was er gerade macht, darf er noch fertig machen, dann wartet er
   const warten = function* (){ S.wartet = true; try { const ort = !steht(w) && eins(landeplaetze(w, luftraum(w), w.x, 1, 99)); if (ort) yield* wirf(w, ort); yield* mache(w, "umsehen", 3); } finally { S.wartet = false; if (w.vorhaben === warten) w.vorhaben = null; } };
-  w.vorhaben ??= warten;
+  warten.geduldig = true; w.vorhaben ??= warten;       // geduldig: Erst darf er noch reparieren
   return S.wartet && steht(w) && !w.ziel && !w.wunsch && !w.schaden && !w.auf;
 }
 const raster = () => [welt.block, welt.oben, welt.breite].join();
@@ -72,7 +73,7 @@ function* regie(S, spiele, mit, sofort){
 function raeume(S){
   for (const g of S.leute){
     if (!g.element.hidden && g.x > 0 && g.x < welt.breite) perlenstaub(g, "perle-weg");
-    gaeste.splice(gaeste.indexOf(g), 1); g.element.remove(); g.figur.dispose(); g.figur.renderer.forceContextLoss();
+    gaeste.splice(gaeste.indexOf(g), 1); ohneHerzen(g); g.element.remove(); g.figur.dispose(); g.figur.renderer.forceContextLoss();
   }
   S.worte?.remove();
 }
@@ -80,7 +81,7 @@ const mitte = g => ({ x: g.x, y: g.y - g.hoch * welt.block / 2 + Math.abs(Math.s
 // Name und Sprechblase bleiben gerade, auch wenn er fliegt
 function beschrifte(g){
   if (!g.schild) return;
-  const { x, y } = mitte(g), oben = welt.oben + y - (g.hoch / 2 + .42) * welt.block;
+  const { x, y } = mitte(g), oben = welt.oben + y - (g.hoch / 2 + .42) * welt.block - (g.balken ? 8 : 0);
   g.schild.hidden = g.element.hidden || g.klein; g.schild.style.transform = `translate(${x}px,${oben}px) translate(-50%,-100%)`;
   if (!g.blase) return;
   const halb = g.blase.offsetWidth / 2, m = Math.max(halb + 10, Math.min(welt.breite - halb - 10, x));
@@ -94,6 +95,34 @@ function* sage(S, g, text, sekunden, tut = "umsehen"){
 function* zugleich(...alle){
   let laufend = alle.filter(a => !a.next().done);
   try { while (laufend.length){ const dt = yield; laufend = laufend.filter(a => !a.next(dt).done); } } finally { laufend.forEach(a => a.return()); }
+}
+
+// Für Szenen, die als Ganzes weiterlaufen: Fliegt einer der Gäste schlaff herum, warten alle. Dann wirft er sich mit einer Enderperle an seinen Platz zurück,
+// und es geht dort weiter, wo es aufgehört hat. Hat einer keine Herzen mehr, ist der Besuch vorbei
+function standhaft(spiele){
+  return function* (S, ...leute){
+    const szene = spiele(S, ...leute), platz = new Map();
+    try {
+      for (let dt = 0;;){
+        for (let g; g = leute.find(g => g.schlaff || g.tot || platz.has(g));){
+          if (g.schlaff && !platz.has(g)) platz.set(g, g.vorher);
+          if (g.weg) return;
+          if (g.schlaff || g.tot) yield; else if (yield* zurueck(g, platz.get(g))) platz.delete(g);
+        }
+        if (szene.next(dt).done) return;
+        dt = yield;
+      }
+    } finally { szene.return(); }
+  };
+}
+// Antwortet mit true, wenn er wieder da ist, wo er war. Wird er dabei noch einmal getroffen, nicht
+function* zurueck(g, alt){
+  const B = welt.block, ort = { x: alt.x, y: alt.steht ? grund(alt.x, alt.y) : alt.y };
+  const ablauf = function* (){ yield* mache(g, "umsehen", .6); if (Math.hypot(g.x - ort.x, g.y - ort.y) > .5 * B) yield* wirf(g, ort); }();
+  try { for (ablauf.next(); !g.schlaff && !g.tot && !ablauf.next(yield).done;); } finally { ablauf.return(); }
+  if (g.schlaff || g.tot) return false;
+  Object.assign(g, alt, ort, { vx: 0 });
+  return true;
 }
 
 // ---------- Gehen und Fallen ----------
@@ -210,7 +239,7 @@ function* wemmbu(S, W){
       const da = yield* fliege(W, flugweg(p, v).nach({ x: p.x + v * 2.2 * B, y: p.y }, { x: x - seite * 2.5 * B, y: decke + zufall(0, 1.5) * B }, { x, y: decke + .4 * B }, .7).punkte, false, 13);
       if (!da) return;
       if (!los || !steht(w)) continue;
-      if (!(yield* sturzflug(W, w, da))){ W.tut = "fliegt"; W.fluegel = true; continue; }
+      if (!(yield* sturzflug(W, w, da, 3))){ W.tut = "fliegt"; W.fluegel = true; continue; }
       treffer++;
       // Der Schlag wirft ihn wieder hoch in die Luft
       const von = mitte(W), grad = W.dreh, weg = W.richtung;

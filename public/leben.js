@@ -49,7 +49,7 @@ const richte = t => Object.assign(t.element.style, { left: t.s * welt.block + "p
 export function setzeBrett(s, r, art = ""){
   const t = { s, r, da: true, element: bau("div", "brett frisch " + art), weg(){ if (!t.da) return; t.da = false; einzeln.delete(t); t.element.remove(); welt.nimmBrett(s, r); } };
   richte(t); ebene.append(t.element); einzeln.add(t); welt.legeBrett(s, r, t.weg);
-  welt.klang("setze-holz", (s + .5) * welt.block, r * welt.block, { laut: .8 });
+  welt.klang(art || "setze-holz", (s + .5) * welt.block, r * welt.block);      // ein Regal klingt anders
   return t;
 }
 export const raeumeBretter = () => [...einzeln].forEach(t => t.weg());
@@ -125,9 +125,9 @@ function lande(w, y, auf){
   w.stoesst = false;
   if (w.schlaff) return schlageAuf(w, hart);
   w.steht = true; w.vx = 0;
-  welt.klang("schritt-" + untergrund(w), w.x, w.y, { laut: (w.art ? .2 : .5) * Math.min(1, hart / 6) });
+  welt.klang("schritt-" + untergrund(w), w.x, w.y, { laut: (w.art ? .5 : 1.2) * Math.min(1, hart / 6) });
   if (w.tut === "springt"){ w.tut = "geht"; return; }
-  if (hart > 13){ welt.klang("sturz", w.x, w.y); schrei(w, .7); }
+  if (hart > 13){ welt.klang("sturz", w.x, w.y); schrei(w, .8); } else if (hart > 5) welt.klang("landung", w.x, w.y, { laut: (w.art ? .5 : 1) * hart / 9 });
   if (hart > 9) welt.staub(w.x, w.y);
   w.dreh = ((w.dreh + 180) % 360 + 360) % 360 - 180; w.vdreh = 0;
   w.liegt = hart > 13 || Math.abs(w.dreh) > 60 ? 1.3 : 0;       // hart gelandet: kurz liegen bleiben
@@ -148,7 +148,7 @@ export function schleudere(w, vx, vy, vdreh = 0){
 // Wand oder Boden. prall: So fest war es, dann zucken die Gelenke (gestalt.js). wucht: das Schlimmste bei diesem Flug
 function pralle(w, hart){
   w.prall = Math.max(w.prall || 0, hart); w.wucht = Math.max(w.wucht || 0, hart);
-  if (hart > 6){ welt.klang("sturz", w.x, w.y, { laut: Math.min(.9, hart / 18), abstand: .1 }); welt.staub(w.x, w.y); } else welt.klang("schritt-" + untergrund(w), w.x, w.y, { laut: .3 });
+  if (hart > 6){ welt.klang("sturz", w.x, w.y, { laut: Math.min(.9, hart / 18), abstand: .1 }); welt.staub(w.x, w.y); } else welt.klang("landung", w.x, w.y, { laut: .4 + hart / 10 });
 }
 function schlageAuf(w, hart){
   const B = welt.block;
@@ -168,14 +168,14 @@ function rapple(w, dt){
 }
 
 // Worauf es steht, für die Schritte
-function untergrund(w){
+export function untergrund(w){
   if (w.auf) return w.auf.element instanceof HTMLCanvasElement || w.auf.element.closest("[data-art=holz]") ? "holz" : "stein";
   const stoff = welt.material(spalte(w.x), Math.round(w.y / welt.block));
   return stoff === "glas" ? "stein" : stoff;
 }
 function klinge(w, dt){
   const n = Math.floor(w.phase / Math.PI);
-  if (n !== w.schritt){ w.schritt = n; if (w.steht && w.vx && !w.schlaff) welt.klang("schritt-" + untergrund(w), w.x, w.y, { laut: w.art ? .12 : .4 }); }
+  if (n !== w.schritt){ w.schritt = n; if (w.steht && w.vx && !w.schlaff) welt.klang("schritt-" + untergrund(w), w.x, w.y, { laut: w.art ? .35 : 1 }); }
   w.klinge?.(dt);
 }
 
@@ -222,9 +222,9 @@ function denke(w, dt){
 }
 // Wer lange unten sitzt, kommt wie mit einer Enderperle wieder nach oben
 function hinauf(w){
-  welt.funken(w.x, w.y - welt.block * .7, ["#b06bff", "#6d2fc4", "#e0b8ff"]); welt.klang("perle-weg", w.x, w.y, { laut: .5 });
+  welt.funken(w.x, w.y - welt.block * .7, ["#b06bff", "#6d2fc4", "#e0b8ff"]); welt.klang("perlenstaub", w.x, w.y);
   if (w.heim) w.heim(); else stelle(w, Math.random());
-  welt.funken(w.x, w.y - welt.block * .7, ["#b06bff", "#6d2fc4", "#e0b8ff"]); welt.klang("perle-da", w.x, w.y, { laut: .5 });
+  welt.funken(w.x, w.y - welt.block * .7, ["#b06bff", "#6d2fc4", "#e0b8ff"]); welt.klang("perle-da", w.x, w.y, { laut: .6 });
 }
 export function stelle(w, wo){                               // auf die Oberfläche, wo: 0 (links) bis 1 (rechts)
   const zahl = Math.floor(welt.breite / welt.block), start = Math.floor(wo * (zahl - 1));
@@ -303,7 +303,7 @@ function greifen(){
     if (!w) return;
     if (schwert.an){ e.stopImmediatePropagation(); return schlage(w, e.clientX + scrollX); }
     if (w.wecke){ e.stopImmediatePropagation(); sperre = true; return w.wecke(); }      // schläft: aufwecken statt hochheben
-    unterbrich(w); welt.klang(w.art ? "huhn" : "wurf", w.x, w.y, { laut: .5, ...(w.art && { hoch: .85 }) });
+    unterbrich(w); welt.klang("greif", w.x, w.y); if (w.art) welt.klang("huhn", w.x, w.y);
     e.stopImmediatePropagation(); sperre = true; gehalten = w; letzte = e; spur = [[e.timeStamp, e.clientX, e.clientY + scrollY]];
     versatz = [w.x - e.clientX - scrollX, w.y - e.clientY - scrollY + welt.oben];
     Object.assign(w, { steht: false, auf: null, tut: "gehalten", liegt: 0, vx: 0, vy: 0, vdreh: 0, dreh: 0, zug: 0, ziel: null, partner: null, brett: null, von: undefined, bis: undefined, unten: 0, schlaff: false });
@@ -327,7 +327,7 @@ function greifen(){
     gehalten = null; wurzel.classList.remove("haelt", "greifbar");
     w.vx = tempo(1); w.vy = tempo(2);
     w.geworfen = Math.hypot(w.vx, w.vy) > 2 * B; w.tut = "faellt"; w.vdreh = ruhig.matches || !w.geworfen ? 0 : Math.max(-720, Math.min(720, w.vx / B * 45));
-    if (w.geworfen){ w.schlaff = Math.hypot(w.vx, w.vy) > 7 * B; welt.klang("wurf", w.x, w.y, { hoch: .8 }); w.beiWurf?.(); }
+    if (w.geworfen){ w.schlaff = Math.hypot(w.vx, w.vy) > 7 * B; welt.klang("loslassen", w.x, w.y); w.beiWurf?.(); }
   };
   addEventListener("pointerup", los, true); addEventListener("pointercancel", los, true);
   addEventListener("touchstart", e => { if (gehalten) e.preventDefault(); }, { passive: false });       // sonst scrollt die Seite mit
@@ -378,7 +378,7 @@ function* stirb(w, tot, danach){
   for (let zeit = 0; zeit < 1.3;) zeit += yield;       // der Skin der Seite kommt wieder
   if (w.tot !== tot) return;
   belebe(w); w.element.hidden = false; if (w.heim) w.heim(); else stelle(w, w.x / welt.breite);
-  puff(); welt.klang("punkt", w.x, w.y, { laut: .6 });
+  puff(); welt.klang("wiederkehr", w.x, w.y);
 }
 function belebe(w){ Object.assign(w, { tot: false, leben: undefined, schlaff: false, liegt: 0, vx: 0, vy: 0, vdreh: 0, dreh: 0, geworfen: false, wucht: 0 }); w.element.classList.remove("getroffen"); ohneHerzen(w); }
 
@@ -395,7 +395,7 @@ function schlage(w, x){
   welt.klang("treffer", w.x, w.y); schrei(w, .9);
   w.beiSchlag?.();
 }
-export const schrei = (w, laut) => welt.klang(w.art ? "huhn-weh" : "weh", w.x, w.y, { laut, ...(w.art && { hoch: .8 }) });
+export const schrei = (w, laut) => welt.klang(w.art ? "huhn-weh" : "weh", w.x, w.y, { laut });
 // Ein Truthahn ist weg, bis alles wieder heil gemacht wird
 export function nimm(w){ w.element.hidden = true; ohneHerzen(w); wesen.splice(wesen.indexOf(w), 1); tote.push(w); }
 
@@ -446,8 +446,8 @@ export function neuerTruthahn(augen, extra, klein = 1){
   };
   let ruf = zufall(3, 14), schlag = 0;
   w.klinge = dt => {                                  // kollert ab und zu, und flattert in der Luft
-    if ((ruf -= dt) < 0){ ruf = zufall(7, 22); if (w.steht && !w.element.hidden) welt.klang("huhn", w.x, w.y, { laut: .3, hoch: zufall(.65, .8) }); }
-    if (!w.steht && (schlag -= dt) < 0){ schlag = .2; welt.klang("fluegel", w.x, w.y, { laut: .15 }); }
+    if ((ruf -= dt) < 0){ ruf = zufall(7, 22); if (w.steht && !w.element.hidden) welt.klang(Math.random() < .4 ? "kollern" : "huhn", w.x, w.y, { laut: .8 }); }
+    if (!w.steht && (schlag -= dt) < 0){ schlag = .42; welt.klang("flattern", w.x, w.y, { laut: .7 }); }
   };
   return w;
 }

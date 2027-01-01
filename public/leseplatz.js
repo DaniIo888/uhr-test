@@ -113,7 +113,7 @@ const SPAENE = ["#8f6038", "#6b4527", "#b07b4b", "#a32b36"], PAPIER = ["#fffdf6"
 // Stellt ein Teil vom Stuhl hin (1) oder nimmt eins weg (-1)
 export function baue(w, n){
   const st = w.stuhl; if (!st) return;
-  st.da += n; welt.klang(n < 0 ? "hacke-holz" : st.da === TEILE ? "polster" : "stuhl", st.x, st.y, { laut: .8 }); if (n < 0) welt.funken(st.x, st.y - .4 * welt.block, st.da === TEILE - 1 ? SPAENE.slice(3) : SPAENE.slice(0, 3), 7);
+  st.da += n; welt.klang(n < 0 ? "hacke-holz" : st.da === TEILE ? "polster" : "stuhl", st.x, st.y); if (n < 0) welt.funken(st.x, st.y - .4 * welt.block, st.da === TEILE - 1 ? SPAENE.slice(3) : SPAENE.slice(0, 3), 7);
 }
 // Etwas hat ihn getroffen: Der Stuhl zerbricht
 export function splittere(w){
@@ -241,7 +241,7 @@ function regung(w, L){
   if (!(L.beutel ??= []).length) L.beutel = REGUNGEN.map(g => [Math.random(), g]).sort(([a], [b]) => a - b).map(([, g]) => g);
   const i = L.beutel.findIndex(passt); if (i < 0){ L.pause = .5; return; }
   const [g] = L.beutel.splice(i, 1), neu = { auf: .5, ...g, T: zahl(...g.T), t: 0, s: Math.random() < .5 ? 1 : -1, q: Math.random() }; L.regt.push(neu);
-  L.pause = (g.lang ? 1 : neu.T) + zahl(.8, 2.4) ** 2; if (g.ton) welt.klang(g.ton, w.x, w.y - 1.5 * welt.block, { laut: .35 });
+  L.pause = (g.lang ? 1 : neu.T) + zahl(.8, 2.4) ** 2; if (g.ton) welt.klang(g.ton, w.x, w.y - 1.5 * welt.block, { laut: .8 });
 }
 
 function* verlauf(dauer, tu){ for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / dauer); tu(weich(0, 1, t)); } }
@@ -250,7 +250,7 @@ function* lese(w, L, takt){
   // Er holt das Buch aus der Jacke und schlägt es auf, wo er aufgehört hat
   yield* verlauf(.25, () => {}); yield* verlauf(.42, u => { L.frei[1].w = u; });
   L.halt[1] = 1; yield* verlauf(.65, u => { L.da = Math.max(.01, u); L.frei[1].w = 1 - u; L.halt[0] = weich(.35, 1, u); });
-  yield* verlauf(.2, () => {}); klang("buch-auf", .6); yield* verlauf(.85, u => { L.zu = 1 - u; });
+  yield* verlauf(.2, () => {}); klang("buch-auf", 1); yield* verlauf(.85, u => { L.zu = 1 - u; });
   for (let eben = true; L.rest > 0;){
     const was = Math.random(), zurueck = L.n > BLAETTER - 2 || !eben && was > .88 && L.n > 1, zwei = !eben && was < .12 && L.n < BLAETTER - 3;
     yield* liesSeiten(L, takt * zahl(.8, 1.2) - 1.9, zurueck ? 0 : 1); if (L.rest <= 0) break;
@@ -261,7 +261,7 @@ function* lese(w, L, takt){
   // Er klappt es zu und steckt es wieder ein
   L.frist = 0; L.blick = null; for (const g of L.regt) g.T = Math.min(g.T, g.t + g.auf); while (L.regt.length) yield;
   const am = L.am; yield* verlauf(.3, u => { L.am = am.map(q => q * (1 - u)); });
-  yield* verlauf(.7, u => { L.zu = u; }); klang("buch-zu", .7); welt.funken(w.x, w.y - welt.block * .8, PAPIER.slice(0, 3), 5);
+  yield* verlauf(.7, u => { L.zu = u; }); klang("buch-zu", 1); welt.funken(w.x, w.y - welt.block * .8, PAPIER.slice(0, 3), 5);
   yield* verlauf(.45, () => {}); L.frei[1] = { p: INNEN, w: 0 };
   yield* verlauf(.65, u => { L.da = Math.max(.01, 1 - u); L.frei[1].w = u; L.halt[0] = weich(.5, 0, u); });
   L.da = 0; L.halt[1] = 0; yield* verlauf(.45, u => { L.frei[1].w = 1 - u; });
@@ -284,7 +284,7 @@ function* blaettere(L, vor, tempo, klang){
   L.k = vor > 0 ? L.n : L.n - 1; L.u = vor > 0 ? 0 : 1;
   yield* verlauf(dauer, u => {
     L.u = vor > 0 ? u : 1 - u; L.dreh = vor * Math.sin(PI * klemme(u / .85)) ** 2;
-    if (!laut && u > .1){ laut = true; klang("seite", zahl(.45, .7), zahl(.86, 1.16)); }
+    if (!laut && u > .1){ laut = true; klang("seite", zahl(.75, 1.1), zahl(.9, 1.1)); }
     if (L.am[i] && u > los){ L.am[i] = 0; L.frei[i] = { p: L.hand[i], v: L.hand[i].map((q, j) => (q - L.war[i][j]) / (L.dt || 1)), w: 1, los: 1 }; L.blick = [2 * L.k + (vor > 0 ? 2 : 0), 6, 5]; }
   });
   yield* verlauf(.34, u => { L.feder = vor * .035 * Math.sin(PI * u) * (1 - u); });

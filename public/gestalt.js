@@ -370,6 +370,13 @@ export function baueGestalt(w, figur){
   // Gibt es erst, wenn jemand eins hat. halter dreht sich gegen die Hand, damit man das Gesicht sieht
   let glueck = null, rettet = null; const halter = new Gruppe(), gepackt = new Gruppe().rotateX(PI / 2).quaternion; handL.add(halter); halter.position.y = -1.9;      // gepackt: So hält er es, wenn er schlaff herumfliegt
   const schmiedeTotem = () => glueck ??= netzAus(totem(), stehend(...TOTEM_GRIFF, .5, .47), verzaubert(bunt({ roughness: .5 }), .7, .22));
+  // Liegt er, liegt es auf dem Boden und steckt nicht darin
+  function hebeAus(ding, hoch){
+    const a = w.dreh * PI / 180, unten = new Ort(Math.sin(a), -Math.cos(a), 0); if (!ding.geometry.boundingBox) ding.geometry.computeBoundingBox();
+    const { min, max } = ding.geometry.boundingBox; let tief = 0; ding.updateWorldMatrix(true, false);
+    for (let i = 0; i < 8; i++) tief = Math.max(tief, new Ort((i & 1 ? max : min).x, (i & 2 ? max : min).y, (i & 4 ? max : min).z).applyMatrix4(ding.matrixWorld).dot(unten) - hoch);
+    if (tief) ding.position.sub(unten.multiplyScalar(tief).applyQuaternion(ding.parent.getWorldQuaternion(ding.quaternion.clone()).invert()));
+  }
   // Rettet es ihn, springt es aus der Hand, steht groß vor ihm, kreist und wirft Funken weg: w.rettetSich(). Wer noch eins hat (w.totems), holt danach das nächste hervor
   const RETTUNG = 1.2, FUNKEN = 90, GRUEN = ["#b9f26b", "#72dd48", "#eaf56e", "#ffe256", "#48c95a", "#fff7ad"];
   w.rettetSich = (wer = eigen) => { merke(wer).rettung = performance.now() / 1000; wer.totems = (wer.totems ?? 1) - 1; if (wer.totems < 1) wer.links = null; };
@@ -482,7 +489,8 @@ export function baueGestalt(w, figur){
     if (w.waffe === "netherit") schmiede();
     const name = inDerHand(), ding = dinge[name], rest = Math.max(0, w.rest), zeit = Math.max(0, w.dauer - w.rest) || 0;
     // Erst die Haltung ausrechnen, dann von der letzten weich dorthin
-    const p = schlaff ? schlackere(m.puppe, dt, { vx: w.vx / B, vy: w.vy / B, dreh: w.dreh * PI / 180, steht: w.steht, auf: w.tot ? 0 : klemme(1 - w.liegt / STEHT_AUF), hoch: (w.hoch / 2 - Math.abs(Math.sin(w.dreh * PI / 180)) * (w.hoch - w.breit) / 2 + ueberBoden()) * EIN, prall: w.prall, still: ruhig.matches, dick: w.ruestung ? 1 : 0, klinge: ding ? 17 : 0, ein: EIN }) : neu(); w.prall = 0;
+    const hoch = schlaff ? (w.hoch / 2 - Math.abs(Math.sin(w.dreh * PI / 180)) * (w.hoch - w.breit) / 2 + ueberBoden()) * EIN : 0;      // so weit ist der Boden unter seiner Mitte
+    const p = schlaff ? schlackere(m.puppe, dt, { vx: w.vx / B, vy: w.vy / B, dreh: w.dreh * PI / 180, steht: w.steht, auf: w.tot ? 0 : klemme(1 - w.liegt / STEHT_AUF), hoch, prall: w.prall, still: ruhig.matches, dick: w.ruestung ? 1 : 0, klinge: ding ? 17 : 0, ein: EIN }) : neu(); w.prall = 0;
     if (!schlaff) (HALTUNG[tut] ?? HALTUNG.steht)(p, { t: ruhig.matches && !w.ablauf ? 0 : t, seit, zeit, rest: w.rest > 0 ? w.rest : tut === "sitzen" || tut === "winken" || tut === "umsehen" || tut === "klatschen" || tut === "tanzen" ? 0 : 9, s: w.dauer ? klemme(1 - rest / w.dauer) : 1, ph: w.phase, w, ding });
     if (!schlaff && ding && w.waffe && (name === "schwert" || name === w.waffe)) mitWaffe(p, tut, w.phase);
     if (!schlaff && w.links === "totem") mitTotem(p, tut);
@@ -512,7 +520,7 @@ export function baueGestalt(w, figur){
     // Das Totem bleibt gerade. Nach einer Rettung holt er erst danach das nächste hervor
     m.lose += ((schlaff ? 1 : 0) - m.lose) * (1 - Math.exp(-dt * 12));
     const gerettet = zeigeRettung(m, t), da = w.links === "totem" && !OHNE_LINKS.has(tut) ? m.rettung === undefined ? 1 : weich(0, .25, t - m.rettung - RETTUNG) : 0;
-    if (da){ halter.add(schmiedeTotem()); glueck.scale.setScalar(da); handL.getWorldQuaternion(halter.quaternion).invert().slerp(gepackt, m.lose); glueck.rotation.set(0, koerper.rotation.y * (tut === "fliegt" ? .15 : .35) * (1 - m.lose), w.dreh * PI / 180 * (1 - m.lose)); glueck.position.set(0, p.links[0], 0).applyEuler(glueck.rotation); }
+    if (da){ halter.add(schmiedeTotem()); glueck.scale.setScalar(da); handL.getWorldQuaternion(halter.quaternion).invert().slerp(gepackt, m.lose); glueck.rotation.set(0, koerper.rotation.y * (tut === "fliegt" ? .15 : .35) * (1 - m.lose), w.dreh * PI / 180 * (1 - m.lose)); glueck.position.set(0, p.links[0], 0).applyEuler(glueck.rotation); if (schlaff) hebeAus(glueck, hoch); }
     if (glueck) glueck.visible = da > 0;
     if (name === "apfel") schimmer.emissiveIntensity = .16 + .1 * Math.sin(t * 4);
 

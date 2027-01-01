@@ -155,7 +155,7 @@ function schlageAuf(w, hart){
   pralle(w, hart);
   if (hart > 3.5 && !ruhig.matches){ w.vy = -hart * zufall(.3, .42) * B; w.vx *= .72; w.vdreh = w.vdreh * .3 + w.vx / B * zufall(30, 60); w.auf = null; return; }
   w.dreh = ((w.dreh + 180) % 360 + 360) % 360 - 180;
-  if (Math.abs(w.dreh) < 25) w.dreh = (Math.sign(w.vx || w.vdreh) || 1) * Math.max(1, Math.abs(w.dreh));        // kippt dorthin um, wohin er rutscht
+  if (Math.abs(w.dreh) < 8) w.dreh = Math.sign(w.vx || w.vdreh) || 1;        // fast gerade: kippt dorthin um, wohin er rutscht, sonst dorthin, wohin er schon schief ist
   Object.assign(w, { steht: true, geworfen: false, tut: "steht", vdreh: 0, liegt: Math.min(1.7, .5 + (w.wucht || 0) * .08), wucht: 0 });
 }
 // Am Boden: rutscht aus, liegt flach und steht dann wieder auf. Wer keine Herzen mehr hat, bleibt liegen

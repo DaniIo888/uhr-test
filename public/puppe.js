@@ -5,20 +5,20 @@ const zufall = (a, b) => a + Math.random() * (b - a), vorz = () => Math.random()
 const kreuz = ([a, b, c], [x, y, z]) => [b * z - c * y, c * x - a * z, a * y - b * x], punkt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], mal = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 
 // Winkel sind [nach vorn (minus), um sich selbst, nach außen, Gelenk], für links und rechts gleich. Gerechnet wird rechts im Spiegel (seite -1).
-// bei: hier hängt es, von der Hüfte aus. vor: dahin knickt es. lang: Oberarm und Unterarm in Pixeln. K: so stark zieht die Feder, D: so sehr bremst sie
-const ARM = { vor: 1, lang: [4, 6], K: [15, 30, 13, 20], D: [2.2, 5, 2, 3] }, BEIN = { vor: -1, lang: [6, 6], K: [24, 40, 28, 24], D: [2.8, 6, 3.2, 3.2] };
+// bei: hier hängt es, von der Hüfte aus. vor: dahin knickt es. lang: Oberarm und Unterarm in Pixeln, neben: so weit außen sind sie, auf: so weit gehen sie über die Schulter. K: so stark zieht die Feder, D: so sehr bremst sie
+const ARM = { vor: 1, lang: [4, 6], neben: 1, auf: 2, K: [15, 30, 13, 20], D: [2.2, 5, 2, 3] }, BEIN = { vor: -1, lang: [6, 6], neben: 0, auf: 0, K: [24, 40, 28, 24], D: [2.8, 6, 3.2, 3.2] };
 const GLIEDER = [["armL", 1, ARM, [5, 10, 0]], ["armR", -1, ARM, [5, 10, 0]], ["beinL", 1, BEIN, [1.9, 0, -.1]], ["beinR", -1, BEIN, [1.9, 0, -.1]]];
 // So weit geht es: nicht durch den eigenen Bauch und über den Kopf nur auf einem Weg, sonst wäre der Arm verdreht
 const grenzen = (art, [a, , c]) => art === ARM ? [[-2.9 + 1.7 * weich(1, 1.8, c), 1.1], [-1.7, 1.7], [-.05 - .85 * weich(.5, 1.1, -a), 2.95], [.04, 2.25]] : [[-1.9, .75], [-1.5, 1.5], [-.05 - .3 * weich(.3, .9, -a), 1.1], [.02, 2.2]];
-const RUMPF = [[-.45, .85], [-.5, .5], [-.42, .42]], KOPF = [[-.75, .6], [-1.45, 1.45], [-.8, .8]];
+const RUMPF = [[-.45, .85], [-.5, .5], [-.42, .42]], KOPF = [[-.75, .6], [-1.45, 1.45], [-.8, .8]], GRIFF = [-.4, 3.4];
 
 // Die drei Achsen nach einer Drehung, für Rumpf und Kopf
 function achsen([x, y, z]){ const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z); return [[c * e, a * f + b * e * d, b * f - a * e * d], [-c * f, a * e - b * f * d, b * e + a * f * d], [d, -b * c, a * c]]; }
 const dreh = ([X, Y, Z], [x, y, z]) => [X[0] * x + Y[0] * y + Z[0] * z, X[1] * x + Y[1] * y + Z[1] * z, X[2] * x + Y[2] * y + Z[2] * z], zurueck = ([X, Y, Z], v) => [punkt(X, v), punkt(Y, v), punkt(Z, v)];
 // Wo Ellenbogen (p1) und Hand (p2) sind und um welche Achse jeder Winkel dreht
-function lage([a, b, c, k], { vor, lang }){
+function lage([a, b, c, k], { vor, lang, neben }){
   const A = Math.cos(a), B = Math.sin(a), C = Math.cos(b), D = Math.sin(b), E = Math.cos(c), F = Math.sin(c), K = Math.cos(k), S = Math.sin(k) * vor;
-  const X = [C * E, A * C * F + B * D, B * C * F - A * D], Y = [-F, A * E, B * E], Z = [D * E, A * D * F - B * C, B * D * F + A * C], runter = plus(mal(Z, S), Y, -K), p1 = mal(Y, -lang[0]);
+  const X = [C * E, A * C * F + B * D, B * C * F - A * D], Y = [-F, A * E, B * E], Z = [D * E, A * D * F - B * C, B * D * F + A * C], runter = plus(mal(Z, S), Y, -K), p1 = plus(mal(Y, -lang[0]), X, neben);
   return { X, Y, Z, runter, quer: plus(mal(Y, S), Z, K), p1, p2: plus(p1, runter, lang[1]), um: [[1, 0, 0], Y, [0, -B, A], mal(X, -vor)] };
 }
 
@@ -111,8 +111,8 @@ export function schlackere(z, dt, f){
       halte(t, grenzen(art, t.q), h);
       // Der Boden drückt Ellenbogen, Hand, Knie und Fuß weg, und am Boden bremst er sie
       l = lage(t.q, art); const nach = her(unten), platz = grund - punkt(dort, unten), dickX = 2 + dick * .9, quer = Math.abs(punkt(l.X, nach)) * dickX;
-      const druecke = (p, zuviel, ab4) => {
-        const G = l.um.map((a, j) => j < 3 ? punkt(kreuz(a, p), nach) : ab4 ? punkt(kreuz(a, plus(p, l.p1, -1)), nach) : 0), W = [1, .6, 1, 1.5], summe = G.reduce((s, q, j) => s + q * q * W[j], 5), rein = G.reduce((s, q, j) => s + q * t.v[j], 0), weg = zuviel * frei * (1 - Math.exp(-h * 50));
+      const druecke = (p, zuviel, knickt) => {
+        const G = l.um.map((a, j) => j < 3 ? punkt(kreuz(a, p), nach) : knickt ? punkt(kreuz(a, plus(p, l.p1, -1)), nach) : 0), W = [1, .6, 1, 1.5], summe = G.reduce((s, q, j) => s + q * q * W[j], 5), rein = G.reduce((s, q, j) => s + q * t.v[j], 0), weg = zuviel * frei * (1 - Math.exp(-h * 50));
         G.forEach((q, j) => { t.q[j] -= q * W[j] * weg / summe; if (rein > 0) t.v[j] -= q * W[j] * rein * frei / summe; t.v[j] *= 1 - h * 8 * frei; });
       };
       if (!frei) continue;
@@ -120,7 +120,7 @@ export function schlackere(z, dt, f){
       const z2 = punkt(l.p2, nach) + quer + dickX * Math.abs(punkt(l.quer, nach)) - platz; if (z2 > 0) druecke(l.p2, z2, true);
     }
     // Was er in der Hand hält, zeigt fast in die Richtung vom Arm
-    const gF = still || auf > 0 ? 0 : z.teile.armR.v[3] * 4; ziehe(griff, [auf > 0 ? .5 : 1.25], [gF], 60, 10); halte(griff, [[.05, 2.3]], h);
+    const gF = still || auf > 0 ? 0 : z.teile.armR.v[3] * 4; ziehe(griff, [auf > 0 ? .5 : z.liegt && z.flach !== undefined ? z.flach : 1.25], [gF], 60, 10); halte(griff, [GRIFF], h);
     const c = cape.q[0], zug = zurueck(R, feld([0, 8, -3], cape)); ziehe(cape, [auf > 0 ? .25 : .3], [(Math.sin(c) * zug[1] - Math.cos(c) * zug[2]) * 2.6], 30, 9); halte(cape, [[.05, 2.5]], h);
     // Um die eigene Längsachse rollt er in der Luft weiter, am Boden kippt er auf die Seite, auf der er liegen bleibt
     const wohin = auf > 0 ? z.blick + rund(z.nach - z.blick) : z.liegt?.um ?? z.blick, kr = z.liegt ? still ? 60 : 150 : 0, dr = z.liegt ? still ? 15 : 22 : 1.6;
@@ -131,12 +131,15 @@ export function schlackere(z, dt, f){
   let spitze = null;
   for (const [name, seite, art, bei] of GLIEDER){
     const l = lage(z.teile[name].q, art), amArm = art === ARM, spiegel = ([x, y, c]) => [x * seite, y, c], hin = r => amArm ? dreh(R, spiegel(r)) : spiegel(r), dort = punkt(hin(bei), unten), nach = spiegel(amArm ? zurueck(R, unten) : unten), d = 2 + dick * .9, X = Math.abs(punkt(l.X, nach)) * d, Z = Math.abs(punkt(l.Z, nach)) * d, Q = Math.abs(punkt(l.quer, nach)) * d;
-    tiefste = Math.max(tiefste, dort + punkt(l.Y, nach) * (amArm ? 2 : 0) + X + Z, dort + punkt(l.p1, nach) + X + Math.min(Z, Q), dort + punkt(l.p2, nach) + X + Q);
+    tiefste = Math.max(tiefste, dort + punkt(l.Y, nach) * art.auf * (1 + dick * .5) + punkt(l.X, nach) * art.neben * (1 + dick * .4) + X + Z * (1 + dick * .13), dort + punkt(l.p1, nach) + X + Math.min(Z, Q), dort + punkt(l.p2, nach) + X + Q + (amArm ? 0 : dick * Math.max(0, punkt(l.quer, nach))));
     if (name === "armR") spitze = { dort: dort + punkt(l.p2, nach), runter: punkt(l.runter, nach), quer: punkt(l.quer, nach) };
   }
   const luft = H - tiefste, U = Math.min(0, luft) * (1 - z.boden) + luft * z.boden;
-  // Die Klinge dreht sich in der Hand, bis sie nicht mehr im Boden steckt
-  if (f.klinge){ const tief = g => spitze.dort + f.klinge * (Math.sin(g) * spitze.runter + Math.cos(g) * spitze.quer) + 1 - (H - U); for (let i = 0; i < 24 && tief(griff.q[0]) > 0; i++){ const g = griff.q[0], s = tief(g + .06) < tief(g - .06) ? 1 : -1; griff.q[0] = klemme(g + s * .08, .05, 2.6); } }
+  // Die Klinge dreht sich in der Hand, bis sie nicht mehr im Boden steckt. Liegt er, liegt sie flach daneben
+  if (f.klinge){
+    const g = griff.q[0], tief = g => spitze.dort + f.klinge * (Math.sin(g) * spitze.runter + Math.cos(g) * spitze.quer) + 1 - (H - U); z.flach = Math.atan2(-spitze.quer, spitze.runter); z.flach += PI * Math.round((g - z.flach) / PI); if (z.flach < GRIFF[0]) z.flach += PI; else if (z.flach > GRIFF[1]) z.flach -= PI;
+    if (tief(g) > 0){ let da = z.flach, von = g; for (let i = 0; i < 7; i++){ const m = (von + da) / 2; if (tief(m) > 0) von = m; else da = m; } griff.q[0] = da; griff.v[0] = 0; }
+  }
   const q = Object.fromEntries(GLIEDER.map(([name, s]) => { const [a, b, c, k] = z.teile[name].q; return [name, [a, b * s, c * s, k]]; }));
   return z.haltung = { ...q, ganz: z.ganz.map(x => x * rest), ort: [ab[0] + unten[0] * U, ab[1] + 4 + unten[1] * U, ab[2] + unten[2] * U], rumpf: [...rumpf.q], kopf: [...kopf.q], griff: [griff.q[0], 0], links: [0], fest: [0], sitz: [0], dreh: [0], cape: [cape.q[0] + Math.max(0, rumpf.q[0]) * .55] };
 }

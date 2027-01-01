@@ -73,17 +73,17 @@ function male(){
 }
 
 // ---------- Verzaubert ----------
-// Zwei lila Muster wandern schräg übereinander, wie der Glanz in Minecraft. Blaue Stellen (der Besatz) leuchten dazu ein wenig. uhr.value sind Sekunden
+// Zwei lila Muster wandern schräg übereinander, wie der Glanz in Minecraft. Blaue Stellen (der Besatz) leuchten dazu ein wenig, alles andere um eigen. uhr.value sind Sekunden
 export const uhr = { value: 0 };
-export function verzaubert(stoff, stark = 1){
+export function verzaubert(stoff, stark = 1, eigen = 0){
   stoff.onBeforeCompile = s => {
-    s.uniforms.uhr = uhr; s.uniforms.stark = { value: stark };
+    s.uniforms.uhr = uhr; s.uniforms.stark = { value: stark }; s.uniforms.eigen = { value: eigen };
     s.vertexShader = "varying vec3 vOrt;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvOrt = position;");
-    s.fragmentShader = "varying vec3 vOrt; uniform float uhr, stark;\n" + s.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+    s.fragmentShader = "varying vec3 vOrt; uniform float uhr, stark, eigen;\n" + s.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
       vec2 g = vec2(vOrt.x + vOrt.z * .8, vOrt.y);
       float eins = sin(dot(g, vec2(.34, .30)) + 1.3 * sin(dot(g, vec2(-.21, .46)) + uhr * .55) - uhr * 1.5), zwei = sin(dot(g, vec2(-.52, .38)) + 1.1 * sin(dot(g, vec2(.33, .27)) - uhr * .4) + uhr * 1.1);
       totalEmissiveRadiance += stark * vec3(.36, .11, .74) * (.08 + .72 * pow(.5 + .5 * eins, 10.) + .5 * pow(.5 + .5 * zwei, 12.));
-      totalEmissiveRadiance += diffuseColor.rgb * .45 * smoothstep(.2, .5, diffuseColor.b - diffuseColor.r);`);
+      totalEmissiveRadiance += diffuseColor.rgb * max(eigen, .45 * smoothstep(.2, .5, diffuseColor.b - diffuseColor.r));`);
   };
   return stoff;
 }
@@ -121,7 +121,7 @@ export function baueRuestung({ skin, Netz, Leer, Werte, Stoff, Bild, haut, bogen
       position.needsUpdate = normal.needsUpdate = true;
     } };
   }
-  zieheAn(skin.head, KOPF.map(k => k)); zieheAn(skin.body, RUMPF);
+  zieheAn(skin.head, KOPF); zieheAn(skin.body, RUMPF);
   const beine = [zieheAn(skin.leftLeg.innerLayer.parent, BEIN), zieheAn(skin.rightLeg.innerLayer.parent, BEIN, -1)];
   let arme = [], schmal = null;
   return {

@@ -34,7 +34,7 @@
     <h2>Konten</h2>
     <div class="tafel">
       <form id="filter" role="search">
-        <label>Suche <input id="suche" type="search" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Name oder E-Mail"></label>
+        <label>Suche <input id="suche" type="search" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Name oder ganze E-Mail"></label>
         <label>Sortieren <select id="sortieren"><option value="neu">Neue zuerst</option><option value="alt">Alte zuerst</option><option value="name">Nach Name</option></select></label>
       </form>
       <p id="kontenMeldung" class="antwort" role="status"></p>
@@ -51,6 +51,15 @@
     </div>
   </section>
 </main>
+<dialog id="passwortFrage" class="tafel" aria-labelledby="passwortTitel">
+  <form method="dialog">
+    <h2 id="passwortTitel">Bist du es wirklich?</h2>
+    <input id="adminName" type="email" autocomplete="username" readonly hidden>
+    <label>Dein Passwort <input id="adminPasswort" type="password" autocomplete="current-password" maxlength="200" required autofocus>
+      <small>Danach fragt diese Seite 5 Minuten lang nicht mehr.</small></label>
+    <div class="tasten"><button class="taste gold" value="ok">Weiter</button> <button id="passwortAbbrechen" class="taste" type="button">Abbrechen</button></div>
+  </form>
+</dialog>
 <div id="xp" aria-hidden="true"><b></b><div><i></i></div></div>
 <footer><a href="/privacy">Datenschutz</a></footer>
 

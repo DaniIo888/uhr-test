@@ -30,6 +30,10 @@
 #protokoll li{padding:9px 0;border-top:2px solid #14161d;overflow-wrap:anywhere}
 #protokoll time{display:block;font-size:.9rem;color:#bcc4d3}
 
+#passwortFrage{box-sizing:border-box;width:min(440px,calc(100% - 32px));color:inherit}
+#passwortFrage::backdrop{background:#000000b3}
+#passwortFrage h2{margin-top:0}
+
 @media (max-width:760px){
   #zahlen{grid-template-columns:1fr 1fr}
   #filter{grid-template-columns:minmax(0,1fr)}

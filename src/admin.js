@@ -23,18 +23,22 @@ async function finde(env, d){
 const merke = (env, aktion, konto, was = "") => env.DB.prepare(
   "INSERT INTO protokoll (zeit, aktion, konto, was) SELECT ?, ?, ?, ? WHERE changes() > 0").bind(Date.now(), aktion, konto.name, was);
 
+// Dafür muss Danilo sein Passwort noch einmal eingeben, das prüft server.js
+export const MIT_PASSWORT = new Set(["email", "delete"]);
 export const ADMIN = {
-  async "GET overview"(env){
-    return env.DB.prepare(`SELECT COUNT(*) AS konten, COALESCE(SUM(erstellt >= ?1), 0) AS heute, COALESCE(SUM(erstellt >= ?2), 0) AS woche,
+  // ich: die eigene E-Mail, daraus und aus dem Passwort rechnet der Browser den Schlüssel
+  async "GET overview"(env, d, ich){
+    const zahlen = await env.DB.prepare(`SELECT COUNT(*) AS konten, COALESCE(SUM(erstellt >= ?1), 0) AS heute, COALESCE(SUM(erstellt >= ?2), 0) AS woche,
       (SELECT COUNT(*) FROM modelle) AS modelle, (SELECT COALESCE(SUM(groesse), 0) FROM modelle) AS bytes FROM konten`)
       .bind(heute(), Date.now() - 7 * TAG).first();
+    return { ...zahlen, ich: ich.email };
   },
-  // Die E-Mail wird durchsucht, aber nicht mitgeschickt
+  // Nach der E-Mail wird nur ganz gesucht. Mit Teilen davon ließe sie sich sonst Zeichen für Zeichen erraten, ohne das Passwort zu kennen
   async "POST accounts"(env, d){
     const suche = wort(d.suche).trim().toLowerCase().slice(0, 200), ab = zahl(d.ab);
     const { results } = await env.DB.prepare(`SELECT k.name, k.erstellt, json_extract(k.profil, '$.mc') AS mc, json_array_length(k.profil, '$.links') AS links,
       (SELECT COUNT(*) FROM modelle m WHERE m.konto_id = k.id) AS modelle, EXISTS (SELECT 1 FROM ausgeblendet a WHERE a.konto_id = k.id) AS ausgeblendet
-      FROM konten k WHERE ?1 = '' OR instr(k.name, ?1) OR instr(k.email, ?1)
+      FROM konten k WHERE ?1 = '' OR instr(k.name, ?1) OR k.email = ?1
       ORDER BY ${Object.hasOwn(SORTIERT, d.sortieren) ? SORTIERT[d.sortieren] : SORTIERT.neu} LIMIT ?2 OFFSET ?3`).bind(suche, JE_SEITE + 1, ab).all();
     return { konten: results.slice(0, JE_SEITE).map(k => ({ ...k, ausgeblendet: !!k.ausgeblendet, eigen: k.name === DANILO })), mehr: results.length > JE_SEITE };
   },

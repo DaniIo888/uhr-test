@@ -3,7 +3,7 @@
 import { welt, ruhig, kisten, spalte } from "/leben.js";
 import { maleFluegel } from "/figur.js";
 import { baueRuestung, verzaubert, uhr } from "/ruestung.js";
-import { hammer, HAMMER_GRIFF, ausBild, SCHWERT_GRIFF, netherit, bett, decke, huegel, lagerfeuer, flamme, BETT, WOLLE } from "/formen.js";
+import { hammer, HAMMER_GRIFF, ausBild, SCHWERT_GRIFF, netherit, totem, TOTEM_GRIFF, bett, decke, huegel, lagerfeuer, flamme, BETT, WOLLE } from "/formen.js";
 
 export const RAND = 2.1;                               // so viel größer als die Figur ist ihre Zeichenfläche, damit auch Flügel, Schwert und Bett hineinpassen
 const EIN = 48.73 * Math.tan(Math.PI * 25 / 180) * 2 / 2.62;      // so viele Pixel der Figur sind ein Block
@@ -11,8 +11,8 @@ const PI = Math.PI, klemme = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), w
 
 // ---------- Haltungen ----------
 // Alles sind Winkel im Bogenmaß. Arme: [nach vorn (minus), um sich selbst, zur Seite, Ellenbogen], Beine genauso mit dem Knie. links ist vom Skin aus gesehen.
-// ganz: der ganze Körper, ort: [zur Seite, hoch, nach vorn], griff: so ist der Gegenstand in der Hand geneigt, fest: 1 = die Füße bleiben am Boden, sitz: so hoch ist die Hüfte mindestens
-const neu = () => ({ ganz: [0, 0, 0], ort: [0, 0, 0], rumpf: [0, 0, 0], kopf: [0, 0, 0], armL: [0, 0, .06, .14], armR: [0, 0, -.06, .14], beinL: [0, 0, .02, .02], beinR: [0, 0, -.02, .02], griff: [0, 0], fest: [1], sitz: [0], dreh: [0], cape: [.2] });
+// ganz: der ganze Körper, ort: [zur Seite, hoch, nach vorn], griff: so ist der Gegenstand in der Hand geneigt, links: so hoch steht das Totem über der linken, fest: 1 = die Füße bleiben am Boden, sitz: so hoch ist die Hüfte mindestens
+const neu = () => ({ ganz: [0, 0, 0], ort: [0, 0, 0], rumpf: [0, 0, 0], kopf: [0, 0, 0], armL: [0, 0, .06, .14], armR: [0, 0, -.06, .14], beinL: [0, 0, .02, .02], beinR: [0, 0, -.02, .02], griff: [0, 0], links: [0], fest: [1], sitz: [0], dreh: [0], cape: [.2] });
 // Spielt eine Liste von Haltungen ab: [Sekunde, Haltung, flott]. Dazwischen geht es weich über, flott: mit Schwung wie bei einem Schlag
 function folge(p, zeit, liste){
   let i = 0; while (i < liste.length - 1 && zeit >= liste[i + 1][0]) i++;
@@ -208,6 +208,15 @@ function mitWaffe(p, tut, ph){
   if (tut === "fliegt") p.griff = [1.25, 0];
 }
 const OHNE = new Set(["laptop", "liest", "winken", "klatschen", "pfeift", "tanzen", "umsehen", "schaut", "sitzen", "verbeugen", "gaehnt", "insbett", "schlaeft", "wacht", "ausbett", "bettet", "setzt", "wirft"]);
+// Mit dem Totem in der linken Hand (w.links) hält er sie vor sich und schlägt nur mit rechts zu. Je Haltung: So viel geht der Arm noch mit. Was fehlt, bleibt, wie es ist
+const HAELT = { steht: 0, geht: .2, springt: .25, fliegt: 0, winken: 0, pfeift: 0, umsehen: 0, schaut: 0, zielt: 0, schoepft: 0, setzt: 0, baut: 0, fuettert: 0, zuendet: 0, holtaus: 0, haemmert: 0, graebt: .2, schwert: .3, hebt: .3, geladen: .3, schmettert: .1, kniet: 0, stuerzt: .1 };
+function mitTotem(p, tut){
+  const rest = HAELT[tut], hinten = tut === "schmettert" || tut === "kniet" || tut === "stuerzt" ? weich(.1, .9, p.rumpf[0]) : 0;      // nach dem Schlag streckt er sie nach hinten oben
+  const arm = tut === "geht" ? [-.3, -.2, 0, 1.1] : tut === "fliegt" ? [-1.45, 0, .2, .1] : [-.62, -.1, .12, 1.0].map((q, i) => q + ([1.7, 0, .35, .15][i] - q) * hinten);
+  if (rest !== undefined) p.armL = arm.map((q, i) => q + (p.armL[i] - q) * rest);
+  p.links = [tut === "geht" ? -3.6 : tut === "fliegt" ? -7 : 0];      // steht auf der Faust, beim Laufen in der Mitte gepackt, im Flug hängt es unter ihm
+}
+const OHNE_LINKS = new Set(["laptop", "liest", "klatschen", "angelt", "holtein", "bettet", "insbett", "schlaeft", "wacht", "ausbett"]);
 // Wie weit er sich dabei zur Seite dreht. VORNE: Dann schaut er den Besucher an
 const SEITLICH = { liest: .55, geht: 1.15, springt: 1.1, fuettert: 1.15, wirft: 1.05, wasser: .8, zielt: 1.0, schoepft: .9, laptop: .75, sitzen: .75, schwert: .95, verbeugen: .7, baut: .7, setzt: 1.05, bettet: 1.0, haemmert: .8, duckt: 1.1, salto: 1.15, breitet: 2.5, zuendet: 1.3, fliegt: 1.9, stuerzt: 1.4, graebt: 1.0, holtaus: 1.15, angelt: 1.15, holtein: 1.15, schaut: .5, hebt: .5, geladen: .5, schmettert: .95, kniet: .95, umsehen: .25 };
 const VORNE = new Set(["winken", "tanzen", "klatschen", "jubeln", "pfeift", "huepfen", "feuerwerk", "gaehnt"]);
@@ -256,7 +265,7 @@ export function baueGestalt(w, figur){
   }
   const glieder = [[leftArm, 1], [rightArm, 1], [leftLeg, -1], [rightLeg, -1]].map(([teil, vor]) => { const netze = [teil.innerLayer, teil.outerLayer].map(biegsam); return { kleide: () => netze.forEach(n => n.kleide()), biege: k => netze.forEach(n => n.biege(k * vor)) }; });
   let schmal = null, ruestung = null;
-  const handR = new Gruppe(); rightArm.innerLayer.parent.add(handR);
+  const handR = new Gruppe(), handL = new Gruppe(); rightArm.innerLayer.parent.add(handR); leftArm.innerLayer.parent.add(handL);
 
   // ---------- Dinge aus Klötzen ----------
   const LICHT = [.84, .9, 1, .68, .96, .82], SEITEN = [[0, 1], [0, -1], [1, -1], [1, 1], [2, 1], [2, -1]];      // rechts, links, oben, unten, vorne, hinten
@@ -356,6 +365,41 @@ export function baueGestalt(w, figur){
     return Math.abs(r * B - w.y) < 2 && frei(s) && frei(spalte(x + w.richtung * .4 * B)) && !kisten.some(k => k.r > x - .45 * B && k.l < x + .45 * B && k.u > w.y - .8 * B && k.o < w.y - 2) ? { x, y: w.y, da: .01 } : null;
   }
 
+  // ---------- Das Totem ----------
+  // Gibt es erst, wenn jemand eins hat. halter dreht sich gegen die Hand, damit man das Gesicht sieht
+  let glueck = null, rettet = null; const halter = new Gruppe(); handL.add(halter); halter.position.y = -1.9;
+  const schmiedeTotem = () => glueck ??= netzAus(totem(), stehend(...TOTEM_GRIFF, .5, .47), verzaubert(bunt({ roughness: .5 }), .7, .22));
+  // Rettet es ihn, springt es aus der Hand, steht groß vor ihm, kreist und wirft Funken weg: w.rettetSich(). Wer noch eins hat (w.totems), holt danach das nächste hervor
+  const RETTUNG = 1.2, FUNKEN = 90, GRUEN = ["#b9f26b", "#72dd48", "#eaf56e", "#ffe256", "#48c95a", "#fff7ad"];
+  w.rettetSich = (wer = eigen) => { merke(wer).rettung = performance.now() / 1000; wer.totems = (wer.totems ?? 1) - 1; if (wer.totems < 1) wer.links = null; };
+  function baueRettung(){
+    const g = new Gruppe(), { geometry, material } = schmiedeTotem(), gross = new Netz(geometry, material), form = new Leer(), ort = new Werte(new Float32Array(FUNKEN * 12), 3), farbe = new Float32Array(FUNKEN * 12), z = Math.random;
+    const liste = Array.from({ length: FUNKEN }, (_, i) => { const a = z() * 2 * PI, v = 40 + 62 * z(); return { ab: i < 40 ? .1 + .08 * z() : i < 70 ? .2 + .6 * z() : 1.02 + .1 * z(), vx: Math.cos(a) * v, vy: Math.sin(a) * v + 14, vz: (z() - .3) * 40, lang: .5 + .5 * z(), dick: .6 + .65 * z() }; });
+    for (let i = 0; i < FUNKEN; i++){ const f = new Stoff({ color: GRUEN[i % GRUEN.length] }).color; for (let k = 0; k < 4; k++) farbe.set([f.r, f.g, f.b], (i * 4 + k) * 3); }
+    form.setAttribute("position", ort); form.setAttribute("color", new Werte(farbe, 3)); form.setAttribute("normal", new Werte(new Float32Array(FUNKEN * 12).map((_, i) => i % 3 === 2 ? 1 : 0), 3)); form.setIndex(liste.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map(q => q + i * 4)));
+    const funken = new Netz(form, bunt()); funken.frustumCulled = false; g.add(gross, funken); buehne.add(g);
+    return { g, gross, funken, ort, liste };
+  }
+  // Antwortet damit, wie hell es ihn anleuchtet
+  function zeigeRettung(m, t){
+    const u = m.rettung === undefined ? 9 : t - m.rettung, still = ruhig.matches;
+    if (rettet) rettet.g.visible = u < RETTUNG + .8;
+    if (u >= RETTUNG + .8) return 0;
+    const { g, gross, funken, ort, liste } = rettet ??= baueRettung(), da = klemme(u / .3), hin = 1 - (1 - da) ** 3, weg = klemme((u - .84) / (RETTUNG - .84));
+    g.rotation.z = w.dreh * PI / 180; g.updateMatrixWorld(true);      // bleibt gerade, auch wenn er herumfliegt
+    const hand = g.worldToLocal(handL.localToWorld(new Ort(0, -2, 0)));
+    gross.visible = u < RETTUNG; gross.scale.setScalar(Math.max(.01, (1 + 1.6 * (still ? hin : 1 + 2.4 * (da - 1) ** 3 + 1.4 * (da - 1) ** 2)) * (1 - weg * weg)));
+    gross.position.set(hand.x * (1 - hin), hand.y + (-9 - hand.y) * hin + (still ? 8 * weg * weg : 5 * Math.sin(da * PI) + 19 * weg * weg), hand.z + (16 - hand.z) * hin);
+    gross.rotation.set(0, still ? 0 : 4 * PI * ((1 - klemme(u / .8)) ** 3) + 2.5 * PI * weg * weg, still ? 0 : .22 * Math.sin(u * 10) * (1 - klemme(u / .9)));
+    funken.visible = !still; if (still) return .5 * (1 - weg);
+    liste.forEach((f, i) => {
+      const s = u - f.ab, r = s > 0 && s < f.lang ? f.dick * klemme((f.lang - s) / (f.lang * .5)) : 0, weit = (1 - Math.exp(-2.6 * s)) / 2.6, x = f.vx * weit, y = (f.ab > 1 ? 12 : 3) + f.vy * weit - 24 * s * s, z = 18 + f.vz * weit;
+      for (let k = 0; k < 4; k++) ort.setXYZ(i * 4 + k, x + (k === 1 || k === 2 ? r : -r), y + (k > 1 ? r : -r), z);
+    });
+    ort.needsUpdate = true;
+    return 1 - klemme(u / RETTUNG);
+  }
+
   // ---------- Schweif hinter Schwert und Hammer ----------
   const REIHEN = 12, schweifForm = new Leer(), schweifOrt = new Werte(new Float32Array(REIHEN * 6), 3), schweifFarbe = new Werte(new Float32Array(REIHEN * 8), 4);
   schweifForm.setAttribute("position", schweifOrt); schweifForm.setAttribute("color", schweifFarbe); schweifForm.setAttribute("normal", new Werte(new Float32Array(REIHEN * 6).map((_, i) => i % 3 === 2 ? 1 : 0), 3));
@@ -407,9 +451,9 @@ export function baueGestalt(w, figur){
 
   // ---------- Jedes Bild ----------
   // Alles, was von Bild zu Bild bleibt, steht in merkt an der gemalten Figur. So kann ein Körper reihum für mehrere stehen: w.male(soldat)
-  const eigen = w;
+  const eigen = w, merke = wer => wer.merkt ??= { blick: wer.blickt ?? .4, davor: "", beginn: 0, zuletzt: 0, von: null, jetzt: null, uebergang: 0, hell: 0, auf: 0, spur: [] };
   w.male = (wer = eigen) => {
-    w = wer; const m = w.merkt ??= { blick: w.blickt ?? .4, davor: "", beginn: 0, zuletzt: 0, von: null, jetzt: null, uebergang: 0, hell: 0, auf: 0, spur: [] };
+    w = wer; const m = merke(w);
     const t = performance.now() / 1000, dt = Math.min(.1, t - m.zuletzt), B = welt.block; m.zuletzt = t;
     const sichtbar = !w.element.hidden && welt.oben + w.y > scrollY - 200 && welt.oben + w.y < scrollY + innerHeight + 300;
     figur.renderPaused = !sichtbar;
@@ -426,11 +470,12 @@ export function baueGestalt(w, figur){
     // Erst die Haltung ausrechnen, dann von der letzten weich dorthin
     const p = neu(); (HALTUNG[tut] ?? HALTUNG.steht)(p, { t: ruhig.matches && !w.ablauf ? 0 : t, seit, zeit, rest: w.rest > 0 ? w.rest : tut === "sitzen" || tut === "winken" || tut === "umsehen" || tut === "klatschen" || tut === "tanzen" ? 0 : 9, s: w.dauer ? klemme(1 - rest / w.dauer) : 1, ph: w.phase, w, ding });
     if (ding && w.waffe && (name === "schwert" || name === w.waffe)) mitWaffe(p, tut, w.phase);
+    if (w.links === "totem") mitTotem(p, tut);
     m.uebergang += dt / (FLOTT[tut] ?? .2);
     if (m.von && m.uebergang < 1){ const u = m.uebergang * m.uebergang * (3 - 2 * m.uebergang); for (const teil in p) if (teil !== "dreh") p[teil] = p[teil].map((q, i) => m.von[teil][i] + (q - m.von[teil][i]) * u); }
     m.jetzt = p;
 
-    const seite = w.blickt !== undefined ? w.blickt : BETTZEUG.has(tut) && w.bett ? -w.bett.kopf * PI / 2 : VORNE.has(tut) ? 0 : tut === "sitzen" && w.auf ? 0 : w.richtung * (SEITLICH[tut] ?? .35);
+    const seite = w.blickt !== undefined ? w.blickt : BETTZEUG.has(tut) && w.bett ? -w.bett.kopf * PI / 2 : VORNE.has(tut) ? 0 : tut === "sitzen" && w.auf ? 0 : w.richtung * (tut === "geht" && w.links ? .85 : SEITLICH[tut] ?? .35);
     m.blick += (seite - m.blick) * (1 - Math.exp(-dt * 12));
     koerper.rotation.y = m.blick + (w.schraube || 0) + p.dreh[0];
     koerper.position.z = BETTZEUG.has(tut) ? -3 * (w.lage || 0) : 0;
@@ -445,9 +490,13 @@ export function baueGestalt(w, figur){
     skin.position.set(p.ort[0], 8 - (12 - huefte) * p.fest[0] + p.ort[1], p.ort[2]);
     // Das Cape hängt nach unten, auch wenn er sich vorbeugt
     spieler.cape.rotation.x = Math.max(.05, p.cape[0] - Math.max(0, p.rumpf[0]) * .55 + (ruhig.matches ? 0 : Math.sin(t * 2.3) * .025));
-    const [hy, hz, hk] = bogen(-4.4, p.armR[3]); handR.position.set(0, hy, hz); handR.rotation.x = -hk;
+    [[handR, p.armR[3]], [handL, p.armL[3]]].forEach(([hand, k]) => { const [y, z, a] = bogen(-4.4, k); hand.position.set(0, y, z); hand.rotation.x = -a; });
     for (const [n, d] of Object.entries(dinge)) d.visible = n === name;
     if (ding?.aufrecht) handR.getWorldQuaternion(ding.quaternion).invert(); else if (ding) ding.rotation.x = p.griff[0];
+    // Das Totem bleibt gerade. Nach einer Rettung holt er erst danach das nächste hervor
+    const gerettet = zeigeRettung(m, t), da = w.links === "totem" && !OHNE_LINKS.has(tut) ? m.rettung === undefined ? 1 : weich(0, .25, t - m.rettung - RETTUNG) : 0;
+    if (da){ halter.add(schmiedeTotem()); glueck.scale.setScalar(da); handL.getWorldQuaternion(halter.quaternion).invert(); glueck.rotation.set(0, koerper.rotation.y * (tut === "fliegt" ? .15 : .35), w.dreh * PI / 180); glueck.position.set(0, p.links[0], 0).applyEuler(glueck.rotation); }
+    if (glueck) glueck.visible = da > 0;
     if (name === "apfel") schimmer.emissiveIntensity = .16 + .1 * Math.sin(t * 4);
 
     // Unter der Decke sieht man nur den Kopf
@@ -470,7 +519,8 @@ export function baueGestalt(w, figur){
     const strom = tut === "geladen" || tut === "schmettert" ? 1 : tut === "stuerzt" ? .5 + .5 * (w.schlag || 0) : tut === "hebt" ? weich(.4, 1.1, seit) * .5 : tut === "kniet" ? weich(.5, 0, seit) : 0;
     m.hell += (strom - m.hell) * (1 - Math.exp(-dt * 14)); const zuckt = ruhig.matches ? 1 : .8 + .2 * Math.sin(t * 57) * Math.sin(t * 23);
     glut.emissiveIntensity = .75 + .25 * Math.sin(t * 2.4) + 3.2 * m.hell * zuckt;
-    if (m.hell > .03 && ding === keule){ schein.color.set("#7fdcff"); schein.intensity = 26 * m.hell * zuckt; const o = keule.localToWorld(new Ort(0, 0, 14)); schein.position.copy(o); }
+    if (gerettet){ schein.color.set("#e4ff7a"); schein.intensity = 22 * gerettet; schein.position.set(0, 4, 22); }
+    else if (m.hell > .03 && ding === keule){ schein.color.set("#7fdcff"); schein.intensity = 26 * m.hell * zuckt; const o = keule.localToWorld(new Ort(0, 0, 14)); schein.position.copy(o); }
     else if (w.feuer){ schein.color.set("#ff9a3c"); schein.intensity = 13 * w.feuer.da * (ruhig.matches ? 1 : 1 + .18 * Math.sin(t * 13) + .1 * Math.sin(t * 31)); schein.position.set((w.feuer.x - w.x) / B * EIN, -9, 6); }
     else if (offen > .3){ schein.color.set("#8fd8ff"); schein.intensity = 5 * offen; schein.position.copy(laptop.localToWorld(new Ort(0, 4, 0))); }
     else schein.intensity = 0;

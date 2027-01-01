@@ -3,6 +3,7 @@
 // Benutzt von der Figur auf den Blöcken (gestalt.js) und vom Film (film/skin.js).
 
 const streu = (x, y, z) => Math.abs(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453) % 1;
+const klemme = (x, a, b) => Math.max(a, Math.min(b, x));
 const tuene = ([r, g, b], m) => [r * m, g * m, b * m].map(f => Math.max(0, Math.min(255, Math.round(f))));
 
 // ---------- Der Hammer ----------
@@ -58,6 +59,20 @@ export function ausBild(feld, groesse, dick = 1, rund = 0){
 export const SCHWERT_GRIFF = [5.5, 26.5];
 // Dasselbe Schwert aus Netherit: Klinge und Gold werden dunkel, nur die Rinne leuchtet so blau wie der Besatz der Rüstung
 export const netherit = feld => (x, y) => { const f = feld(x, y); if (!f) return null; const [r, g, b] = f, v = 20 + 185 * ((r + g + b) / 765) ** 1.6; return r === 27 ? [32, 158, 226] : r > 100 && r < 180 && b > 30 || r > b + 40 && g < 70 ? f : [v, v * .91, v * .92]; };
+
+// ---------- Das Totem der Unsterblichkeit ----------
+// Eine goldene Figur mit grünen Augen und dicker Nase, die Arme sind ausgebreitete Flügel. Gemalt ist die linke Hälfte bis zur Mitte: 1 dunkel bis 5 hell, G und g sind die Augen
+const GOLD = [[138, 84, 18], [204, 142, 34], [243, 194, 56], [255, 224, 98], [255, 247, 178]], TOTEM = ["......2344", ".....23445", ".....34455", ".....34445", ".....11113", ".....2GG15", ".....2Gg15", ".....33325", "......3325", ".34....211", "3444443344", "2343434345", ".232323345", "..2.2.2345", ".......345", ".......345", ".......234", ".......234", "........23"];
+export const TOTEM_GRIFF = [.5, 16];
+export function totem(){
+  const form = new Map();
+  TOTEM.forEach((zeile, y) => [...zeile].forEach((f, i) => {
+    if (f === ".") return;
+    const a = 9 - i, kopf = y < 9, dick = kopf ? Math.min(3, 4 - a + 1, y + 2, 10 - y) : a > 2 ? (a > 7 ? 0 : 1) : 2, vor = a || !kopf ? 0 : y === 6 || y === 7 ? 2 : y === 5 || y === 8 ? 1 : 0, zurueck = kopf || a < 4 ? 0 : a > 6 ? -2 : -1;
+    for (let z = -dick; z <= dick + vor; z++) for (const x of new Set([a, -a])) form.set([x, y, z + zurueck].join(), tuene(f < "6" ? GOLD[(z < dick ? klemme(f, 2, 4) : f) - 1] : z < dick ? GOLD[2] : f === "G" ? [70, 244, 122] : [14, 150, 72], 1.02 - streu(x, y, z) * .07));
+  }));
+  return form;
+}
 
 // ---------- Das Bett ----------
 // 35 lang, 15 tief. Das Kopfende ist links. Die Decke und der Hügel darunter sind eigene Teile, weil sie sich bewegen

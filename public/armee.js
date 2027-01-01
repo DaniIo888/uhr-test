@@ -20,9 +20,9 @@ function* bis(fertig, hoechstens){ for (let t = 0; t < hoechstens && !fertig();)
 function* solange(ablauf, darf){ try { for (let dt; darf() && !ablauf.next(dt).done;) dt = yield; } finally { ablauf.return(); } }
 
 // K: alles, was die Szene gerade weiß. phase: ankunft, antreten, kampf, orbital, rueckzug, ende. zeit: Sekunden seit dem Angriff. laufend: Jede Figur und jedes Portal hat seinen eigenen Ablauf.
-// maces: so oft stürzt sich der Skin noch herunter, reserve: so viele Soldaten kommen noch nach, hand: so viele Portale baut er selbst ab, auf: auf diesem steht er
+// maces: so oft stürzt sich der Skin noch herunter, zugabe: und so oft beim zweiten Flug, reserve: so viele Soldaten kommen noch nach, hand: so viele Portale baut er selbst ab, auf: auf diesem steht er
 export function* soldaten(S, A, Z, M){
-  const w = S.wirt, eng = S.hoehle || handy.matches, K = { S, A, Z, M, w, phase: "ankunft", zeit: 0, leute: [], laufend: new Set(), portale: [], geraubt: [], maces: eng ? 3 : 4, reserve: eng ? 2 : 4, hand: 3, get weg(){ return [A, Z].every(g => g.weg || g.tot); } };
+  const w = S.wirt, eng = S.hoehle || handy.matches, K = { S, A, Z, M, w, phase: "ankunft", zeit: 0, leute: [], laufend: new Set(), portale: [], geraubt: [], maces: eng ? 3 : 4, zugabe: 2, reserve: eng ? 5 : 6, hand: 3, get weg(){ return [A, Z].every(g => g.weg || g.tot); } };
   try {
     if (w){ w.vorhaben = () => K.held = held(K); w.element.style.zIndex = 2; }      // vor den Soldaten
     K.bild = yield* hole(ladeBild("/figuren/geheim.png"));
@@ -65,10 +65,10 @@ function* spiel(K){
   if (w) yield* bis(() => K.fertig, 6);
   K.ende = true;
 }
-// Fällt einer, springt der nächste aus einem Portal. Kämpft der Skin am Boden, kommen alle, die noch übrig sind
+// Fällt einer, springt der nächste aus einem Portal
 function* nachschub(K){
   for (const soll = K.leute.length; K.reserve > 0; yield){
-    if (K.phase !== "kampf" || (K.gelandet === undefined && K.leute.filter(s => !s.tot && !s.weg).length >= soll)) continue;
+    if (K.phase !== "kampf" || K.leute.filter(s => !s.tot && !s.weg).length >= soll) continue;
     const q = eins(K.portale.filter(q => q.an && !q.zu && q !== K.tor)); if (!q) return;
     K.reserve--; K.laufend.add(dienst(K, neuerSoldat(K, q), soldat, q)); yield* warte(zufall(.3, .6));
   }
@@ -422,7 +422,9 @@ function* held(K){
     const davor = K.phase === "ankunft" || K.phase === "antreten";
     if (K.phase === "kampf" && K.weg && !K.reserve && K.leute.every(s => s.tot || s.weg)) K.phase = "rueckzug";      // alle besiegt
     if (davor) yield* staune(K); else if (K.phase !== "kampf") yield* K.fertig ? mache(w, "steht", .3) : raeumeAuf(K);
-    else if (K.maces > 0) yield* luftkampf(K); else if ((K.weg && K.zeit - K.gelandet > 5.5) || K.zeit > 32) yield* rufeOrbital(K); else yield* bodenkampf(K);
+    else if (K.maces > 0) yield* luftkampf(K);
+    else if (K.zugabe && K.zeit - K.gelandet > 5.5) Object.assign(K, { maces: K.zugabe, zugabe: 0, anlauf: 0, gelandet: undefined });      // noch einmal hoch
+    else if ((K.weg && !K.zugabe && K.zeit - K.gelandet > 1.5) || K.zeit > 38) yield* rufeOrbital(K); else yield* bodenkampf(K);
   }
 }
 // Er sieht sie kommen und zieht sein Schwert
@@ -444,7 +446,7 @@ function* luftkampf(K){
   w.waffe = undefined; w.richtung = w.x * 2 > links + rechts ? -1 : 1;
   yield* mitFluegeln(w, function* (vorne){
     let p = mitte(w), v = w.richtung;
-    for (let runde = 0; runde < 10 && K.maces > 0 && K.phase === "kampf"; runde++){
+    for (let runde = 0; runde < 10 && K.maces > 0 && K.phase === "kampf" && (K.reserve || K.leute.some(s => !s.tot && !s.weg)); runde++){
       const t = opfer(K, p.x), seite = nach(p, (t ?? { x: p.x + v * B }).x), x = rein(t ? t.x - seite * 1.4 * B : p.x + v * 4 * B), y = decke + zufall(.2, 1.4) * B;
       const da = yield* fliege(w, flugweg(p, v).nach(runde ? { x: p.x + v * 2.2 * B, y: p.y } : { x: p.x + v * .3 * B, y: p.y - 3 * B }, { x: x - seite * 2.5 * B, y }, { x, y }, .8).punkte, false, 14);
       if (!da) return;

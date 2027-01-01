@@ -1,6 +1,8 @@
 // Neuigkeiten auf der Startseite. Bei jeder neuen Funktion oben einen Eintrag ergänzen (siehe CLAUDE.md).
 // icon: ein Name aus icons.js, ort: wohin ein Klick führt (darf fehlen)
 export const NEUES = [
+  { datum: "2027-01-01", icon: "herz", titel: "Jetzt gibt es Herzen", text: "Dein Skin hat 10 Herzen, ein Truthahn 3. Trifft ein Orbital-Schlag, fliegen alle schlaff durch die Luft und prallen überall ab. Ohne Herzen ist dein Skin kurz weg und kommt dann wieder.", ort: "#walker" },
+  { datum: "2027-01-01", icon: "geheim", titel: "Geheime Besuche, jetzt noch besser", text: "Alle vier sind schöner und länger. Bei einem davon kämpft dein Skin jetzt sogar selbst mit.", ort: "#walker" },
   { datum: "2027-01-01", icon: "geheim", titel: "Geheime Besuche", text: "Bei einem von 100 Besuchen passiert etwas ganz Seltenes, wie im Unstable SMP. Es gibt vier davon. Was genau, musst du selbst herausfinden.", ort: "#walker" },
   { datum: "2027-01-01", icon: "video", titel: "Der Film kommt jetzt hinterher", text: "Auch wenn du schnell scrollst oder dein Computer langsam ist, bleibt er nicht mehr hängen. Ganz scharf wird er, sobald dein Gerät nachkommt.", ort: "#top" },
   { datum: "2027-01-01", icon: "runter", titel: "Gleiten mit der Pfeiltaste", text: "Halte am Computer die Pfeiltaste nach unten gedrückt, dann fliegst du ganz gleichmäßig durch den Film.", ort: "#top" },

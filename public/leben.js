@@ -252,8 +252,9 @@ function zeichne(w){
   if (!w.balken) return;
   if (w.balken.bis < performance.now() || w.element.hidden) return ohneHerzen(w);
   const bei = w.element.parentNode, oben = welt.oben + w.y - w.hoch * B / 2 + tiefer - (Math.abs(Math.cos(winkel)) * w.hoch + Math.abs(Math.sin(winkel)) * w.breit) * B / 2 - 3;
-  if (w.balken.element.parentNode !== bei) bei.append(w.balken.element);      // beim Fliegen ist er vor den Links
-  w.balken.element.style.transform = `translate(${w.x}px,${oben}px) translate(-50%,-100%)`;
+  if (w.balken.element.parentNode !== bei){ bei.append(w.balken.element); w.balken.halb = w.balken.element.offsetWidth / 2 + 2; }      // beim Fliegen ist er vor den Links
+  const halb = w.balken.halb, x = Math.max(halb, Math.min(welt.breite - halb, w.x));      // am Rand bleibt die Leiste ganz zu sehen
+  w.balken.element.style.transform = `translate(${x}px,${oben}px) translate(-50%,-100%)`;
 }
 // Schnelles in kleinen Schritten, sonst fliegt es durch Blöcke
 function falle(w, dt){ const mal = Math.ceil(Math.hypot(w.vx, w.vy) * dt / (welt.block * .4)) || 1; for (let i = 0; i < mal; i++) bewege(w, dt / mal); }
@@ -372,7 +373,7 @@ function* stirb(w, tot, danach){
   const puff = () => welt.funken(w.x, w.y - welt.block * .6, ["#ffffff", "#e4e4e4", "#bdbdbd"], 40);
   puff(); welt.klang("puff", w.x, w.y);
   if (w.art){ nimm(w); return danach?.(); }
-  w.element.hidden = true;
+  w.element.hidden = true; ohneHerzen(w);
   if (w.gast){ w.weg = true; return; }
   for (let zeit = 0; zeit < 1.3;) zeit += yield;       // der Skin der Seite kommt wieder
   if (w.tot !== tot) return;
@@ -396,7 +397,7 @@ function schlage(w, x){
 }
 export const schrei = (w, laut) => welt.klang(w.art ? "huhn-weh" : "weh", w.x, w.y, { laut, ...(w.art && { hoch: .8 }) });
 // Ein Truthahn ist weg, bis alles wieder heil gemacht wird
-export function nimm(w){ w.element.hidden = true; wesen.splice(wesen.indexOf(w), 1); tote.push(w); }
+export function nimm(w){ w.element.hidden = true; ohneHerzen(w); wesen.splice(wesen.indexOf(w), 1); tote.push(w); }
 
 // ---------- Alles wieder heil ----------
 export const lager = [];                                    // was dann noch zu tun ist, zum Beispiel die Bretter in den Höhlen wieder hinlegen

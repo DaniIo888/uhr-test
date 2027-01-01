@@ -28,7 +28,7 @@ const film = $("film");
 const video = import("/film/video.js").then(m => m.starteVideo(film));
 let live = null, videoGeht = true;
 function maleSelbst(d){
-  const zurueck = () => { live = Promise.reject(new Error("Zu langsam für den eigenen Film")); live.catch(() => {}); film.querySelector("canvas").style.opacity = 0; video.then(v => v.weiter(), () => {}); };
+  const zurueck = () => { live = Promise.reject(new Error("Zu langsam für den eigenen Film")); live.catch(() => {}); film.querySelector(".buehne>canvas").style.opacity = 0; video.then(v => v.weiter(), () => {}); };
   return live ||= import("/film/film.js").then(async m => {
     const f = await m.starteFilm(film, d, videoGeht && zurueck);
     f.aendere(lage); setTimeout(() => video.then(v => v.halt(), () => {}), 600); return f;

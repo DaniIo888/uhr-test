@@ -23,7 +23,7 @@ export async function starteFilm(film, d, ersatz){
   const skin = { ...d }, welt = {}; let f = null, cape = null, kaputt = 0;
   async function baue(){ const neu = await baueFilm(film, skin, { weg: nochmal, aus }); if (neu.motor.verloren) return neu.weg(); f = neu; if (cape) f.cape(...cape); f.aendere(welt); }
   async function nochmal(){
-    f?.weg(); f = null; const alt = film.querySelector(".buehne canvas"); alt.replaceWith(alt.cloneNode()); film.querySelector(".buehne").classList.remove("bereit"); if (++kaputt > 2) return aus();
+    f?.weg(); f = null; const alt = film.querySelector(".buehne>canvas"); alt.replaceWith(alt.cloneNode()); film.querySelector(".buehne").classList.remove("bereit"); if (++kaputt > 2) return aus();
     while (document.hidden) await new Promise(r => document.addEventListener("visibilitychange", r, { once: true }));
     try { await baue(); } catch (e){ console.warn(e); aus(); }
   }
@@ -41,7 +41,7 @@ export async function starteFilm(film, d, ersatz){
 
 // melde.weg(): Die Grafik ist weg. melde.aus(): Das Gerät ist zu langsam
 async function baueFilm(film, d, melde){
-  const buehne = film.querySelector(".buehne"), leinwand = buehne.querySelector("canvas"), ablauf = baueAblauf(film, [leinwand]);
+  const buehne = film.querySelector(".buehne"), leinwand = buehne.querySelector(":scope>canvas"), ablauf = baueAblauf(film, [leinwand]);
   // data-stufe legt die Qualität fest, zum Beispiel für Prüfbilder. Sonst wird sie geraten und danach nach der gemessenen Zeit geregelt
   const fest = film.dataset.stufe, motor = baueMotor(leinwand, +(fest || 0)); if (!fest) motor.setzeStufe(ersteStufe(motor.name, handy.matches || navigator.maxTouchPoints > 1 && innerWidth < 1100));
   const linse = baueNach(motor), regler = fest || ruhig.matches ? null : baueRegler({ stufe: motor.stufeNr, hoechste: handy.matches ? 1 : 2 }), ende = new AbortController(); motor.setzeNach(linse.nach);

@@ -2,13 +2,13 @@
 header{position:absolute;inset:0 0 auto;z-index:2}
 #film{--rand:0px;position:relative}                          /* --rand: so viel verdeckt am Handy die Adressleiste, solange sie da ist */
 .buehne{position:absolute;inset:0;overflow:hidden;contain:strict}
-.buehne canvas{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0;transition:opacity .5s}
+.buehne>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0;transition:opacity .5s}
 .video{position:absolute;inset:0;transform:scale(1.035)}
-.video :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 65%}
-.video video{opacity:0;transition:opacity .3s}
+.video :is(img,video,canvas){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 65%}
+.video :is(video,canvas){opacity:0;transition:opacity .3s}
 .video .an{opacity:1}
-.buehne.bereit canvas{opacity:1}
-.buehne.bereit.los canvas{transition:none}
+.buehne.bereit>canvas{opacity:1}
+.buehne.bereit.los>canvas{transition:none}
 #film #oben{position:relative;z-index:1;box-sizing:border-box;max-width:1120px;min-height:100svh;margin:0 auto;padding:96px 20px 40px;display:grid;align-content:center;pointer-events:none}
 #oben .worte{position:relative;width:min(56%,600px)}
 #film:not(.ohne) #oben .worte::before{content:"";position:absolute;inset:-70px -160px;z-index:-1;background:radial-gradient(closest-side,#07080c99,#07080c70 50%,#07080c00)}      /* weicher Schatten, damit man den Text vor Blumen und Gras lesen kann */

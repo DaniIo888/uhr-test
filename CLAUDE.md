@@ -21,4 +21,4 @@
 - `public/` ist der Quelltext der Seiten. `bauen.mjs` macht daraus `dist/`, nur das bekommen die Besucher: Code klein und ohne Kommentare, Icons aus `data-icon="<name>"` und die Neuigkeiten schon eingesetzt. `wrangler` ruft es selbst auf. `dist/` nie von Hand ändern.
 - Der Browser bekommt nur, was er braucht. Nutzerseiten und Konto-Seite füllt der Server aus (`src/nutzer-seite.js`, `src/konto-seite.js`). Texte von Nutzern dort nur über `esc()` oder `fuelle()` einsetzen.
 - Danilos Modelle liegen in `modelle/`, nicht in `public/`. Neue brauchen einen Eintrag in `DANILOS_MODELLE` in `src/profil.js`.
-- Der Film oben auf der Startseite ist ein fertiges Video (`public/film/*.mp4`). Wird er in `public/film/` geändert, muss auch das Video neu gerechnet werden.
+- Der Film oben auf der Startseite ist ein fertiges Video (`public/film/*.mp4`). Wird er in `public/film/` geändert, muss auch das Video neu gerechnet werden. Die Videos brauchen alle 10 Bilder ein ganzes Bild und keine B-Bilder (x264: `-g 10 -bf 0`), sonst kann `spuler.js` sie nicht Bild für Bild zeigen.

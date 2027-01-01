@@ -264,35 +264,43 @@ function* wemmbu(S, W){
 // ---------- Egg ----------
 // Er baut ein Bücherregal und davor einen Stuhl, liest darin fünf Minuten und räumt alles wieder weg. Stuhl, Buch und Haltung stehen in leseplatz.js
 function* egg(S, E){
-  const { leseplatz, TEILE, splittere, setzDich, stehAuf, sitze } = yield* hole(import("/leseplatz.js")), regal = [];
+  const { leseplatz, TEILE, baue, splittere, setzDich, stehAuf, lies } = yield* hole(import("/leseplatz.js")), regal = [];
   let platz = null, rest = LESEN;
   E.auftritt = leseplatz;
   S.weg = () => { regal.forEach(t => t.weg()); E.stuhl = null; };
-  S.getroffen = () => { splittere(E); S.raster = raster(); };      // dann ist der Stuhl hin
+  S.getroffen = () => { splittere(E); S.raster = raster(); };      // dann ist der Stuhl hin, und er sieht nach, was noch steht
   const stelle = weit => (platz.s + 1.5 + platz.d * weit) * welt.block, felder = () => [1, 2, 3].flatMap(h => [0, 1, 2].map(i => [platz.d > 0 ? platz.s + i : platz.s + 2 - i, platz.r - h]));
+  const hin = function* (weit){ const x = stelle(weit), y = platz.r * welt.block; yield* geh(E, x); if (Math.abs(E.y - y) > 2) yield* wirf(E, { x, y }); E.richtung = -platz.d; };
+  const abbau = function* (){
+    if (E.stuhl) yield* hin(1.35);
+    while (E.stuhl?.da > 0){ E.richtung = -platz.d; E.tut = "graebt"; E.tiefer = 0; for (let t = 0; t < .5;) t += yield; baue(E, -1); }
+    E.stuhl = null;
+    for (const t of regal.splice(0).reverse()){
+      regal.push(t); if (!t.da) continue;              // das hat schon jemand anders abgebaut
+      if (Math.abs(E.x - stelle(2.2)) > 2) yield* geh(E, stelle(2.2));
+      E.richtung = -platz.d; yield* hacke(E, t.s, t.r, .55); if (t.da) welt.grabe(t.s, t.r);
+      yield* warte(.12);
+    }
+  };
   while (rest > 0){
-    for (let zeit = 0; !(platz = regalplatz(S)); zeit += yield) if (zeit > 40) return;
-    yield* E.element.hidden ? komm(S, E, stelle(2.2)) : geh(E, stelle(2.2));
-    E.richtung = -platz.d; yield* tu(E, "umsehen", 1.4);
-    for (const [x, y] of felder()){ yield* geh(E, stelle(2.2)); yield* setze(E, -platz.d, () => { if (!welt.fest(x, y)) regal.push(setzeBrett(x, y, "regal")); }, .8); }
-    yield* geh(E, stelle(1.35));
-    E.stuhl = { x: stelle(0), y: platz.r * welt.block, d: platz.d, da: 0 };
-    while (E.stuhl?.da < TEILE) yield* setze(E, -platz.d, () => { if (E.stuhl) { E.stuhl.da++; welt.klang(E.stuhl.da === TEILE ? "decke" : "setze-holz", E.stuhl.x, E.stuhl.y, { laut: .8 }); } }, .7);
-    yield* tu(E, "jubeln", 1.3);
+    // Ist der Boden weg, sucht er sich einen neuen Platz
+    if (platz && ![-1, 0, 1, 2, 3].every(i => i === (platz.d > 0 ? -1 : 3) || welt.fest(platz.s + i, platz.r))){ yield* abbau(); platz = null; }
+    if (!platz){
+      for (let zeit = 0; !(platz = regalplatz(S)); zeit += yield) if (zeit > 40) return E.element.hidden ? undefined : yield* geheWeg(S, E);
+      yield* E.element.hidden ? komm(S, E, stelle(2.2)) : hin(2.2);
+      E.richtung = -platz.d; yield* tu(E, "umsehen", 1.4);
+    }
+    for (const [x, y] of felder()) if (!welt.fest(x, y)){ yield* hin(2.2); yield* setze(E, -platz.d, () => { if (!welt.fest(x, y)) regal.push(setzeBrett(x, y, "regal")); }, .8); }
+    yield* hin(1.35);
+    const { s, r, d } = platz; E.stuhl = { s: s + 1.5, r, d, da: 0, get x(){ return this.s * welt.block; }, get y(){ return this.r * welt.block; } };
+    while (E.stuhl?.da < TEILE) yield* setze(E, -d, () => baue(E, 1), .7);
+    if (E.stuhl) yield* tu(E, "jubeln", 1.3);
     yield* setzDich(E);
-    for (const lesen = sitze(E, rest); !lesen.next(yield).done;);
-    rest = 0;
-    yield* stehAuf(E, stelle(1.35));
+    if (E.stuhl) S.raster = null;                      // Beim Lesen darf sich das Fenster ändern, dann rückt er einfach mit
+    rest = yield* lies(E, rest, UMBLAETTERN);
+    if (E.stuhl){ S.raster = raster(); platz.r = E.stuhl.r; yield* stehAuf(E, stelle(1.35)); }
   }
-  E.richtung = -platz.d;
-  while (E.stuhl?.da > 0) yield* setze(E, -platz.d, () => { if (E.stuhl) { E.stuhl.da--; welt.klang("hacke-holz", E.stuhl.x, E.stuhl.y, { laut: .8 }); } }, .5);
-  E.stuhl = null;
-  yield* geh(E, stelle(2.2));
-  for (const t of regal.reverse()){
-    if (!t.da) continue;                               // das hat schon jemand anders abgebaut
-    E.richtung = -platz.d; yield* hacke(E, t.s, t.r, .55); if (t.da) welt.grabe(t.s, t.r);
-    yield* warte(.12);
-  }
+  yield* abbau();
   yield* geheWeg(S, E);
 }
 // Setzt ein Teil: Er duckt sich, der Arm schnellt nach vorn, dann ist es da

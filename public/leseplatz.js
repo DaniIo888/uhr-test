@@ -8,29 +8,31 @@ const klemme = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), weich = (a, b, 
 export const DREHUNG = .6, TIEFE = -1.5;               // so weit ist der Stuhl zur Seite gedreht, und so weit steht er hinten
 const KNIE = 1.2, HOCH = 6 + 6 * Math.cos(KNIE);       // so weit biegt er im Sitzen die Knie, so hoch ist dann die Hüfte
 
+export const echt = q => 255 * (Math.min(255, q) / 255) ** (1 / 2.2);      // netzAus() macht Farben dunkler, das hier hebt es auf
+
 // ---------- Der Stuhl ----------
 // Sechs Teile, so wie er sie hinstellt: Gestell, Sitz, Lehne, zwei Armlehnen und die Polster. Ein Klotz ist so groß wie ein Pixel vom Skin. h: Höhe über dem Boden, z: nach vorn
 export const TEILE = 6;
 function stuhl(){
-  const teile = Array.from({ length: TEILE }, () => new Map()), setze = (n, x, h, z, farbe) => teile[n].set([x, -1 - h, z].join(), farbe);
+  const teile = Array.from({ length: TEILE }, () => new Map()), setze = (n, x, h, z, farbe) => teile[n].set([x, -1 - h, z].join(), farbe.map(echt));
   const quader = (n, x0, x1, h0, h1, z0, z1, farbe) => { for (let x = x0; x <= x1; x++) for (let h = h0; h <= h1; h++) for (let z = z0; z <= z1; z++) setze(n, x, h, z, farbe(x, h, z)); };
   // Die Maserung läuft am Holz entlang: a und b quer, l längs
-  const holz = (a, b, l, hell = 1) => { const ast = streu(a + 3, b, l >> 2); return tuene([150, 113, 80], hell * (.84 + ast * .2 + (streu(a, b + 7, l) > .86 ? -.13 : 0))); };
+  const holz = (a, b, l, hell = 1) => { const ast = streu(a + 3, b, l >> 2); return tuene([128, 86, 54], hell * (.9 + ast * .2 + (streu(a, b + 7, l) > .86 ? -.14 : 0))); };
   const pfosten = hell => (x, h, z) => holz(x, z, h, hell), balken = hell => (x, h, z) => holz(h, z, x + 40, hell), leiste = hell => (x, h, z) => holz(x, h, z + 40, hell);
-  const stoff = (x, h, z, rand) => tuene([158, 40, 46], (rand ? .74 : .98) + streu(x, h, z) * .1);
+  const stoff = (x, h, z, rand) => tuene([176, 44, 52], (rand ? .72 : .95) + streu(x, h, z) * .1);
   for (const x of [-9, 7]){
-    for (const z of [-7, 1]){ quader(0, x, x + 1, 0, 2, z, z + 1, pfosten(.92)); quader(0, x, x + 1, 0, 0, z, z + 1, () => [66, 48, 34]); }
+    for (const z of [-7, 1]){ quader(0, x, x + 1, 0, 2, z, z + 1, pfosten(.92)); quader(0, x, x + 1, 0, 0, z, z + 1, () => [70, 47, 30]); }
     quader(0, x === 7 ? 7 : -8, x === 7 ? 7 : -8, 1, 1, -5, 0, leiste(.8));
   }
   quader(0, -7, 6, 1, 1, -3, -3, balken(.8));
   quader(1, -9, 8, 3, 3, -7, 2, balken(.82)); quader(1, -9, 8, 4, 4, -7, 2, balken(1.06));
-  for (let x = -7; x < 7; x += 2) setze(1, x, 3, 2, [74, 54, 38]);
+  for (let x = -7; x < 7; x += 2) setze(1, x, 3, 2, [88, 58, 36]);
   // Die Lehne ist oben etwas nach hinten geneigt und hat zwei Knäufe
   const nach = h => h > 13 ? -1 : 0;
   for (let h = 5; h <= 23; h++){
     const z = -6 + nach(h), rahmen = h > 20;
     for (const x of [-9, -8, 7, 8]) quader(2, x, x, h, h, z - 1, z, pfosten(h === 23 ? 1.2 : 1));
-    for (let x = -7; x <= 6; x++) if (h < 23 || Math.abs(x + .5) < 5) quader(2, x, x, h, h, rahmen ? z - 1 : z, z, rahmen ? balken(h === 23 || (h === 22 && Math.abs(x + .5) > 5) ? 1.14 : 1) : (x + 9) % 3 === 0 ? () => [70, 51, 36] : pfosten(.78));
+    for (let x = -7; x <= 6; x++) if (h < 23 || Math.abs(x + .5) < 5) quader(2, x, x, h, h, rahmen ? z - 1 : z, z, rahmen ? balken(h === 23 || (h === 22 && Math.abs(x + .5) > 5) ? 1.14 : 1) : (x + 9) % 3 === 0 ? () => [74, 48, 30] : pfosten(.78));
   }
   for (const x of [-9, 7]) quader(2, x, x + 1, 24, 24, -8, -7, pfosten(1.25));
   for (let x = -2; x <= 1; x++) setze(2, x, 24, -7, holz(1, 24, x, 1.2));
@@ -43,7 +45,7 @@ function stuhl(){
   for (let x = -6; x <= 5; x++) for (let z = -5; z <= 2; z++) if (!(z === 2 && (x === -6 || x === 5))) setze(5, x, 5, z, stoff(x, 5, z, z === 2 || x === -6 || x === 5));
   for (let x = -6; x <= 5; x++) for (let h = 6; h <= 20; h++){
     const rand = Math.min(x + 6, 5 - x, h - 6, 20 - h), knopf = h % 5 === 0 && (x === -3 || x === 2) || h % 5 === 3 && h < 20 && (x === -6 || x === 5 || x === -1 || x === 0) && rand > 0; if ((x === -6 || x === 5) && h === 20) continue;
-    for (const z of [-5, -4]) if (z === -5 || rand > 0) setze(5, x, h, z + nach(h), knopf ? [104, 22, 30] : stoff(x, h, z, rand === 0));
+    for (const z of [-5, -4]) if (z === -5 || rand > 0) setze(5, x, h, z + nach(h), knopf ? [112, 24, 34] : stoff(x, h, z, rand === 0));
   }
   return teile;
 }
@@ -77,10 +79,10 @@ export function leseplatz({ skin, koerper, buehne, Gruppe, netzAus, bunt, bogen,
   return {
     haltung: {
       liest(p, { w }){
-        const s = w.sitzt ?? 0, a = KNIE * s, beuge = Math.sin(s * PI), huefte = 6 + 6 * Math.cos(a), v = davor(s), stuetzt = weich(.1, .4, s) * weich(1, .8, s);
-        p.beinL = [-a, 0, .05, a + .03]; p.beinR = [-a, 0, -.05, a + .03]; p.sitz = [HOCH * s];
+        const s = w.sitzt ?? 0, a = KNIE * s, beuge = Math.sin(s * PI), huefte = 6 + 6 * Math.cos(a), v = davor(s), stuetzt = weich(.3, .6, s) * weich(1, .85, s);
+        p.beinL = [-a, 0, .05 + .06 * s, a + .03]; p.beinR = [-a, 0, -.05 - .06 * s, a + .03]; p.sitz = [HOCH * s];
         p.rumpf = [.5 * beuge - .06 * s, 0, 0]; p.kopf = [-.2 * beuge, 0, 0];
-        for (const [name, seite] of [["armL", 1], ["armR", -1]]) p[name] = misch([.02, 0, seite * .06, .2], greife([seite * 7.3, 13 - huefte, 1 - v], seite, -seite * .2), stuetzt);
+        for (const [name, seite] of [["armL", 1], ["armR", -1]]) p[name] = misch([.02, 0, seite * .06, .2], greife([seite * 7.4, 14.2 - huefte, 1.5 - v], seite, -seite * .2), stuetzt);
       }
     },
     zeige(w){
@@ -94,11 +96,16 @@ export function leseplatz({ skin, koerper, buehne, Gruppe, netzAus, bunt, bogen,
 }
 
 // ---------- Was er damit macht ----------
-const SPAENE = ["#a27c4d", "#7d5c36", "#b98f5b", "#9e2a30"];
+const SPAENE = ["#8f6038", "#6b4527", "#b07b4b", "#a32b36"];
+// Stellt ein Teil vom Stuhl hin (1) oder nimmt eins weg (-1)
+export function baue(w, n){
+  const st = w.stuhl; if (!st) return;
+  st.da += n; welt.klang(n < 0 ? "hacke-holz" : st.da === TEILE ? "polster" : "stuhl", st.x, st.y, { laut: .8 }); if (n < 0) welt.funken(st.x, st.y - .4 * welt.block, st.da === TEILE - 1 ? SPAENE.slice(3) : SPAENE.slice(0, 3), 7);
+}
 // Etwas hat ihn getroffen: Der Stuhl zerbricht
 export function splittere(w){
   const st = w.stuhl, B = welt.block;
-  if (st?.da){ welt.funken(st.x, st.y - .5 * B, SPAENE, 34); welt.klang("hacke-holz", st.x, st.y, { hoch: .8 }); welt.staub(st.x, st.y); }
+  if (st?.da){ for (const [x, y] of [[-.3, .3], [.3, .3], [0, .8]]) welt.funken(st.x + x * B, st.y - y * B, SPAENE, 14); welt.klang("stuhl-kaputt", st.x, st.y); welt.staub(st.x, st.y); }
   Object.assign(w, { stuhl: null, sitzt: 0, vorn: 0, blickt: undefined });
 }
 // Geht schräg durchs Bild: zu x (Bildpunkte) und z (Tiefe)
@@ -118,7 +125,7 @@ export function* setzDich(w){
   if (w.stuhl) w.blickt = w.stuhl.d * DREHUNG;
   w.tut = "steht";
   for (let t = 0; w.stuhl && t < .35;) t += yield;
-  for (let t = 0; w.stuhl && t < 1;){ t = Math.min(1, t + (yield) / 1.15); w.tut = "liest"; amStuhl(w, weich(.1, 1, t), 2.9 * weich(.45, 0, t)); if (t === 1) welt.klang("decke", w.x, w.y, { laut: .35, hoch: .8 }); }
+  for (let t = 0; w.stuhl && t < 1;){ t = Math.min(1, t + (yield) / 1.15); w.tut = "liest"; amStuhl(w, weich(.1, 1, t), 2.9 * weich(.45, 0, t)); if (t === 1) welt.klang("polster", w.x, w.y); }
 }
 export function* stehAuf(w, x){
   for (let t = 1; w.stuhl && t > 0;){ t = Math.max(0, t - (yield) / .95); amStuhl(w, weich(.1, 1, t), 2.9 * weich(.3, 0, t)); }
@@ -126,6 +133,21 @@ export function* stehAuf(w, x){
   if (w.stuhl) yield* schlendere(w, x, 0);
   w.blickt = undefined; w.vorn = 0; w.tut = "steht";
 }
-export function* sitze(w, dauer){
-  for (let zeit = 0; w.stuhl && zeit < dauer;){ zeit += yield; w.tut = "liest"; amStuhl(w, 1); }
+// Antwortet mit der Zeit, die noch übrig ist, falls ihn etwas aus dem Stuhl wirft
+export function* lies(w, dauer){
+  while (w.stuhl && dauer > 0){
+    dauer -= yield; if (!w.stuhl) break;
+    yield* sinke(w); w.tut = "liest"; amStuhl(w, 1);
+  }
+  return Math.max(0, dauer);
+}
+// Hat jemand unter ihm gegraben, fällt er mit dem Stuhl hinunter
+function* sinke(w){
+  const unten = () => { let r = Math.round(w.stuhl.r); const s = Math.floor(w.stuhl.s); while (!welt.fest(s, r)) r++; return r; };
+  if (!w.stuhl || unten() <= w.stuhl.r + .01) return;
+  for (let v = 0, von = w.stuhl.r; w.stuhl;){
+    const dt = yield, st = w.stuhl; if (!st) return;
+    v = Math.min(22, v + 28 * dt); st.r = Math.min(unten(), st.r + v * dt); amStuhl(w, w.sitzt);
+    if (st.r === unten()){ welt.staub(st.x, st.y); welt.klang("sturz", st.x, st.y, { laut: Math.min(.7, .25 + (st.r - von) * .15) }); return; }
+  }
 }

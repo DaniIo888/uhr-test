@@ -21,7 +21,7 @@ function* solange(ablauf, darf){ try { for (let dt; darf() && !ablauf.next(dt).d
 // K: alles, was die Szene gerade weiß. phase: ankunft, antreten, kampf, orbital, rueckzug, ende. zeit: Sekunden seit dem Angriff. laufend: Jede Figur und jedes Portal hat seinen eigenen Ablauf.
 // maces: so oft stürzt sich der Skin noch herunter, reserve: so viele Soldaten kommen noch nach, hand: so viele Portale baut er selbst ab, auf: auf diesem steht er
 export function* soldaten(S, A, Z, M){
-  const w = S.wirt, eng = S.hoehle || handy.matches, K = { S, A, Z, M, w, phase: "ankunft", zeit: 0, leute: [], laufend: new Set(), portale: [], geraubt: [], maces: eng ? 3 : 4, reserve: eng ? 2 : 4, hand: eng ? 2 : 3, get weg(){ return [A, Z].every(g => g.weg || g.tot); } };
+  const w = S.wirt, eng = S.hoehle || handy.matches, K = { S, A, Z, M, w, phase: "ankunft", zeit: 0, leute: [], laufend: new Set(), portale: [], geraubt: [], maces: eng ? 3 : 4, reserve: eng ? 2 : 4, hand: 3, get weg(){ return [A, Z].every(g => g.weg || g.tot); } };
   try {
     if (w){ w.vorhaben = () => K.held = held(K); w.element.style.zIndex = 2; }      // vor den Soldaten
     K.bild = yield* hole(ladeBild("/figuren/geheim.png"));
@@ -176,10 +176,6 @@ function* maler(K){
     const t = performance.now() / 1000; bildzeit += (Math.min(.1, t - zuletzt) - bildzeit) * .1; zuletzt = t; nr++; frei = bildzeit > .021 ? 1 : 2;
     while (frei > 0 && vorrat.length && K.phase === "ankunft"){ const [tut, seite, i] = vorrat.shift(), name = `${tut} ${seite} ${i}`; if (!fertig.has(name)) fertig.set(name, malNeu(tut, seite, i, null)); }
   };
-  // Das erste Bild dauert am längsten. Deshalb kommt es, bevor sich etwas bewegt
-  for (const g of [A, Z]){ yield; g.male(Object.assign(vorbild(), { tut: "steht", links: g.links })); g.figur.renderPaused = true; g.figur.render(); }
-  // Spoke und der Commander sind echte 3D-Figuren. Ist der Rechner langsam, kommen sie abwechselnd dran
-  [A, Z].forEach((g, i) => { const { male, figur } = g; g.male = () => { figur.canvas.style.scale = g.gross; if (bildzeit > .021 && (nr + i) % 2 && g.war === g.element.hidden) return; g.war = g.element.hidden; male(); const an = !figur.renderPaused; figur.renderPaused = true; if (an) figur.render(); }; });
   // von: die Haltung davor, dann ist es ein Bild auf halbem Weg
   const malNeu = (tut, seite, nr, von) => {
     const [, takt, blick] = BILDER[tut] ?? BILDER.steht, m = { blick: blick * seite, davor: tut, beginn: 100, zuletzt: 0, von, jetzt: null, uebergang: von ? .5 : 1, hell: 0, auf: 0, spur: [] };
@@ -202,6 +198,10 @@ function* maler(K){
     s.bild = b; if (s.c.canvas.width !== g) s.c.canvas.width = s.c.canvas.height = g; else s.c.clearRect(0, 0, g, g);
     s.c.drawImage(b.bild, 0, 0);
   };
+  // Das erste Bild dauert am längsten. Deshalb kommt es, bevor sich etwas bewegt
+  for (const g of [A, Z]){ yield; g.male(Object.assign(vorbild(), { tut: "steht", links: g.links })); g.figur.renderPaused = true; g.figur.render(); }
+  // Spoke und der Commander sind echte 3D-Figuren. Ist der Rechner langsam, kommen sie abwechselnd dran
+  [A, Z].forEach((g, i) => { const { male, figur } = g; g.male = () => { figur.canvas.style.scale = g.gross; if (bildzeit > .021 && (nr + i) % 2 && g.war === g.element.hidden) return; g.war = g.element.hidden; male(); const an = !figur.renderPaused; figur.renderPaused = true; if (an) figur.render(); }; });
 }
 function neuerSoldat(K, q){
   const { M, A } = K, s = neues("skin soldat", M.breit, M.hoch, { bildBreit: M.bildBreit, bildHoch: M.bildHoch, voll: 6, von: A.von, bis: A.bis, boden: A.boden, gross: 1, phase: zufall(0, 9), takt: zufall(0, 9) }, gaeste);
@@ -357,16 +357,16 @@ function* anDerLeine(t, g){
     for (;;){
       const bei = g.element.parentNode; if (leine.parentNode !== bei) bei.append(leine, t.element);      // beim Fliegen vor den Links
       leine.style.width = Math.hypot(x - ax, y - ay) + "px"; leine.style.transform = `translate(${ax}px,${welt.oben + ay}px) rotate(${Math.atan2(y - ay, x - ax)}rad)`; leine.style.opacity = t.element.style.opacity = g.element.style.opacity;
-      const dt = yield, [hx, hy] = g.punkt("holz", [0, 0, 0]), m = mitte(g), e = g.einzug, zx = hx + (m.x - hx) * e - ax, zy = hy + (m.y - hy) * e - ay; seil += ((g.tut === "jubeln" ? 2.7 : 1.45) * B - seil) * Math.min(1, 9 * dt);
+      const dt = yield, [hx, hy] = g.punkt("holz", [0, 0, 0]), m = mitte(g), e = g.einzug, zx = hx + (m.x - hx) * e - ax, zy = hy + (m.y - hy) * e - ay; seil += ((g.tut === "jubeln" ? 2.7 : g.steht ? 1.5 : 2.1) * B - seil) * Math.min(1, 9 * dt);
       const lang = seil * (1 - e), tief = grund(t.x, t.y) - hals, n = Math.max(1, Math.ceil(dt / .012)), h = dt / n || .001;
-      let unten = false, straff = false;
+      let unten = false, straff = false; const flott = (g.steht ? 4.5 : 12) * B;      // am Boden reißt ihn keiner in die Luft
       for (let i = 0; i < n; i++){
-        const x0 = x, y0 = y; ax += zx / n; ay += zy / n; vy += 22 * B * h; x += vx * h; y += vy * h;
+        const x0 = x, y0 = y; ax += zx / n; ay += zy / n; vy += 30 * B * h; x += vx * h; y += vy * h;
         const d = Math.hypot(x - ax, y - ay); if (d > lang){ straff = true; x = ax + (x - ax) * lang / d; y = ay + (y - ay) * lang / d; }
         if (y > tief){ y = tief; unten = true; }
-        vx = klemme((x - x0) / h, -14 * B, 14 * B) * (unten ? .92 : .998); vy = klemme((y - y0) / h, -14 * B, 14 * B);
+        vx = klemme((x - x0) / h, -flott, flott) * (unten ? .92 : .985); vy = klemme((y - y0) / h, -flott, 14 * B) * .985;
       }
-      if ((hopp -= dt) < 0){ hopp = zufall(.18, .42); if (unten && straff) vy = -zufall(3.5, 6) * B; else if (!unten) vx += zufall(-2.5, 2.5) * B; }
+      if ((hopp -= dt) < 0){ hopp = zufall(.18, .42); if (unten){ vy = -zufall(2.5, 4.5) * B; if (!straff) vx = nach({ x: ax }, x) * zufall(3, 4.5) * B; } else vx += zufall(-2.5, 2.5) * B; }      // er will weg
       if (unten && Math.abs(ax - x) > .3 * B) t.richtung = Math.sign(ax - x);
       grad += ((unten ? 0 : Math.atan2(ax - x, Math.max(.1, y - ay)) * 50 + Math.sin(performance.now() / 70) * 5) - grad) * Math.min(1, 12 * dt);
       const a = grad * Math.PI / 180, ox = t.richtung * .2 * B; t.steht = unten; t.tut = "steht";
@@ -390,7 +390,7 @@ function* held(K){
     const davor = K.phase === "ankunft" || K.phase === "antreten";
     if (K.phase === "kampf" && K.weg && !K.reserve && K.leute.every(s => s.tot || s.weg)) K.phase = "rueckzug";      // alle besiegt
     if (davor) yield* staune(K); else if (K.phase !== "kampf") yield* K.fertig ? mache(w, "steht", .3) : raeumeAuf(K);
-    else if (K.maces > 0) yield* luftkampf(K); else if ((K.weg && K.zeit - K.gelandet > 4.5) || K.zeit > 32) yield* rufeOrbital(K); else yield* bodenkampf(K);
+    else if (K.maces > 0) yield* luftkampf(K); else if ((K.weg && K.zeit - K.gelandet > 5.5) || K.zeit > 32) yield* rufeOrbital(K); else yield* bodenkampf(K);
   }
 }
 // Er sieht sie kommen und zieht sein Schwert

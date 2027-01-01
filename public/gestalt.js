@@ -508,7 +508,7 @@ export function baueGestalt(w, figur){
   const eigen = w, merke = wer => wer.merkt ??= { blick: wer.blickt ?? .4, davor: "", beginn: 0, zuletzt: 0, jetzt: null, vorher: null, feder: null, stauch: [0, 0], faellt: 0, hell: 0, auf: 0, spur: [], puppe: null, lose: 0, platz: [0, 0, 0], schaut: 0 };
   w.male = (wer = eigen) => {
     w = wer; const m = merke(w);
-    const t = performance.now() / 1000, dt = Math.min(.1, t - m.zuletzt), B = welt.block; m.zuletzt = t;
+    const t = w.uhr ?? performance.now() / 1000, dt = Math.min(.1, t - m.zuletzt), B = welt.block; m.zuletzt = t;      // uhr: eine feste Zeit, dann ist es ein ganz bestimmtes Bild (armee.js)
     const sichtbar = !w.element.hidden && welt.oben + w.y > scrollY - 200 && welt.oben + w.y < scrollY + innerHeight + 300;
     figur.renderPaused = !sichtbar;
     if (!sichtbar) return;

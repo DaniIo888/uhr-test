@@ -3,23 +3,25 @@
 // Gäste sind Figuren wie der Skin der Seite, aber ohne Schwerkraft: Sie stehen in gaeste und machen nur, was ihre Szene sagt.
 // Nur wen etwas trifft (Orbital, Schwert, Hammer), der fliegt erst einmal schlaff herum (leben.js). Was die Szene dann macht, steht bei standhaft().
 import { bau } from "/blockwelt.js";
-import { wesen, gaeste, welt, ebene, gehalten, kisten, lager, nebenbei, zufall, eins, spalte, unterbrich, nimm, ohneHerzen, setzeBrett } from "/leben.js";
+import { wesen, gaeste, welt, ebene, gehalten, kisten, lager, nebenbei, zufall, eins, spalte, ohneHerzen, setzeBrett } from "/leben.js";
 import { neueFigur, warte, mache, springe, wirf, luftraum, landeplaetze, fliege, halte, sturzflug, mitFluegeln, angle, maleRiss, wachse, perlenstaub } from "/laeufer.js";
 import { feuere, laeuft } from "/kanone.js";
-import { kleineFigur, holeSpieler, ladeBild } from "/figur.js";
+import { kleineFigur, holeSpieler } from "/figur.js";
+import { hole as holeTon } from "/sounds.js";
 
-const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], DUNKEL = ["#1a1030", "#2c1c4d", "#0d0818", "#b48cff"], FEDERN = ["#37d6c8", "#7af0e4", "#ffffff"];
+export const LILA = ["#b06bff", "#6d2fc4", "#e0b8ff"], DUNKEL = ["#1a1030", "#2c1c4d", "#0d0818", "#b48cff"], FEDERN = ["#37d6c8", "#7af0e4", "#ffffff"];
 const SATZ = "Some day, somehow, I will escape from here!", LESEN = 300, UMBLAETTERN = 10;      // Sekunden
 // leute: Minecraft-Namen, "" ist ein namenloser Soldat. wirt: braucht den Skin der Seite, tiere: braucht einen Truthahn, mit: wartet, bis der Skin Zeit hat
 const SZENEN = {
   wemmbu: { leute: ["Wemmbu"], wirt: true, mit: true, spiele: standhaft(wemmbu) },
   egg: { leute: ["eggchan"], spiele: standhaft(egg) },
   parrot: { leute: ["ParrotX2", "TheobaldTheBird"], spiele: standhaft(parrot) },
-  null: { leute: ["SpokeIsHere", "____Z____", ""], tiere: true, mit: true, spiele: soldaten }
+  null: { leute: ["SpokeIsHere", "____Z____", ""], mit: true, spiele: function* (S, ...alle){ if (S.wirt) S.wirt.vorhaben = () => mache(S.wirt, "umsehen", 1); yield* (yield* hole(import("/armee.js"))).soldaten(S, ...alle); } }
 };
 
 // w: der Skin der Seite, wenn einer da ist. art: diese Szene, sonst eine zufällige
 export async function starte(w, art){
+  holeTon("geheim");
   const S = { wirt: w, leute: [] }, kann = n => Object.hasOwn(SZENEN, n) && (w || !SZENEN[n].wirt) && (!SZENEN[n].tiere || tiere(S).length > 0);
   const { leute, spiele, mit } = SZENEN[kann(art ?? "") ? art : eins(Object.keys(SZENEN).filter(kann))];
   try {
@@ -33,9 +35,9 @@ export async function starte(w, art){
 
 // ---------- Regie ----------
 // Wo gespielt wird: [links, rechts, Reihe vom Boden]. Auf der Startseite ist das die Höhle, in der der Skin herumläuft
-const buehne = S => { const r = S.wirt?.rahmen?.(); return r ? [r[0], r[1], Math.round(r[2] / welt.block)] : [0, welt.breite, 0]; };
-const tiere = S => { const [l, r, R] = buehne(S); return wesen.filter(t => t.art === "truthahn" && t.steht && !t.ablauf && !t.tot && !t.schlaff && t !== gehalten && !t.element.hidden && Math.abs(t.y - R * welt.block) < 2 && t.x > l && t.x < r); };
-const steht = w => w.steht && !(w.liegt > 0) && !w.tot && w !== gehalten && Math.abs(w.y - (w.boden ?? 0)) < 2;
+export const buehne = S => { const r = S.wirt?.rahmen?.(); return r ? [r[0], r[1], Math.round(r[2] / welt.block)] : [0, welt.breite, 0]; };
+export const tiere = S => { const [l, r, R] = buehne(S); return wesen.filter(t => t.art === "truthahn" && t.steht && !t.ablauf && !t.tot && !t.schlaff && t !== gehalten && !t.element.hidden && Math.abs(t.y - R * welt.block) < 2 && t.x > l && t.x < r); };
+export const steht = w => w.steht && !(w.liegt > 0) && !w.tot && w !== gehalten && Math.abs(w.y - (w.boden ?? 0)) < 2;
 function bereit(S, mit){
   const w = S.wirt, y = welt.oben + buehne(S)[2] * welt.block - scrollY;
   if (y < innerHeight * .25 || y > innerHeight || laeuft()) return false;
@@ -77,7 +79,7 @@ function raeume(S){
   }
   S.worte?.remove();
 }
-const mitte = g => ({ x: g.x, y: g.y - g.hoch * welt.block / 2 + Math.abs(Math.sin(g.dreh * Math.PI / 180)) * (g.hoch - g.breit) * welt.block / 2 });
+export const mitte = g => ({ x: g.x, y: g.y - g.hoch * welt.block / 2 + Math.abs(Math.sin(g.dreh * Math.PI / 180)) * (g.hoch - g.breit) * welt.block / 2 });
 // Name und Sprechblase bleiben gerade, auch wenn er fliegt
 function beschrifte(g){
   if (!g.schild) return;
@@ -92,7 +94,7 @@ function* sage(S, g, text, sekunden, tut = "umsehen"){
   try { requestAnimationFrame(() => blase.classList.add("da")); yield* tu(g, tut, sekunden); } finally { blase.remove(); g.blase = null; }
 }
 // Mehrere Abläufe nebeneinander, bis alle fertig sind
-function* zugleich(...alle){
+export function* zugleich(...alle){
   let laufend = alle.filter(a => !a.next().done);
   try { while (laufend.length){ const dt = yield; laufend = laufend.filter(a => !a.next(dt).done); } } finally { laufend.forEach(a => a.return()); }
 }
@@ -130,7 +132,7 @@ function* zurueck(g, alt){
 let boden = 0;
 const fest = (s, r) => welt.fest(s, r) && !(r < boden && welt.istBrett(s, r));
 // Die Oberkante der Blöcke bei x, von der Höhe y aus gesehen
-function grund(x, y){
+export function grund(x, y){
   const B = welt.block, s = Math.max(0, Math.min(Math.ceil(welt.breite / B) - 1, spalte(x)));
   let r = Math.round(y / B);
   while (fest(s, r - 1)) r--;
@@ -138,7 +140,7 @@ function grund(x, y){
   return r * B;
 }
 // Geht zu x, über Stufen und Löcher springt er, an Links und der Uhr geht er dahinter vorbei. ziel: eine Zahl oder eine Funktion, null bricht ab. Antwortet mit true, wenn er da ist
-function* geh(g, ziel, tempo = 3.4){
+export function* geh(g, ziel, tempo = 3.4){
   const wohin = typeof ziel === "function" ? ziel : () => ziel;
   let da = false, sprung = 0;
   for (let zeit = 0; zeit < 30;){
@@ -162,7 +164,7 @@ function* geh(g, ziel, tempo = 3.4){
   return da;
 }
 // davor: Er landet auch auf der Uhr und den Links und hüpft davor weiter hinunter, von einem zum nächsten
-function* falle(g, davor){
+export function* falle(g, davor){
   const von = g.y, dinge = davor ? kisten.filter(k => k.l < g.x && k.r > g.x && k.o > von - 2) : [], oben = dinge.some(k => k.o < von + 2), halt = dinge.map(k => k.o).filter(o => o > von + 2);
   if (oben) g.tut = "springt";
   for (let vy = oben ? -5 * welt.block : 0;;){
@@ -176,7 +178,7 @@ function* falle(g, davor){
   if (g.y - von > 2 * welt.block){ welt.staub(g.x, g.y); welt.klang("sturz", g.x, g.y, { laut: .6 }); yield* mache(g, "duckt", .25); }
 }
 // Wie mache(), aber ist der Boden unter ihm weg, fällt er erst
-function* tu(g, tut, dauer){
+export function* tu(g, tut, dauer){
   const ablauf = mache(g, tut, dauer); ablauf.next();
   for (;;){ const dt = yield; if (g.steht && grund(g.x, g.y) > g.y + 1){ yield* falle(g); g.tut = tut; } if (ablauf.next(dt).done) return; }
 }
@@ -201,7 +203,7 @@ function* hacke(g, x, y, dauer, beiStufe = () => welt.broesel(x, y)){
 
 // ---------- Fliegen ----------
 // Ein Weg aus Bézierkurven für fliege() in laeufer.js, d: in diese Richtung geht es los. Geht es zurück, rollt er sich auf den Bauch
-function flugweg({ x, y }, d){
+export function flugweg({ x, y }, d){
   const punkte = [{ x, y }];
   return { punkte, nach(a, b, c, schub = 0){
     const p = punkte.at(-1);
@@ -397,154 +399,10 @@ function schacht(S){
   return [0, 1, -1, 2, -2].map(i => spalte(m) + i).map(s => [strafe(s), s]).sort((a, b) => a[0] - b[0])[0][1];
 }
 
-// ---------- Die Soldaten von Null ----------
-// Zehn Portale gehen auf, die Soldaten stellen sich davor, Spoke und Z nehmen zwei Truthähne mit. Die Portale baut danach der Skin ab
-function* soldaten(S, A, Z, M){
-  const w = S.wirt, B = welt.block, [l, r, R] = buehne(S), breit = (r - l) / B, p = [.8, .7, .6].find(p => breit / (3.2 * p) >= 10) ?? .6, zahl = Math.max(4, Math.min(10, Math.round(breit / (3.2 * p))));
-  const bild = yield* hole(ladeBild("/figuren/geheim.png")), portale = [], truppe = [], unten = x => Math.min(...[-1.5, 0, 1.5].map(i => grund(x + i * p * B, R * B)));
-  const staune = function* (){ while (w.vorhaben === staune) yield* mache(w, eins(["umsehen", "ducken"]), 1.5); };
-  if (w) w.vorhaben = staune;
-  for (let i = 0; i < zahl; i++){
-    const x = l + (2 * p + (breit - 4 * p) * i / (zahl - 1)) * B, el = bau("canvas", "portal"), c = el.getContext("2d"); el.width = 64; el.height = 80;
-    Object.assign(el.style, { width: 4 * p * B + "px", height: 5 * p * B + "px" });
-    for (let a = 0; a < 4; a++) for (let b = 0; b < 5; b++) if (a % 3 === 0 || b % 4 === 0) c.drawImage(bild, 0, 0, 16, 16, a * 16, b * 16, 16, 16);
-    const y = unten(x);
-    portale.push({ x, y, s: x + ([0, -.8, .8, -1.6, 1.6].find(i => grund(x + i * p * B, R * B) === y) ?? 0) * p * B, el, c, an: false });      // s: hier steht man davor, nicht über einem Loch
-  }
-  const mitteL = Math.floor(zahl * .3), mitteR = zahl - 1 - mitteL, ihre = [portale[mitteL], portale[mitteR]], posten = portale.filter(q => !ihre.includes(q));
-  const offen = [...portale];
-  try {
-    yield* zugleich(flimmern(offen, bild), function* (){
-      // Die Portale gehen auf, von der Mitte nach außen
-      for (const q of [...portale].sort((a, b) => Math.abs(a.x - (l + r) / 2) - Math.abs(b.x - (l + r) / 2))){
-        q.el.style.left = q.x - 2 * p * B + "px"; q.el.style.top = welt.oben + q.y - 5 * p * B + "px"; ebene.prepend(q.el); welt.klang("setze-stein", q.x, q.y);
-        yield* warte(.16);
-      }
-      yield* warte(.4);
-      for (const q of portale){ q.an = true; welt.funken(q.x, q.y - 2.5 * p * B, LILA, 22); welt.klang("perle-da", q.x, q.y, { laut: .5, hoch: .55 }); yield* warte(.07); }
-      yield* warte(.7);
-      // Die Soldaten: alle im Gleichschritt, gemalt wird nur einer (M)
-      M.x = -6 * B; M.y = R * B; M.element.hidden = false; M.blickt = 0; M.steht = false;
-      const groesse = .6, marsch = an => { M.tut = an ? "geht" : "steht"; M.vx = an ? 3 * B : 0; };
-      for (const q of posten){ const el = bau("canvas", "soldat"); ebene.append(el); truppe.push({ q, el, c: el.getContext("2d"), x: q.s, y: q.y, da: 0, d: q.x < (l + r) / 2 ? 1 : -1 }); }
-      const male = M.male;
-      M.male = () => {
-        male();
-        if (M.figur.renderPaused) return;
-        M.figur.renderPaused = true; M.figur.render();      // nur malen, wenn die Kopien es auch brauchen
-        const von = M.figur.canvas, g = Math.round(von.width * groesse), rand = (von.width - g) / 2, px = M.bildBreit * B * groesse;
-        for (const t of truppe){
-          if (t.el.width !== g){ t.el.width = t.el.height = g; Object.assign(t.el.style, { width: px + "px", height: px + "px", transformOrigin: `50% ${px / 2 + M.hoch * B / 2}px` }); }
-          t.c.clearRect(0, 0, g, g); if (t.da > 0) t.c.drawImage(von, rand, rand, g, g, 0, 0, g, g);
-          const k = .8 + .2 * t.da; t.el.style.opacity = t.da; t.el.style.transform = `translate(${t.x - px / 2}px,${welt.oben + t.y - M.hoch * B / 2 - px / 2}px) scale(${k * (M.blickt === undefined ? t.d : 1)},${k})`;
-        }
-      };
-      const schritte = function* (){ for (let n = 0;; yield){ const i = Math.floor(M.phase / Math.PI); if (i !== n && M.vx){ n = i; for (const t of [truppe[0], truppe.at(-1)]) welt.klang("schritt-stein", t.x, t.y, { laut: .5, abstand: .01 }); } if (truppe.fertig) return; } };
-      const auftritt = function* (an){                 // kommen aus den Portalen oder gehen wieder hinein
-        marsch(true); M.blickt = an ? 0 : Math.PI;
-        for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / .8); for (const s of truppe) s.da = an ? t : 1 - t; }
-        marsch(false);
-      };
-      yield* zugleich(schritte(), function* (){
-        yield* zugleich(auftritt(true), heraus(A, ihre[0]), heraus(Z, ihre[1]));
-        M.blickt = undefined; yield* warte(.5);
-        const beute = tiere(S).sort((a, b) => Math.abs(a.x - (l + r) / 2) - Math.abs(b.x - (l + r) / 2)).slice(0, 2).sort((a, b) => a.x - b.x);
-        let fertig = false;
-        yield* zugleich(function* (){
-          const einzeln = beute.length < 2;
-          yield* zugleich(fange(A, beute[0], ihre[0]), einzeln ? tu(Z, "klatschen", 2.2) : fange(Z, beute[1], ihre[1])); fertig = true;
-        }(), function* (){ while (!fertig){ M.tut = "schwert"; M.rest = M.dauer = 2.4; while (M.rest > 0) M.rest -= yield; M.tut = "steht"; yield* warte(1.2); } }());
-        yield* zugleich(auftritt(false), hinein(A, ihre[0]), hinein(Z, ihre[1]));
-        truppe.fertig = true;
-      }());
-      M.element.hidden = true; truppe.splice(0).forEach(t => t.el.remove());
-      yield* warte(.6);
-      // Der Skin baut die Portale ab. Gibt es keinen, gehen sie von allein aus
-      if (!w){ for (const q of [...offen]){ zerfalle(q, offen); yield* warte(.35); } return; }
-      w.vorhaben = function* (){
-        const frei = () => landeplaetze(w, luftraum(w), w.x, -1, 99).sort((a, b) => Math.abs(a.x - w.x) - Math.abs(b.x - w.x))[0];
-        if (!steht(w) && frei()){ yield* wirf(w, frei()); yield* warte(.2); }
-        while (offen.length){
-          const q = offen.reduce((a, b) => Math.abs(b.x - w.x) < Math.abs(a.x - w.x) ? b : a), d = q.x > w.x ? 1 : -1, x = Math.max(l + .5 * B, Math.min(r - .5 * B, q.x - d * .9 * B));
-          yield* geh(w, x, 3.8); yield* falle(w);
-          w.richtung = q.x > w.x ? 1 : -1;
-          yield* hacke(w, spalte(q.x + (w.x - q.x) * .3), Math.round(w.y / B) - 1, 1.3, n => {
-            welt.klang("hacke-stein", q.x, q.y); welt.funken((q.x + w.x) / 2, q.y - B, DUNKEL, 7);
-            if (n === 3 && q.an){ q.an = false; q.c.clearRect(16, 16, 32, 48); welt.klang("bruch-glas", q.x, q.y); welt.funken(q.x, q.y - 2.4 * p * B, LILA, 30); }
-          });
-          zerfalle(q, offen);
-          yield* warte(.15);
-        }
-        if (frei()) yield* geh(w, frei().x, 3.8);      // nicht unter einem Link stehen bleiben
-        w.schwebt = false; w.vorhaben = null; yield* mache(w, "jubeln");
-      };
-      while (offen.length) yield;
-      yield* warte(1.5);
-    }());
-  } finally { for (const { fang } of [A, Z]) if (fang) unterbrich(fang); for (const q of portale) q.el.remove(); for (const t of truppe) t.el.remove(); }
-
-  function zerfalle(q){
-    offen.splice(offen.indexOf(q), 1); q.an = false; q.el.classList.add("kaputt-gehen"); setTimeout(() => q.el.remove(), 320);
-    for (const [a, b] of [[-1.5, .5], [1.5, .5], [-1.5, 2.5], [1.5, 2.5], [0, 4.5]]) welt.funken(q.x + a * p * B, q.y - b * p * B, DUNKEL, 9);
-    welt.klang("bruch-block", q.x, q.y); welt.staub(q.x, q.y);
-  }
-}
-function* hole(versprechen){ let da, fehler; versprechen.then(b => { da = b; }, e => { fehler = e; }); while (!da){ if (fehler) throw fehler; yield; } return da; }
-// Das Innere der offenen Portale bewegt sich, bis alle weg sind
-function* flimmern(offen, bild){
-  for (let zeit = 0, nr = 0; offen.length;){
-    if ((zeit -= yield) > 0) continue;
-    zeit = .09; nr = (nr + 1) % 8;
-    for (const { c } of offen.filter(q => q.an)){ c.clearRect(16, 16, 32, 48); for (let i = 0; i < 6; i++) c.drawImage(bild, 32 + nr * 16, 0, 16, 16, 16 + i % 2 * 16, 16 + (i >> 1) * 16, 16, 16); }
-  }
-}
-const blende = function* (g, an, dauer){ g.tut = "geht"; g.steht = false; g.vx = 3 * welt.block; for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / dauer); g.element.style.opacity = an ? t : 1 - t; } g.vx = 0; g.tut = "steht"; g.steht = true; };
-function* heraus(g, q){
-  Object.assign(g, { x: q.s, y: q.y, blickt: 0 }); g.element.style.opacity = 0; g.element.hidden = false;
-  yield* blende(g, true, .8); g.blickt = undefined;
-}
-function* hinein(g, q){
-  if (g.element.hidden) return;
-  if (Math.abs(g.x - q.s) > 2) yield* geh(g, q.s);
-  g.blickt = Math.PI; yield* blende(g, false, .7); g.element.hidden = true; g.element.style.opacity = ""; g.blickt = undefined;
-}
-// Holt einen Truthahn an der Leine ins Portal. Nimmt der Besucher ihn in die Hand, ist er wieder frei
-function* fange(g, t, q){
-  const da = () => wesen.includes(t) && t !== gehalten && t.steht && !t.tot;
-  if (!t || !(yield* geh(g, () => da() ? t.x - (Math.sign(t.x - g.x) || 1) * 1.05 * welt.block : null, 4))) return;
-  g.richtung = Math.sign(t.x - g.x) || 1;
-  yield* tu(g, "setzt", .5);
-  if (!da() || Math.abs(t.x - g.x) > 3 * welt.block) return;
-  unterbrich(t); t.partner = t.ziel = null; t.ablauf = anDerLeine(t, g); t.ablauf.next(); welt.klang("huhn-weh", t.x, t.y, { hoch: .8 });
-  yield* geh(g, q.s, 2.8);
-  if (g.fang !== t) return;
-  // Beide verschwinden im Portal
-  g.blickt = Math.PI; g.zieht = q.s;
-  yield* zugleich(blende(g, false, .9), function* (){ for (let zeit = 0; zeit < .9 && g.fang === t;){ zeit += yield; t.element.style.opacity = Math.max(0, 1 - zeit / .9); } t.element.style.opacity = ""; }());
-  g.element.hidden = true; g.element.style.opacity = ""; g.blickt = undefined;
-  welt.funken(q.x, q.y - welt.block, LILA, 30); welt.klang("perle-weg", q.x, q.y);
-  if (g.fang === t){ unterbrich(t); nimm(t); }
-}
-function* anDerLeine(t, g){
-  const leine = bau("div", "leine"); ebene.append(leine); g.fang = t;
-  try {
-    Object.assign(t, { schwebt: true, steht: true, liegt: 0, dreh: 0 });
-    for (;;){
-      const B = welt.block, weit = (g.zieht ?? g.x) - t.x, ab = Math.max(0, Math.abs(weit) - (g.zieht === undefined ? 1.15 * B : 0));
-      t.vx = ab < .04 * B ? 0 : Math.sign(weit) * Math.min(5 * B, ab * 7); t.tut = t.vx ? "geht" : "steht"; if (t.vx) t.richtung = Math.sign(weit);
-      const [x0, y0] = g.punkt("holz", [0, 0, 0]), x = t.x + t.richtung * .2 * B, y = t.y - .75 * t.hoch * B / 1.7 * 1.2;
-      leine.style.width = Math.hypot(x - x0, y - y0) + "px"; leine.style.opacity = g.element.style.opacity; leine.style.transform = `translate(${x0}px,${welt.oben + y0}px) rotate(${Math.atan2(y - y0, x - x0)}rad)`;
-      const dt = yield; t.x += t.vx * dt; t.y += (grund(t.x, t.y) - t.y) * Math.min(1, 12 * dt);
-    }
-  } finally { leine.remove(); g.fang = null; g.zieht = undefined; t.element.style.opacity = ""; }
-}
-// Der Skin der Soldaten, selbst gemalt: ganz schwarz, weiße Augen und das Zeichen Ø auf der Brust
+// Der Skin der Soldaten, selbst gemalt: ganz schwarz, sonst nichts
 function maleSoldat(){
-  const c = document.createElement("canvas").getContext("2d"), feld = (farbe, x, y, b = 1, h = 1) => { c.fillStyle = farbe; c.fillRect(x, y, b, h); };
-  c.canvas.width = c.canvas.height = 64;
-  for (const [x, y, b, h] of [[0, 0, 32, 16], [0, 16, 56, 16], [16, 48, 32, 16]]) for (let i = 0; i < b * h; i++) feld(eins(["#0b0b10", "#101018", "#15151f", "#0e0e15"]), x + i % b, y + Math.floor(i / b));
-  for (const x of [9, 13]){ feld("#ffffff", x, 12, 2, 1); feld("#8fa0c8", x, 13, 2, 1); }
-  const Ø = [" ###  ", "#  ## ", "# # # ", "## #  ", " ###  "]; Ø.forEach((zeile, y) => [...zeile].forEach((z, x) => z === "#" && feld("#e9edf7", 21 + x, 22 + y)));
-  for (const [x, y] of [[0, 30], [16, 62], [40, 30], [32, 62]]) feld("#2b2b3a", x, y, 16, 1);
+  const c = document.createElement("canvas").getContext("2d"); c.canvas.width = c.canvas.height = 64;
+  for (const [x, y, b, h] of [[0, 0, 32, 16], [0, 16, 56, 16], [16, 48, 32, 16]]) for (let i = 0; i < b * h; i++){ c.fillStyle = eins(["#08080b", "#0a0a0e", "#0c0c11"]); c.fillRect(x + i % b, y + Math.floor(i / b), 1, 1); }
   return c.canvas;
 }
+export function* hole(versprechen){ let da, fehler; versprechen.then(b => { da = b; }, e => { fehler = e; }); while (!da){ if (fehler) throw fehler; yield; } return da; }

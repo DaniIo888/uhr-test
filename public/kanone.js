@@ -90,9 +90,9 @@ export function orbital(){
   const w = wesen.find(w => w.loese);
   if (w) w.loese(); else feuere(null, zielpunkt(null));
 }
-// Antwortet mit dem Schaden. dinge: was kaputt ist (Uhr, Datum, Links). bereit: Es ist vorbei. Die Blöcke bleiben weg
-export function feuere(w, { art, x, weit }){
-  const B = welt.block, oben = scrollY - welt.oben, schaden = { dinge: [...(w?.schaden?.dinge ?? [])], bereit: false, demo: !!w?.flicke, boden: w?.boden ?? 0 };
+// Antwortet mit dem Schaden. dinge: was kaputt ist (Uhr, Datum, Links). bereit: Es ist vorbei. Die Blöcke bleiben weg. schone: Das TNT fällt an Uhr und Links vorbei, sie bleiben heil
+export function feuere(w, { art, x, weit, schone = false }){
+  const B = welt.block, oben = scrollY - welt.oben, schaden = { dinge: [...(w?.schaden?.dinge ?? [])], bereit: false, schone, demo: !!w?.flicke, boden: w?.boden ?? 0 };
   const ab = schaden.demo ? w.boden - 7.5 * B : -Infinity;      // in der Höhle auf der Startseite trifft es erst dort etwas
   if (w){ w.schaden = schaden; w.zerstoert = true; }
   if (art === "nuke") for (let ring = 0; ring < 6; ring++) for (let i = 0, n = ring ? 3 + ring * 4 : 1; i < n; i++){
@@ -113,12 +113,12 @@ function* falle(schaden){
     while (tnt.length){
       const dt = yield;
       if (B !== welt.block){ tnt = []; break; }          // das Fenster hat sich geändert
-      let kaputt = false, datum = ziele().find(k => k.e.id === "datum");
+      let kaputt = false, datum = !schaden.schone && ziele().find(k => k.e.id === "datum");
       for (const t of [...tnt]){
         if ((t.warte -= dt) > 0) continue;
         t.alter += dt; t.vy = Math.min(30 * B, t.vy + 22 * B * dt);
         if (!t.liegt) t.x = Math.max(.5 * B, Math.min(welt.breite - .5 * B, t.mitte + t.weit * Math.min(1, 1.15 * Math.sin(Math.min(1.571, t.alter * 2.6)))));
-        const y = t.y + t.vy * dt, grund = y < t.ab ? Infinity : landung(t, t.x, Math.max(t.y, t.ab), false);
+        const y = t.y + t.vy * dt, grund = y < t.ab ? Infinity : landung(t, t.x, Math.max(t.y, t.ab), schaden.schone);
         if (datum && t.x > datum.l && t.x < datum.r && t.y < datum.u && y > datum.o){ zerbrich(datum); schaden.dinge.push(datum.e); datum = null; }       // es ist nicht fest, das TNT fällt durch
         if (t.liegt && (t.lunte -= dt) <= 0){ tnt.splice(tnt.indexOf(t), 1); beben(true); kaputt = knall(t.x, t.y + .3 * B, t.kraft, schaden) || kaputt; continue; }
         if (y < grund){
@@ -169,7 +169,7 @@ function knall(x, y, kraft, schaden){
   welt.klang("explosion", x, y, { hoch: zufall(.85, 1.1), laut: .85, abstand: .07 }); welt.klang("brocken", x, y, { laut: .9, abstand: .18 });
   for (let j = z - n; j <= z + n; j++) for (let i = s - n; i <= s + n; i++) if (Math.hypot((i + .5) * B - x, (j + .5) * B - y) <= r * zufall(.85, 1.05)) sprenge(i, j, schaden);
   let kaputt = false;
-  for (const k of ziele()) if (Math.hypot(Math.max(k.l - x, 0, x - k.r), Math.max(k.o - y, 0, y - k.u)) < r * .75){ zerbrich(k); schaden.dinge.push(k.e); kaputt = true; }
+  for (const k of schaden.schone ? [] : ziele()) if (Math.hypot(Math.max(k.l - x, 0, x - k.r), Math.max(k.o - y, 0, y - k.u)) < r * .75){ zerbrich(k); schaden.dinge.push(k.e); kaputt = true; }
   stosse(x, y, r, 6); rauche(x, y, r, 11);
   return kaputt;
 }

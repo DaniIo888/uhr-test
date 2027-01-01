@@ -57,9 +57,9 @@ function* spiel(K){
   K.phase = "rueckzug";
   // Wer noch lebt, flieht durch die Portale. Eins nach dem anderen erlischt, ein paar baut der Skin selbst ab
   for (let t = 0, pause = 2.6; t < 24 && K.portale.some(q => !q.fort);){
-    const dt = yield, offen = K.portale.filter(q => !q.zu), frei = offen.filter(q => q !== K.auf && !K.leute.some(s => s.flucht === q && !s.weg));
-    t += dt; if ((pause -= dt) > 0 || !frei.length || offen.length <= (w && t < 15 ? K.hand : t < 7 && K.leute.some(s => !s.weg) ? 1 : 0)) continue;
-    geheZu(K, w ? frei.sort((a, b) => hochGenug(a) - hochGenug(b) || Math.abs(b.x - w.x) - Math.abs(a.x - w.x))[0] : eins(frei)); pause = zufall(.4, .65);
+    const dt = yield, offen = K.portale.filter(q => !q.zu), leer = offen.filter(q => q !== K.auf && !K.leute.some(s => s.flucht === q && !s.weg));
+    t += dt; if ((pause -= dt) > 0 || !leer.length || offen.length <= (w && t < 15 ? K.hand : t < 7 && K.leute.some(s => !s.weg) ? 1 : 0)) continue;
+    geheZu(K, w ? leer.sort((a, b) => frei(K, a) - frei(K, b) || Math.abs(b.x - w.x) - Math.abs(a.x - w.x))[0] : eins(leer)); pause = zufall(.4, .65);
   }
   if (w) yield* bis(() => K.fertig, 6);
   K.ende = true;
@@ -458,9 +458,9 @@ function* rufeOrbital(K){
   const q = naechstes(K); if (q) yield* aufPortal(K, q);
   while (!K.schlag.bereit){ w.richtung = nach(w, x); yield* mache(w, "umsehen", .4); }
 }
-// Auf diesen Portalen ist über ihm noch genug Himmel, sonst sieht man ihn nicht
-const hochGenug = q => welt.oben + q.y - q.h - scrollY > 2.2 * welt.block;
-const naechstes = K => K.portale.filter(q => q.an && !q.zu).sort((a, b) => hochGenug(b) - hochGenug(a) || Math.abs(a.x - K.w.x) - Math.abs(b.x - K.w.x))[0];
+// Steht er auf diesem Portal, sieht man ihn: Darüber ist noch Himmel, und in der Höhle sind da keine Knöpfe
+const frei = (K, q) => K.S.hoehle ? buehne(K.S)[2] - (q.y - q.h) / welt.block < 6.8 : welt.oben + q.y - q.h - scrollY > 2.2 * welt.block;
+const naechstes = K => K.portale.filter(q => q.an && !q.zu).sort((a, b) => frei(K, b) - frei(K, a) || Math.abs(a.x - K.w.x) - Math.abs(b.x - K.w.x))[0];
 const stein = q => Math.floor(q.sp / 2), steinX = q => q.x - q.b / 2 + (stein(q) + .5) * q.n;      // der oben in der Mitte
 function* aufPortal(K, q){
   const { w } = K, ort = { x: steinX(q), y: q.y - q.h }; K.auf = q;
@@ -472,7 +472,7 @@ function* raeumeAuf(K){
   if (!K.gewonnen){ K.gewonnen = true; yield* mache(w, "jubeln", 2.4); }
   for (; K.hand > 0 && K.phase !== "ende"; K.hand--){
     const steht = K.auf && !K.auf.zu && w.schwebt && Math.abs(w.x - steinX(K.auf)) < 2, q = steht ? K.auf : naechstes(K);
-    if (!q) break;
+    if (!q || (K.hand < 3 && !frei(K, q))){ K.hand = 0; break; }
     if (!steht) yield* aufPortal(K, q);
     const riss = bau("canvas", "riss"), c = riss.getContext("2d"), saat = Math.random() * 9; riss.width = riss.height = 16;
     Object.assign(riss.style, { left: steinX(q) - q.n / 2 + "px", top: welt.oben + q.y - q.h + "px", width: q.n + "px", height: q.n + "px" }); ebene.append(riss);

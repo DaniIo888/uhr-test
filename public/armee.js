@@ -1,38 +1,88 @@
-// Die Armee „Null“ (?secret=null): Am Himmel gehen Netherportale auf, schwarze Soldaten springen heraus. Spoke und der Commander entführen zwei Truthähne,
-// solange kämpft der Skin der Seite gegen die Soldaten, danach räumt er die Portale weg. geheimnis.js lädt das erst, wenn die Szene dran ist.
+// Die Armee „Null“ (?secret=null): Am Himmel gehen Netherportale auf, schwarze Soldaten springen heraus. Spoke und der Commander leinen zwei Truthähne an und fliegen mit ihnen davon.
+// Solange kämpft der Skin der Seite gegen die Soldaten: erst mit dem Mace aus der Luft, dann mit dem Schwert, zum Schluss mit einem Orbital-Schlag. Danach baut er die Portale ab.
+// geheimnis.js lädt das erst, wenn die Szene dran ist.
 import { bau } from "/blockwelt.js";
-import { gaeste, welt, ebene, kisten, zufall, eins, neues, handy, ohneHerzen, FALL } from "/leben.js";
-import { warte, mache, luftraum } from "/laeufer.js";
-import { schlageEin } from "/blitz.js";
+import { gaeste, welt, ebene, gehalten, kisten, ruhig, handy, zufall, eins, neues, gehe, stelle, landung, unterbrich, schleudere, verletze, ohneHerzen, FALL } from "/leben.js";
+import { warte, mache, wirf, luftraum, landeplaetze, fliege, halte, sturzflug, mitFluegeln, angle, maleRiss, perlenstaub } from "/laeufer.js";
+import { feuere, laeuft } from "/kanone.js";
+import { schlageEin, welle } from "/blitz.js";
 import { ladeBild } from "/figur.js";
-import { buehne, zugleich, hole, grund, geh, falle, tu, LILA, DUNKEL } from "/geheimnis.js";
+import { buehne, tiere, mitte, zugleich, hole, grund, geh, falle, tu, flugweg, LILA, DUNKEL } from "/geheimnis.js";
 
-const GLUT = ["#c98bff", "#8b3dff", "#f0dcff", "#b06bff"];
+const GLUT = ["#c98bff", "#8b3dff", "#f0dcff", "#b06bff"], WIND = ["#ffffff", "#cfe3ff"], HIEB = ["#ffffff", "#ffe08a", "#c9f4ff"];
 const leinwand = (b, h) => Object.assign(document.createElement("canvas"), { width: b, height: h }).getContext("2d");
+const klemme = (x, von, bis) => Math.max(von, Math.min(bis, x)), nach = (g, x) => Math.sign(x - g.x) || 1;
+// Ist der Boden bei x heil und flach? eben() sucht die nächste solche Stelle
+const flach = (K, x) => { const B = welt.block, y = buehne(K.S)[2] * B; return [-.35, 0, .35].every(d => grund(x + d * B, y) === y); };
+function eben(K, x){ const B = welt.block, [l, r] = buehne(K.S); for (let i = 0; i < 40; i++){ const o = x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * B / 2; if (o > l + B / 2 && o < r - B / 2 && flach(K, o)) return o; } return x; }
 function* bis(fertig, hoechstens){ for (let t = 0; t < hoechstens && !fertig();) t += yield; }
+function* solange(ablauf, darf){ try { for (let dt; darf() && !ablauf.next(dt).done;) dt = yield; } finally { ablauf.return(); } }
 
-// K: alles, was die Szene gerade weiß. phase: ankunft, antreten, kampf, orbital, rueckzug. Jede Figur hat ihren eigenen Ablauf in K.laufend
+// K: alles, was die Szene gerade weiß. phase: ankunft, antreten, kampf, orbital, rueckzug, ende. zeit: Sekunden seit dem Angriff. laufend: Jede Figur und jedes Portal hat seinen eigenen Ablauf.
+// maces: so oft stürzt sich der Skin noch herunter, reserve: so viele Soldaten kommen noch nach, hand: so viele Portale baut er selbst ab, auf: auf diesem steht er
 export function* soldaten(S, A, Z, M){
-  const K = { S, A, Z, M, w: S.wirt, bild: yield* hole(ladeBild("/figuren/geheim.png")), phase: "ankunft", leute: [], laufend: new Set() };
-  K.portale = plaetze(S, S.hoehle ? (handy.matches ? 4 : 5) : handy.matches ? 6 : 10); K.tor = K.portale[0];
-  for (const g of [A, Z]) Object.assign(g, { ruestung: "netherit", waffe: "netherit" });
-  maler(K);
-  try { yield* zugleich(alle(K), flimmern(K), spiel(K)); }
-  finally {
+  const w = S.wirt, eng = S.hoehle || handy.matches, K = { S, A, Z, M, w, phase: "ankunft", zeit: 0, leute: [], laufend: new Set(), portale: [], geraubt: [], maces: eng ? 3 : 4, reserve: eng ? 2 : 4, hand: eng ? 2 : 3, get weg(){ return [A, Z].every(g => g.weg || g.tot); } };
+  try {
+    if (w){ w.vorhaben = () => K.held = held(K); w.element.style.zIndex = 2; }      // vor den Soldaten
+    K.bild = yield* hole(ladeBild("/figuren/geheim.png"));
+    K.portale = plaetze(S, ruhig.matches ? 5 : S.hoehle ? (handy.matches ? 4 : 5) : handy.matches ? 6 : 10); K.tor = K.portale[0];
+    for (const g of [A, Z]){ const { male, figur } = g; g.element.style.zIndex = 1; Object.assign(g, { ruestung: "netherit", waffe: "netherit", gross: 1, einzug: 0, male: () => { male(); figur.canvas.style.scale = g.gross; } }); }
+    Object.assign(A, { links: "totem", rettung: () => { if (A.links !== "totem") return 0; A.rettetSich(); welt.klang("totem", A.x, A.y); return 10; } });
+    maler(K);
+    yield* zugleich(alle(K), funkeln(K), ruhig.matches ? still(K) : spiel(K));
+  } finally {
+    K.phase = "ende"; K.laufend.forEach(g => g.return());
     for (const q of K.portale) q.el.remove();
-    for (const s of K.leute){ const i = gaeste.indexOf(s); if (i >= 0) gaeste.splice(i, 1); ohneHerzen(s); s.element.remove(); }
+    for (const s of K.leute){ const i = gaeste.indexOf(s); if (i >= 0) gaeste.splice(i, 1); s.tot = null; ohneHerzen(s); s.element.remove(); }
+    if (w){ w.waffe = undefined; w.element.style.zIndex = ""; if (w.ablauf && w.ablauf === K.held) unterbrich(w); }
+    if (K.geraubt.length) setTimeout(() => K.geraubt.forEach(t => bringe(K, t)), 40000);
   }
 }
-// Führt alle Abläufe der Figuren aus, bis die Szene vorbei ist
 function* alle(K){
-  try { while (!K.ende){ const dt = yield; for (const g of K.laufend) if (g.next(dt).done) K.laufend.delete(g); } } finally { K.laufend.forEach(g => g.return()); }
+  while (!K.ende){ const dt = yield; if (K.phase !== "ankunft" && K.phase !== "antreten") K.zeit += dt; for (const g of K.laufend) if (g.next(dt).done) K.laufend.delete(g); }
 }
+// Der Ablauf im Großen. Was jeder dabei tut, steht weiter unten
 function* spiel(K){
-  const { tor } = K;
-  for (const q of K.portale.slice(1).sort((a, b) => Math.abs(b.x - tor.x) - Math.abs(a.x - tor.x))){ K.laufend.add(oeffne(K, q)); K.laufend.add(dienst(K, neuerSoldat(K, q))); yield* warte(.2); }
-  yield* warte(.25);
-  yield* oeffne(K, tor);
-  yield* warte(12);
+  const { w, tor, A, Z } = K, B = welt.block;
+  A.platz = eben(K, tor.x - 1.5 * B); Z.platz = eben(K, A.platz + 3 * B);
+  for (const q of K.portale.slice(1).sort((a, b) => Math.abs(b.x - tor.x) - Math.abs(a.x - tor.x))){ K.laufend.add(oeffne(K, q)); K.laufend.add(dienst(K, neuerSoldat(K, q), soldat, q)); yield* warte(.28); }
+  yield* warte(.25); yield* oeffne(K, tor);
+  K.laufend.add(dienst(K, A, anfuehrer, tor, A.platz)); yield* warte(.45); K.laufend.add(dienst(K, Z, anfuehrer, tor, Z.platz));
+  yield* bis(() => A.da && Z.da, 5);
+  K.phase = "antreten"; yield* bis(() => K.los, 3);       // der Commander gibt das Zeichen
+  K.phase = "kampf"; A.platz = Z.platz = undefined; K.laufend.add(nachschub(K));
+  // Der Skin ruft zum Schluss den Orbital-Schlag. Ist er nicht da, ziehen sie ab, sobald die beiden mit den Truthähnen weg sind
+  yield* bis(() => w ? K.phase !== "kampf" : K.weg, 45);
+  if (K.phase === "orbital") yield* bis(() => K.schlag.bereit, 12);
+  K.phase = "rueckzug";
+  // Wer noch lebt, flieht durch die Portale. Eins nach dem anderen erlischt, ein paar baut der Skin selbst ab
+  for (let t = 0, pause = 2.6; t < 24 && K.portale.some(q => !q.fort);){
+    const dt = yield, offen = K.portale.filter(q => !q.zu), frei = offen.filter(q => q !== K.auf && !K.leute.some(s => s.flucht === q && !s.weg));
+    t += dt; if ((pause -= dt) > 0 || !frei.length || offen.length <= (w && t < 15 ? K.hand : t < 7 && K.leute.some(s => !s.weg) ? 1 : 0)) continue;
+    geheZu(K, w ? frei.sort((a, b) => hochGenug(a) - hochGenug(b) || Math.abs(b.x - w.x) - Math.abs(a.x - w.x))[0] : eins(frei)); pause = zufall(.4, .65);
+  }
+  if (w) yield* bis(() => K.fertig, 6);
+  K.ende = true;
+}
+// Fällt einer, springt der nächste aus einem Portal. Kämpft der Skin am Boden, kommen alle, die noch übrig sind
+function* nachschub(K){
+  for (const soll = K.leute.length; K.reserve > 0; yield){
+    if (K.phase !== "kampf" || (K.gelandet === undefined && K.leute.filter(s => !s.tot && !s.weg).length >= soll)) continue;
+    const q = eins(K.portale.filter(q => q.an && !q.zu && q !== K.tor)); if (!q) return;
+    K.reserve--; K.laufend.add(dienst(K, neuerSoldat(K, q), soldat, q)); yield* warte(zufall(.3, .6));
+  }
+}
+// Wer Bewegungen abgeschaltet hat, sieht nur ein ruhiges Bild: Sie stehen da, und dann sind sie mit den Truthähnen weg
+function* still(K){
+  const { S, A, Z, tor } = K, B = welt.block, y = buehne(S)[2] * B, beute = tiere(S).slice(0, 2), teile = [];
+  const blende = function* (an){ for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / 1.2); for (const e of teile) e.style.opacity = an ? t : 1 - t; } };
+  for (const q of K.portale){ rahme(K, q); for (const [a, b] of ring(q)) setzeStein(K, q, a, b); q.el.classList.add("an"); q.el.style.opacity = 0; teile.push(q.el); if (q !== tor) neuerSoldat(K, q).x = q.x; }
+  A.x = tor.x - 1.2 * B; Z.x = tor.x + 1.2 * B;
+  for (const g of [A, Z, ...K.leute]){ Object.assign(g, { y: grund(g.x, y), steht: true, da: true, richtung: nach(g, K.w?.x ?? tor.x) }); g.element.style.opacity = 0; g.element.hidden = false; teile.push(g.element); }
+  yield* blende(true); yield* warte(5);
+  teile.push(...beute.map(t => t.element)); yield* blende(false);
+  for (const t of beute){ t.element.style.opacity = ""; if (tiere(S).includes(t)) raube(K, t); }
+  for (const g of [A, Z]){ g.element.hidden = true; g.element.style.opacity = ""; }
   K.ende = true;
 }
 
@@ -69,82 +119,359 @@ function plaetze(S, zahl){
 // Die Steine vom Rahmen, von unten in der Mitte nach beiden Seiten hoch
 const ring = ({ sp, ze }) => [...Array(sp * ze).keys()].map(i => [i % sp, Math.floor(i / sp)]).filter(([a, b]) => a % (sp - 1) === 0 || b % (ze - 1) === 0)
   .map(([a, b]) => { const m = (sp - 1) / 2, seite = Math.abs(a - m); return [a, b, b === ze - 1 ? seite : b ? m + ze - 1 - b : 2 * m + ze - 1 - seite]; }).sort((a, b) => a[2] - b[2]);
+// Der Rahmen, dahinter ein Streifen mit acht Bildern der Fläche untereinander: Den schiebt leben.css weiter, das kostet fast nichts
+function rahme(K, q){
+  const b = q.sp - 2, h = q.ze - 2, flaeche = bau("div", "flaeche"), c = leinwand(b * 16, h * 128); q.c = leinwand(q.sp * 16, q.ze * 16);
+  for (let i = 0; i < b * h * 8; i++) c.drawImage(K.bild, 32 + Math.floor(i / b / h) * 16, 0, 16, 16, i % b * 16, Math.floor(i / b) * 16, 16, 16);
+  c.canvas.style.animationDelay = -q.takt * .09 + "s"; flaeche.append(c.canvas);
+  Object.assign(q.el.style, { left: q.x - q.b / 2 + "px", top: welt.oben + q.y - q.h + "px", width: q.b + "px", height: q.h + "px" }); q.el.style.setProperty("--n", q.n + "px");
+  q.el.append(q.c.canvas, flaeche); ebene.prepend(q.el);
+}
+const setzeStein = (K, q, a, b) => q.c.drawImage(K.bild, 0, 0, 16, 16, a * 16, b * 16, 16, 16);
+const blitze = (q, stark = .7) => { if (!ruhig.matches) q.el.animate([{ opacity: stark }, { opacity: 0 }], { duration: 400, pseudoElement: "::after" }); };
 function* oeffne(K, q){
-  const gross = q === K.tor, mitte = q.y - q.h / 2; q.c = leinwand(q.sp * 16, q.ze * 16);
-  Object.assign(q.el.style, { left: q.x - q.b / 2 + "px", top: welt.oben + q.y - q.h + "px", width: q.b + "px", height: q.h + "px" }); q.el.append(q.c.canvas); ebene.prepend(q.el);
+  const gross = q === K.tor, mitte = q.y - q.h / 2; rahme(K, q); K.neu = q;
   // Der Rahmen setzt sich Stein für Stein zusammen
   let weit = -1;
   for (const [a, b, w] of ring(q)){
-    if (w - weit > .6){ weit = w; welt.klang("setze-stein", q.x, q.y, { laut: .4, abstand: .07 }); yield* warte(gross ? .05 : .035); }
-    q.c.drawImage(K.bild, 0, 0, 16, 16, a * 16, b * 16, 16, 16);
+    if (w - weit > .6){ weit = w; welt.klang("portal-stein", q.x, q.y, { laut: gross ? .6 : .4, abstand: .07 }); yield* warte(gross ? .05 : .035); }
+    setzeStein(K, q, a, b);
   }
   yield* warte(gross ? .35 : .1);
   // Dann geht es an
-  q.el.classList.add("an"); q.hell = 1;
+  q.el.classList.add("an"); blitze(q, .9);
   welt.funken(q.x - q.b * .2, mitte, GLUT, 16); welt.funken(q.x + q.b * .2, mitte, LILA, 16);
-  welt.klang("perle-da", q.x, mitte, { laut: gross ? 1 : .45, hoch: gross ? .4 : zufall(.5, .62), abstand: .05 });
+  welt.klang("portal-auf", q.x, mitte, { laut: gross ? 1 : .45, hoch: gross ? .75 : zufall(.95, 1.15), abstand: .05 });
   if (gross){ welt.klang("donner", q.x, mitte, { laut: .7 }); schlageEin(q.x, mitte, { laut: .5 }); }
-  for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / .28); q.an = 1 - (1 - t) ** 2; }
+  yield* warte(.28); q.an = 1;
 }
-// Die Flächen der offenen Portale bewegen sich, jede in ihrem eigenen Takt
-function* flimmern(K){
-  const muster = Array.from({ length: 8 }, (_, nr) => { const c = leinwand(64, 80); for (let i = 0; i < 20; i++) c.drawImage(K.bild, 32 + nr * 16, 0, 16, 16, i % 4 * 16, (i >> 2) * 16, 16, 16); return c.canvas; });
-  for (let zeit = 0, nr = 0; !K.ende;){
-    if ((zeit -= yield) > 0) continue;
-    zeit = .09; nr++;
-    for (const q of K.portale) if (q.an > 0 && q.c){
-      const { c, sp, ze } = q, b = (sp - 2) * 16, h = (ze - 2) * 16, x = Math.round(b * (1 - q.an) / 2), y = Math.round(h * (1 - q.an) / 2), w = b - 2 * x, v = h - 2 * y;
-      c.clearRect(16, 16, b, h); c.drawImage(muster[(nr + q.takt) % 8], x, y, w, v, 16 + x, 16 + y, w, v);
-      if (q.hell > .05){ c.globalAlpha = q.hell * .85; c.fillStyle = "#f3e4ff"; c.fillRect(16 + x, 16 + y, w, v); c.globalAlpha = 1; q.hell *= .7; }
-    }
-    const q = eins(K.portale); if (q.an === 1) welt.funken(q.x + zufall(-.4, .4) * q.b, q.y - zufall(.2, .8) * q.h, LILA, 2);
+// Ab und zu fliegen Funken heraus
+function* funkeln(K){ for (; !K.ende; yield* warte(.3)){ const q = eins(K.portale); if (q.an && !q.zu) welt.funken(q.x + zufall(-.4, .4) * q.b, q.y - zufall(.2, .8) * q.h, LILA, 3); } }
+// Die Fläche flackert und geht aus, dann bricht der Rahmen Stein für Stein weg, der oben in der Mitte zuletzt: Auf dem steht vielleicht noch der Skin
+const geheZu = (K, q) => { q.zu = true; K.laufend.add(schliesse(K, q)); };
+function* schliesse(K, q){
+  const steine = ring(q), mitte = q.y - q.h / 2;
+  if (!ruhig.matches) for (let i = 0; i < 4; i++){ q.el.classList.toggle("an"); yield* warte(.07); }
+  q.el.classList.remove("an"); q.an = 0; blitze(q);
+  welt.klang("portal-zu", q.x, mitte, { laut: q === K.tor ? .9 : .6, abstand: .05 }); welt.funken(q.x, mitte, GLUT, 24);
+  for (const [a, b] of steine){
+    yield* warte(.95 / steine.length); q.c.clearRect(a * 16, b * 16, 16, 16);
+    welt.funken(q.x - q.b / 2 + (a + .5) * q.n, q.y - q.h + (b + .5) * q.n, DUNKEL, 4); welt.klang("bruch-block", q.x, q.y, { laut: .25, abstand: .09 });
   }
+  q.el.remove(); q.fort = true;
 }
 
-// ---------- Die Soldaten ----------
-// Alle malt eine einzige 3D-Figur, reihum, jeden in seiner eigenen Haltung auf seine eigene Leinwand. Je Bild nur ein paar, sonst wäre es zu teuer
+// ---------- Wie die Soldaten gemalt werden ----------
+// Sie sehen alle gleich aus. Deshalb malt eine einzige 3D-Figur jede Haltung nur einmal, danach zeigen alle nur noch Bilder davon. Kommen die Bilder nicht schnell genug, malt sie nur eins auf einmal.
+// Je Haltung: wie viele Bilder es gibt, wie viele je Sekunde, wie weit er sich zur Seite dreht, und ob es beim letzten stehen bleibt (ende) oder hin und her geht (hin)
+const BILDER = { steht: [10, 4, .45, "hin"], geht: [12, 20, 1.15], springt: [1, 1, 1.1], faellt: [10, 24, .6], platt: [4, 6, .6], duckt: [1, 1, 1.1], umsehen: [19, 8, .3, "ende"], schaut: [4, 12, .5, "ende"], schwert: [24, 15, .95, "ende"], wirft: [6, 1, 1.05] };
+const AUS = .67;                                       // so viel aus der Mitte vom Bild braucht ein Soldat
 function maler(K){
-  const { M } = K, male = M.male; let dran = 0;
-  M.male = () => {
-    const da = K.leute.filter(s => !s.element.hidden);
-    for (let i = Math.min(3, da.length); i > 0; i--){
-      const s = da[dran++ % da.length], c = s.c; male(s);
-      if (M.figur.renderPaused) continue;
-      M.figur.renderPaused = true; M.figur.render();
-      const von = M.figur.canvas, g = von.width;
-      if (c.canvas.width !== g) c.canvas.width = c.canvas.height = g; else c.clearRect(0, 0, g, g);
-      c.drawImage(von, 0, 0);
-    }
+  const { M } = K, male = M.male, fertig = new Map(), ganz = Math.round(M.bildBreit * welt.block), rand = Math.round(ganz * (1 - AUS) / 2), g = ganz - 2 * rand;
+  const wer = { breit: M.breit, hoch: M.hoch, bildBreit: M.bildBreit, bildHoch: M.bildHoch, ruestung: "netherit", waffe: "netherit", richtung: 1, dreh: 0, x: 0, element: { hidden: false, clientWidth: ganz } };
+  let frei = 0, zuletzt = 0, bildzeit = .02;
+  M.male = () => { const t = performance.now() / 1000; bildzeit += (Math.min(.1, t - zuletzt) - bildzeit) * .1; zuletzt = t; frei = bildzeit > .025 ? 1 : 3; };
+  // von: die Haltung davor, dann ist es ein Bild auf halbem Weg
+  const malNeu = (tut, seite, nr, von) => {
+    const [, takt, blick] = BILDER[tut] ?? BILDER.steht, m = { blick: blick * seite, davor: tut, beginn: 100, zuletzt: 0, von, jetzt: null, uebergang: von ? .5 : 1, hell: 0, auf: 0, spur: [] };
+    Object.assign(wer, { tut, y: scrollY - welt.oben + 300, blickt: m.blick, phase: nr * Math.PI / 6, liegt: tut === "platt" ? 1 : 0, dauer: tut === "wirft" ? 1 : 9, rest: tut === "wirft" ? 1 - nr / 6 : 9, merkt: m });
+    for (let i = tut === "schwert" ? 3 : 0; i >= 0; i--){ wer.uhr = m.zuletzt = 100 + Math.max(0, nr - i * .6) / takt; male(wer); }      // beim Hieb auch kurz davor, das gibt den Schweif
+    M.figur.renderPaused = true; M.figur.render(); frei--;
+    const c = leinwand(g, g); c.drawImage(M.figur.canvas, rand, rand, g, g, 0, 0, g, g);
+    return { bild: c.canvas, haltung: m.jetzt };
+  };
+  K.zeige = s => {
+    if (s.element.hidden) return;
+    s.c.canvas.style.scale = s.gross;
+    const jetzt = performance.now() / 1000, tut = s.liegt > .3 ? "platt" : s.liegt > 0 ? "duckt" : s.tut, [zahl, takt,, art] = BILDER[tut] ?? BILDER.steht, seite = s.blickt === 0 ? 0 : s.richtung;
+    if (tut !== s.haltung){ s.davor = s.haltung && s.bild; s.war = s.haltung; s.haltung = tut; s.seit = jetzt; }
+    const seit = jetzt - s.seit, n = Math.floor(tut === "geht" ? s.phase / Math.PI * 6 : tut === "wirft" ? (1 - s.rest / s.dauer) * zahl : (seit + (art === "ende" ? 0 : s.takt)) * takt), m = zahl > 1 ? n % (2 * zahl - 2) : 0;
+    const nr = art === "ende" ? Math.min(zahl - 1, n) : art ? (m < zahl ? m : 2 * zahl - 2 - m) : n % zahl;
+    const hole = (name, von) => { let b = fertig.get(name); if (!b && (frei > 0 || !s.bild)) fertig.set(name, b = malNeu(tut, seite, nr, von)); return b; };
+    const b = (s.davor && seit < .1 && frei > 1 && hole(`${s.war}>${tut} ${seite}`, s.davor.haltung)) || hole(`${tut} ${seite} ${nr}`, null);
+    if (!b || b === s.bild) return;
+    s.bild = b; if (s.c.canvas.width !== g) s.c.canvas.width = s.c.canvas.height = g; else s.c.clearRect(0, 0, g, g);
+    s.c.drawImage(b.bild, 0, 0);
   };
 }
 function neuerSoldat(K, q){
-  const { M, A } = K, s = neues("skin soldat", M.breit, M.hoch, { bildBreit: M.bildBreit, bildHoch: M.bildHoch, ruestung: "netherit", waffe: "netherit", von: A.von, bis: A.bis, boden: A.boden, tor: q, gross: 1, phase: zufall(0, 9) }, gaeste);
-  s.c = leinwand(1, 1); s.c.canvas.style.transformOrigin = `50% ${50 + 50 * s.hoch / s.bildHoch}%`; s.element.append(s.c.canvas); s.element.hidden = true;
-  s.male = () => { s.c.canvas.style.scale = s.gross; };
+  const { M, A } = K, s = neues("skin soldat", M.breit, M.hoch, { bildBreit: M.bildBreit, bildHoch: M.bildHoch, voll: 6, von: A.von, bis: A.bis, boden: A.boden, gross: 1, phase: zufall(0, 9), takt: zufall(0, 9) }, gaeste);
+  s.c = leinwand(1, 1); s.element.append(s.c.canvas); s.element.hidden = true; s.male = () => K.zeige(s);
+  s.punkt = () => [s.x + s.richtung * .45 * welt.block, s.y - 1.3 * welt.block];
   K.leute.push(s); return s;
 }
-// Was ein Soldat nacheinander tut. Fliegt er schlaff herum, bricht das ab, danach geht es von dort aus neu los
-function* dienst(K, s){
-  yield* bis(() => s.tor.an === 1, 9); yield* warte(zufall(.15, .5));
-  yield* komme(K, s, s.tor, s.tor.x);
-  while (!K.ende) yield* tu(s, eins(["umsehen", "steht"]), zufall(1, 2));
+
+// ---------- Was alle Gäste tun ----------
+const greifbar = g => g.da && g.steht && !g.schlaff && !g.tot && !g.weg && !g.geschuetzt && !g.fluegel && !g.element.hidden;
+// Was eine Figur nacheinander tut: Erst springt sie aus dem Portal q zur Stelle x, dann sagt befehl(), was gerade dran ist.
+// Ändert sich die Lage oder fliegt sie schlaff herum, bricht das ab, und es geht von dort aus neu los
+function* dienst(K, g, befehl, q, x = eben(K, q.x)){
+  let tun = komme(K, g, q, x), phase = K.phase;
+  try {
+    for (let dt = 0; !g.tot && !g.weg; dt = yield){
+      if (g.schlaff){ tun?.return(); tun = null; Object.assign(g, { da: true, gross: 1, blickt: undefined }); continue; }
+      if (g.da && phase !== K.phase){ tun?.return(); tun = null; }
+      if (!tun){ phase = K.phase; tun = befehl(K, g); }
+      if (tun.next(dt).done) tun = null;
+      // Die Schritte von so vielen Soldaten wären zu laut, es klappert nur ab und zu eine Rüstung
+      if (g.c && g.vx){ const n = Math.floor(g.phase / Math.PI); g.phase += dt * Math.abs(g.vx) / welt.block * 5; g.vx = 0; if (n !== Math.floor(g.phase / Math.PI) && Math.random() < .3) welt.klang("ruestung", g.x, g.y, { laut: .14, abstand: .12 }); }
+    }
+  } finally { tun?.return(); }
 }
-// Aus dem Portal heraus: erst klein in der Fläche, auf dem Weg nach unten wird er groß
-function* komme(K, s, q, x){
-  const B = welt.block, von = q.y - q.n, klein = Math.min(1, (q.ze - 2) * q.n / (s.hoch * 1.06 * B)), y = grund(x, buehne(K.S)[2] * B), vy = -zufall(5, 7) * B, g = FALL * B, dauer = (-vy + Math.sqrt(vy * vy + 2 * g * Math.max(0, y - von))) / g, rolle = Math.random() < .5;
-  Object.assign(s, { x: q.x, y: von, gross: klein, steht: false, geschuetzt: true, tut: "duckt", blickt: 0, dreh: 0, richtung: Math.sign(x - q.x) || eins([-1, 1]) }); s.element.style.opacity = 0; s.element.hidden = false;
-  welt.klang("perle-da", q.x, von, { laut: .3, hoch: zufall(1, 1.3) }); welt.funken(q.x, von - .5 * q.h, GLUT, 14); q.hell = .7;
-  for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / .3); s.element.style.opacity = t; }
-  s.blickt = undefined; s.tut = "springt"; welt.klang("wurf", q.x, von, { laut: .3, hoch: .8 });
+// Aus dem Portal heraus: erst in der Fläche, dann im Sprung hinunter. Ist die Fläche klein, wächst er auf dem Weg
+function* komme(K, g, q, x){
+  yield* bis(() => q.an || q.zu, 9); yield* warte(zufall(.15, .45));
+  const B = welt.block, von = q.y - q.n, klein = Math.min(1, (q.ze - 2) * q.n / (g.hoch * 1.06 * B)), y = grund(x, buehne(K.S)[2] * B), vy = -zufall(5, 7) * B, zug = FALL * B, dauer = (-vy + Math.sqrt(vy * vy + 2 * zug * Math.max(0, y - von))) / zug, rolle = g.c && Math.random() < .5;
+  const stell = (zx, zy, gross) => { g.gross = gross; g.x = zx; g.y = zy + g.hoch * B / 2 * (1 - gross); };
+  stell(q.x, von, klein); Object.assign(g, { steht: false, geschuetzt: true, tut: "duckt", blickt: 0, dreh: 0, richtung: Math.sign(x - q.x) || eins([-1, 1]) }); g.element.style.opacity = 0; g.element.hidden = false;
+  welt.klang("portal-raus", q.x, von, { laut: g.c ? .45 : .9, abstand: .06 }); welt.funken(q.x, von - .5 * q.h, GLUT, 14); blitze(q);
+  for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / .3); g.element.style.opacity = t; }
+  g.element.style.opacity = ""; g.blickt = undefined; g.tut = "springt";
   for (let t = 0; t < dauer;){
-    t = Math.min(dauer, t + (yield)); s.x = q.x + (x - q.x) * t / dauer; s.y = von + vy * t + g / 2 * t * t; s.gross = klein + (1 - klein) * Math.min(1, 1.4 * t / dauer);
-    if (rolle) s.dreh = s.richtung * 360 * Math.min(1, t / dauer * 1.15); else if (vy + g * t > 6 * B) s.tut = "faellt";
+    t = Math.min(dauer, t + (yield)); stell(q.x + (x - q.x) * t / dauer, von + vy * t + zug / 2 * t * t, klein + (1 - klein) * Math.min(1, 1.4 * t / dauer));
+    if (rolle) g.dreh = g.richtung * 360 * Math.min(1, t / dauer * 1.15); else if (g.c && vy + zug * t > 6 * B) g.tut = "faellt";
   }
-  yield* kommeAn(s, y, dauer > .9);
+  Object.assign(g, { y, dreh: 0, gross: 1, steht: true, geschuetzt: false, da: true });
+  for (const a of g.c ? [-.45, .45] : [-1, -.5, .5, 1]) welt.staub(g.x + a * B, g.y);
+  welt.klang("sturz", g.x, g.y, { laut: g.c ? .35 : .8, hoch: zufall(.7, .85), abstand: .05 }); welt.klang("ruestung", g.x, g.y, { laut: g.c ? .35 : .7, abstand: .05 });
+  if (!g.c) welle(g.x, g.y - .1 * B);
+  yield* mache(g, "duckt", .4); g.tut = "steht";
 }
-function* kommeAn(s, y, hart){
-  Object.assign(s, { y, dreh: 0, gross: 1, steht: true, geschuetzt: false }); s.element.style.opacity = "";
-  for (const a of [-.45, .45]) welt.staub(s.x + a * welt.block, s.y);
-  welt.klang("sturz", s.x, s.y, { laut: hart ? .6 : .35, hoch: zufall(.7, .85), abstand: .05 });
-  yield* mache(s, "duckt", .4); s.tut = "steht";
+
+// ---------- Die Soldaten ----------
+function* soldat(K, s){
+  yield* falle(s);
+  yield* (K.phase === "kampf" ? kaempfe : K.phase === "orbital" ? fluechte : K.phase === "rueckzug" ? ziehAb : tritAn)(K, s);
+}
+// Jeder sucht sich den nächsten freien Platz um den Skin herum. ab: so weit weg steht der erste
+function platz(K, s, ab){
+  const B = welt.block, [l, r] = buehne(K.S), x = (K.w ?? K.tor).x, eng = (handy.matches ? .85 : 1.3) * B, orte = [], besetzt = [...K.leute, K.A, K.Z].filter(z => z !== s && !z.tot && !z.weg && z.platz).map(z => z.platz);
+  for (let i = 0; i < 60 && orte.length < besetzt.length + 3; i++){ const o = x + (i % 2 ? 1 : -1) * (ab * B + (i >> 1) * eng); if (o > l + .6 * B && o < r - .6 * B && flach(K, o)) orte.push(o); }
+  return s.platz = orte.filter(o => !besetzt.some(b => Math.abs(b - o) < .9 * eng)).sort((a, b) => Math.abs(a - s.x) - Math.abs(b - s.x))[0] ?? s.x;
+}
+function* tritAn(K, s){
+  const x = platz(K, s, 3.2);
+  if (Math.abs(x - s.x) > .5 * welt.block) yield* geh(s, x, zufall(3, 4.2));
+  s.richtung = nach(s, (K.w ?? K.tor).x); yield* tu(s, eins(["steht", "steht", "umsehen"]), zufall(.7, 1.5));
+}
+// Sie laufen unter ihm her und schauen hinauf. Ist er am Boden, greifen die nächsten drei an
+function* kaempfe(K, s){
+  const { w } = K, B = welt.block;
+  if (!w || w.tot || w === gehalten) return yield* tu(s, eins(["umsehen", "steht", "schwert"]), zufall(.5, 1.1));
+  const gezielt = () => w.ziel === s, unten = w.steht && !w.schwebt && Math.abs(w.y - s.y) < 1.5 * B, vorn = unten && K.leute.filter(z => greifbar(z) && Math.abs(z.x - w.x) < Math.abs(s.x - w.x)).length < 3;
+  if (gezielt()){ for (s.tut = "schaut"; gezielt();){ s.richtung = nach(s, w.x); yield; } return; }
+  if (vorn && Math.abs(w.x - s.x) < 1.5 * B) return yield* schlage(K, s);
+  const ende = K.zeit + zufall(.7, 1.3), ort = platz(K, s, unten ? 2.2 : 1);
+  if (Math.abs((vorn ? w.x : ort) - s.x) > .7 * B) yield* geh(s, () => gezielt() || K.zeit > ende ? null : vorn ? w.x + nach(w, s.x) * 1.15 * B : ort, zufall(4, 5.4));
+  s.richtung = nach(s, w.x); yield* solange(tu(s, unten ? eins(["steht", "schwert"]) : eins(["schaut", "schaut", "schwert", "umsehen"]), zufall(.3, .9)), () => !gezielt());
+}
+// Ein Hieb. Hat der Skin nur noch wenige Herzen, wehrt er ihn ab
+function* schlage(K, s){
+  const { w } = K, B = welt.block; s.richtung = nach(s, w.x);
+  const hieb = mache(s, "schwert", .8); hieb.next();
+  for (let t = 0, traf = false; w.ziel !== s;){
+    const dt = yield; t += dt;
+    if (!traf && t > .42){
+      traf = true; welt.klang("hieb", s.x, s.y, { laut: .35, abstand: .06 });
+      if (Math.abs(w.x - s.x) < 1.7 * B && Math.abs(w.y - s.y) < 1.3 * B && !w.schlaff && !w.tot && !w.schwebt && w !== gehalten){ if ((w.leben ?? 10) > 4) verletze(w, 1); welt.klang("klirr", w.x, w.y, { laut: .5, abstand: .08 }); welt.funken((w.x + s.x) / 2, w.y - 1.1 * B, HIEB, 8); }
+    }
+    if (hieb.next(dt).done) break;
+  }
+  yield* solange(tu(s, "steht", zufall(.15, .7)), () => w.ziel !== s);
+}
+// Das TNT kommt: Erst schauen sie hoch, dann rennen sie durcheinander. Nur ein paar bringen sich in Sicherheit
+function* fluechte(K, s){
+  const B = welt.block, [l, r] = buehne(K.S), rein = x => klemme(x, l + .5 * B, r - .5 * B), weg = nach({ x: K.einschlag }, s.x);
+  yield* tu(s, "schaut", zufall(.6, 1.3));
+  if (Math.random() < .3) yield* geh(s, rein(K.einschlag + weg * (K.weit + zufall(3, 7)) * B), 5.5);
+  else for (let i = 0; i < 2; i++) yield* geh(s, rein(s.x + eins([-1, 1]) * zufall(1.2, 2.6) * B), zufall(4.5, 6));
+  for (;;) yield* tu(s, "duckt", 1);
+}
+// Mit einer Enderperle ins nächste Portal
+function* ziehAb(K, s){
+  const B = welt.block, offen = K.portale.filter(q => q.an && !q.zu && q !== K.auf); yield* tu(s, "umsehen", zufall(.2, .9));
+  const q = s.flucht = offen.filter(q => !q.zu).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0];
+  if (q){ yield* wirf(s, { x: q.x, y: q.y - q.n + 1 }); blitze(q); for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / .3); s.gross = 1 - .6 * t; s.element.style.opacity = 1 - t; } } else perlenstaub(s, "perle-weg");
+  s.element.hidden = true; s.weg = true;
+}
+
+// ---------- Spoke und der Commander ----------
+function* anfuehrer(K, g){
+  const { w, tor, A, Z } = K; yield* falle(g);
+  if (K.phase !== "ankunft" && K.phase !== "antreten") return yield* entfuehre(K, g);
+  g.richtung = nach(g, (w ?? tor).x);
+  if (g === A || K.phase === "ankunft") return yield* tu(g, "steht", .5);
+  yield* tu(Z, "umsehen", .8); yield* tu(Z, "schwert", .45); K.los = true; yield* tu(Z, "schwert", 1);
+}
+// Jeder holt sich einen Truthahn, leint ihn an und zieht ihn zum Tor. Wird er dabei getroffen, ist der Truthahn wieder frei, und er versucht es noch einmal. Ist keiner da, fliegt er ohne davon
+function* entfuehre(K, g){
+  const B = welt.block, { S, tor, A, Z } = K, mit = g === A ? Z : A, [l, r] = buehne(S), frei = tiere(S), da = t => tiere(S).includes(t);
+  const t = K.zeit < 22 && K.phase !== "rueckzug" && (frei.includes(g.opfer) ? g.opfer : frei.filter(t => t !== mit.opfer || mit.weg).sort((a, b) => Math.abs(a.x - g.x) - Math.abs(b.x - g.x))[0]);
+  // Für ihn ist keiner mehr da: Er wartet auf den anderen
+  if (!t && K.zeit < (mit.opfer && !mit.weg && !mit.fluegel ? 22 : 3)){ g.richtung = nach(g, mit.x); return yield* tu(g, eins(["umsehen", "steht", "schwert"]), .7); }
+  try {
+    if (t){
+      g.opfer = t;
+      if (!(yield* geh(g, () => da(t) ? t.x - nach(g, t.x) * B : null, 5))) return;
+      g.richtung = nach(g, t.x); yield* tu(g, "setzt", .4);
+      if (!da(t) || Math.abs(t.x - g.x) > 2.5 * B) return;
+      unterbrich(t); t.partner = t.ziel = null; t.ablauf = anDerLeine(t, g); t.ablauf.next();
+      welt.klang("leine", g.x, g.y); welt.klang("huhn-weh", t.x, t.y, { hoch: .8 });
+      const ab = (g === A ? 1.7 : 2.8) * B, seite = nach(tor, g.x), x = klemme(tor.x + (Math.abs(g.x - tor.x - seite * ab) < 2.5 * B ? -seite : seite) * ab, l + .6 * B, r - .6 * B);
+      yield* geh(g, () => g.fang ? x : null, g === A ? 2.6 : 3.2);
+      if (g === A && K.w && K.maces > 0 && A.links === "totem") yield* solange(tu(g, "jubeln", 5), () => g.fang && K.maces > 0 && K.zeit < 9);      // Spoke freut sich zu früh
+      if (!g.fang) return;
+    }
+    yield* durchsTor(K, g);
+  } finally { if (g.fang) unterbrich(g.fang); }
+}
+// Mit Elytra und Raketen im Bogen hinauf ins Tor, der Truthahn baumelt darunter
+function* durchsTor(K, g){
+  const B = welt.block, { tor } = K, ziel = { x: tor.x, y: tor.y - tor.h / 2 }, [l, r] = buehne(K.S), d = -nach(g, ziel.x);
+  g.richtung = d;
+  yield* mitFluegeln(g, function* (){
+    const p = mitte(g);
+    if (!(yield* fliege(g, flugweg(p, d).nach({ x: p.x + d * .4 * B, y: p.y - 2.4 * B }, { x: klemme(ziel.x + d * 5 * B, l + B, r - B), y: ziel.y + .8 * B }, ziel, 1).punkte, false, 7))) return;
+    g.klein = true; blitze(tor); welt.klang("perle-weg", ziel.x, ziel.y); welt.funken(ziel.x, ziel.y, GLUT, 30);
+    for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / .5); g.einzug = t; g.gross = 1 - .65 * t; g.element.style.opacity = 1 - t * t; }
+    g.element.hidden = true; g.element.style.opacity = ""; Object.assign(g, { weg: true, gross: 1, einzug: 0 });
+    if (g.fang) raube(K, g.fang);
+  });
+  if (K.weg && !tor.zu) geheZu(K, tor);
+}
+// Der Truthahn hängt mit dem Hals am Strick: Am Boden wird er gezogen und hüpft hinterher, in der Luft baumelt er
+function* anDerLeine(t, g){
+  const B = welt.block, leine = bau("div", "leine"), tier = t.element.firstChild, { male } = t, hals = .53 * t.hoch * B, oy = t.hoch * B / 2 - hals;
+  let x = t.x + t.richtung * .2 * B, y = t.y - hals, vx = 0, vy = 0, hopp = .1, grad = 0, seil = 1.45 * B, [ax, ay] = g.punkt("holz", [0, 0, 0]);
+  g.fang = t; t.element.style.zIndex = leine.style.zIndex = 1; Object.assign(t, { schwebt: true, liegt: 0, vx: 0 }); t.male = () => { male(); if (g.gross < 1) tier.style.scale = `${t.richtung * g.gross} ${g.gross}`; };
+  try {
+    for (;;){
+      const bei = g.element.parentNode; if (leine.parentNode !== bei) bei.append(leine, t.element);      // beim Fliegen vor den Links
+      leine.style.width = Math.hypot(x - ax, y - ay) + "px"; leine.style.transform = `translate(${ax}px,${welt.oben + ay}px) rotate(${Math.atan2(y - ay, x - ax)}rad)`; leine.style.opacity = t.element.style.opacity = g.element.style.opacity;
+      const dt = yield, [hx, hy] = g.punkt("holz", [0, 0, 0]), m = mitte(g), e = g.einzug, zx = hx + (m.x - hx) * e - ax, zy = hy + (m.y - hy) * e - ay; seil += ((g.tut === "jubeln" ? 2.7 : 1.45) * B - seil) * Math.min(1, 9 * dt);
+      const lang = seil * (1 - e), tief = grund(t.x, t.y) - hals, n = Math.max(1, Math.ceil(dt / .012)), h = dt / n || .001;
+      let unten = false, straff = false;
+      for (let i = 0; i < n; i++){
+        const x0 = x, y0 = y; ax += zx / n; ay += zy / n; vy += 22 * B * h; x += vx * h; y += vy * h;
+        const d = Math.hypot(x - ax, y - ay); if (d > lang){ straff = true; x = ax + (x - ax) * lang / d; y = ay + (y - ay) * lang / d; }
+        if (y > tief){ y = tief; unten = true; }
+        vx = klemme((x - x0) / h, -14 * B, 14 * B) * (unten ? .92 : .998); vy = klemme((y - y0) / h, -14 * B, 14 * B);
+      }
+      if ((hopp -= dt) < 0){ hopp = zufall(.18, .42); if (unten && straff) vy = -zufall(3.5, 6) * B; else if (!unten) vx += zufall(-2.5, 2.5) * B; }
+      if (unten && Math.abs(ax - x) > .3 * B) t.richtung = Math.sign(ax - x);
+      grad += ((unten ? 0 : Math.atan2(ax - x, Math.max(.1, y - ay)) * 50 + Math.sin(performance.now() / 70) * 5) - grad) * Math.min(1, 12 * dt);
+      const a = grad * Math.PI / 180, ox = t.richtung * .2 * B; t.steht = unten; t.tut = "steht";
+      halte(t, x - ox * Math.cos(a) + oy * Math.sin(a), y - ox * Math.sin(a) - oy * Math.cos(a), grad);
+    }
+  } finally { leine.remove(); ebene.append(t.element); t.male = male; t.element.style.opacity = t.element.style.zIndex = ""; t.tut = t.steht ? "steht" : "faellt"; g.fang = null; }
+}
+// Weg ist er. „Alles wieder heil“ holt ihn sofort zurück, sonst kommt er eine Weile nach der Szene von allein wieder
+function raube(K, t){ unterbrich(t); ohneHerzen(t); Object.assign(t, { tot: K, steht: false, vx: 0 }); t.element.hidden = true; K.geraubt.push(t); }
+function bringe(K, t){
+  if (t.tot !== K) return;
+  Object.assign(t, { tot: false, leben: undefined }); if (t.heim) t.heim(); else stelle(t, Math.random());
+  t.element.hidden = false; perlenstaub(t, "perle-da");
+}
+
+// ---------- Der Skin der Seite ----------
+// Wird er gestört, geworfen oder getroffen, fängt das hier von vorn an. Wie weit er ist, steht in K, deshalb macht er dort weiter
+function* held(K){
+  const { w } = K;
+  for (; !K.ende && K.phase !== "ende"; yield){
+    const davor = K.phase === "ankunft" || K.phase === "antreten";
+    if (K.phase === "kampf" && K.weg && !K.reserve && K.leute.every(s => s.tot || s.weg)) K.phase = "rueckzug";      // alle besiegt
+    if (davor) yield* staune(K); else if (K.phase !== "kampf") yield* K.fertig ? mache(w, "steht", .3) : raeumeAuf(K);
+    else if (K.maces > 0) yield* luftkampf(K); else if ((K.weg && K.zeit - K.gelandet > 4.5) || K.zeit > 32) yield* rufeOrbital(K); else yield* bodenkampf(K);
+  }
+}
+// Er sieht sie kommen und zieht sein Schwert
+function* staune(K){
+  const { w, phase, A } = K; if (A.da) w.waffe = "schwert";
+  w.richtung = nach(w, (A.da ? A : K.neu ?? w).x); yield* solange(mache(w, A.da ? "steht" : "schaut", .6), () => K.phase === phase);
+}
+// Auf wen er sich stürzt: einmal auf Spoke, solange der sein Totem hat, sonst dorthin, wo viele stehen, aber nicht zweimal an dieselbe Stelle
+function opfer(K, x){
+  const { A, w } = K, B = welt.block, { links, rechts } = luftraum(w), da = K.leute.filter(s => greifbar(s) && s.x > links - .5 * B && s.x < rechts + .5 * B);
+  if (K.getroffen > 0 && A.links === "totem" && greifbar(A)) return A;
+  const wert = s => da.filter(z => Math.abs(z.x - s.x) < 2.5 * B).length + Math.min(5, Math.abs(s.x - x) / B) * .6;
+  return da.sort((a, b) => wert(b) - wert(a))[0];
+}
+// Hoch mit der Elytra und mit dem Mace herunter. Der Schlag wirft alle daneben um und ihn selbst wieder in die Luft, dann kommt der nächste dran
+function* luftkampf(K){
+  const { w } = K, B = welt.block, raum = luftraum(w), { links, rechts, decke } = raum, H = w.hoch * B / 2, rein = x => klemme(x, links, rechts);
+  if ((K.anlauf = (K.anlauf ?? 0) + 1) > 4) K.maces = 0;
+  w.waffe = undefined; w.richtung = w.x * 2 > links + rechts ? -1 : 1;
+  yield* mitFluegeln(w, function* (vorne){
+    let p = mitte(w), v = w.richtung;
+    for (let runde = 0; runde < 10 && K.maces > 0 && K.phase === "kampf"; runde++){
+      const t = opfer(K, p.x), seite = nach(p, (t ?? { x: p.x + v * B }).x), x = rein(t ? t.x - seite * 1.4 * B : p.x + v * 4 * B), y = decke + zufall(.2, 1.4) * B;
+      const da = yield* fliege(w, flugweg(p, v).nach(runde ? { x: p.x + v * 2.2 * B, y: p.y } : { x: p.x + v * .3 * B, y: p.y - 3 * B }, { x: x - seite * 2.5 * B, y }, { x, y }, .8).punkte, false, 14);
+      if (!da) return;
+      const z = t && greifbar(t) ? t : opfer(K, w.x);
+      if (z && (yield* sturzflug(w, z, da, z === K.A ? 10 : Math.random() < .7 ? 6 : 4))){
+        K.maces--; K.getroffen = (K.getroffen ?? 0) + 1;
+        for (const s of K.leute) if (greifbar(s) && Math.abs(s.x - z.x) < 2.8 * B && Math.abs(s.y - z.y) < 2 * B){ const d = nach(z, s.x); verletze(s, 1); schleudere(s, d * zufall(4, 8) * B, -zufall(6, 10) * B, d * zufall(200, 420)); }
+        welle(w.x, w.y, vorne); welt.funken(w.x, w.y, WIND, 24);
+        const von = mitte(w), grad = w.dreh, weg = w.richtung, hoch = decke + zufall(.4, 2.6) * B; w.tut = "salto";
+        for (let t = 0; t < 1;){ t = Math.min(1, t + (yield) / .55); halte(w, rein(von.x - weg * 2 * B * t), von.y + (hoch - von.y) * (1 - (1 - t) ** 2), grad - weg * (grad * weg + 270) * t); }
+        w.richtung = -weg; w.dreh = -90 * weg;
+      } else if (z?.partner === w) z.partner = null;
+      w.tut = "fliegt"; w.fluegel = true; p = mitte(w); v = w.richtung;
+    }
+    // Landen, am liebsten mitten zwischen den Soldaten
+    const da = K.leute.filter(s => !s.tot && !s.weg), x = da.length ? da.reduce((a, s) => a + s.x, 0) / da.length : p.x, orte = landeplaetze(w, raum, p.x, 1.5, 99).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x)), ort = eins(orte.slice(0, 3)) ?? { x: rein(x), y: landung(w, rein(x), raum.grund - 1, true) }, s = nach(p, ort.x);
+    if (!(yield* fliege(w, flugweg(p, v).nach({ x: p.x + v * 2 * B, y: p.y }, { x: ort.x - s * 2.5 * B, y: ort.y - H - .3 * B }, { x: ort.x, y: ort.y - H }).punkte, true, 12))) return;
+    Object.assign(w, { x: ort.x, y: ort.y, dreh: 0, vx: 0, vy: 0, auf: null, steht: true, schwebt: false, geist: false }); welt.staub(w.x, w.y);
+  });
+}
+// Am Boden mit dem Schwert: immer auf den nächsten zu, jeder Hieb wirft bis zu zwei um
+function* bodenkampf(K){
+  const { w } = K, B = welt.block; w.waffe = "schwert"; K.gelandet ??= K.zeit;
+  const da = () => K.leute.filter(s => greifbar(s) && Math.abs(s.y - w.y) < 1.5 * B).sort((a, b) => Math.abs(a.x - w.x) - Math.abs(b.x - w.x)), s = da()[0];
+  if (!s) return yield* mache(w, "umsehen", .3);
+  for (let t = 0; t < 1 && greifbar(s) && Math.abs(s.x - w.x) > 1.4 * B; t += yield) if (w.steht){ w.richtung = nach(w, s.x); w.tut = "geht"; gehe(w, 4); if (w.tut === "steht") break; }
+  w.vx = 0; if (!w.steht) return; w.richtung = nach(w, s.x);
+  const hieb = mache(w, "schwert", .7); hieb.next();
+  for (let t = 0, traf = false;;){
+    const dt = yield; t += dt;
+    if (!traf && t > .4){ traf = true; for (const z of da().filter(z => (z.x - w.x) * w.richtung > -.3 * B && Math.abs(z.x - w.x) < 2 * B).slice(0, 2)){ verletze(z, 2); schleudere(z, w.richtung * zufall(6, 10) * B, -zufall(6, 9) * B, w.richtung * zufall(200, 420)); welt.funken(z.x, z.y - B, HIEB, 18); welt.klang("klirr", z.x, z.y, { abstand: .05 }); } }
+    if (hieb.next(dt).done) break;
+  }
+}
+// Er wirft die Angel in die Menge und bringt sich auf einem Portal in Sicherheit, dann kracht es
+function* rufeOrbital(K){
+  const { w, S } = K, B = welt.block, { links, rechts, grund: y } = luftraum(w), da = K.leute.filter(s => !s.tot && !s.weg), menge = da.length ? da.reduce((a, s) => a + s.x, 0) / da.length : w.x;
+  const x = klemme(Math.abs(menge - w.x) < 2.2 * B ? w.x + nach(w, menge) * 2.6 * B : menge, links, rechts); w.waffe = undefined;
+  if (laeuft()) return yield* mache(w, "schaut", .5);
+  yield* angle(w, { x, y: landung(w, x, y - 1, true) });
+  if (K.phase !== "kampf" || laeuft()) return;
+  K.einschlag = x; K.weit = S.hoehle || handy.matches ? 2.6 : 4.4; K.schlag = feuere(w, { art: "nuke", x, weit: K.weit * B, schone: true }); K.phase = "orbital";
+  const q = naechstes(K); if (q) yield* aufPortal(K, q);
+  while (!K.schlag.bereit){ w.richtung = nach(w, x); yield* mache(w, "umsehen", .4); }
+}
+// Auf diesen Portalen ist über ihm noch genug Himmel, sonst sieht man ihn nicht
+const hochGenug = q => welt.oben + q.y - q.h - scrollY > 2.2 * welt.block;
+const naechstes = K => K.portale.filter(q => q.an && !q.zu).sort((a, b) => hochGenug(b) - hochGenug(a) || Math.abs(a.x - K.w.x) - Math.abs(b.x - K.w.x))[0];
+const stein = q => Math.floor(q.sp / 2), steinX = q => q.x - q.b / 2 + (stein(q) + .5) * q.n;      // der oben in der Mitte
+function* aufPortal(K, q){
+  const { w } = K, ort = { x: steinX(q), y: q.y - q.h }; K.auf = q;
+  yield* wirf(w, ort); Object.assign(w, { y: ort.y, schwebt: true, steht: true, dreh: 0 });
+}
+// Mit Enderperlen von Portal zu Portal. Während der Rahmen unter ihm zerfällt, fliegt schon die nächste Perle
+function* raeumeAuf(K){
+  const { w } = K;
+  if (!K.gewonnen){ K.gewonnen = true; yield* mache(w, "jubeln", 2.4); }
+  for (; K.hand > 0 && K.phase !== "ende"; K.hand--){
+    const steht = K.auf && !K.auf.zu && w.schwebt && Math.abs(w.x - steinX(K.auf)) < 2, q = steht ? K.auf : naechstes(K);
+    if (!q) break;
+    if (!steht) yield* aufPortal(K, q);
+    const riss = bau("canvas", "riss"), c = riss.getContext("2d"), saat = Math.random() * 9; riss.width = riss.height = 16;
+    Object.assign(riss.style, { left: steinX(q) - q.n / 2 + "px", top: welt.oben + q.y - q.h + "px", width: q.n + "px", height: q.n + "px" }); ebene.append(riss);
+    Object.assign(w, { tut: "graebt", tiefer: 1, vx: 0 });
+    try { for (let t = 0, stufe = 0; t < .85 && !q.zu; t += yield){ const n = Math.ceil(t / .85 * 5); if (n > stufe){ stufe = n; maleRiss(c, n, saat); welt.klang("hacke-stein", w.x, w.y, { laut: .6 }); welt.funken(w.x, w.y, DUNKEL, 4); } } } finally { riss.remove(); }
+    if (!q.zu) geheZu(K, q);
+  }
+  const raum = luftraum(w), ort = landeplaetze(w, raum, (K.tor.x + w.x) / 2, 0, 99).sort((a, b) => Math.abs(a.x - w.x) - Math.abs(b.x - w.x))[0] ?? { x: w.x, y: landung(w, w.x, raum.grund - 1, true) };
+  yield* wirf(w, ort); Object.assign(w, { schwebt: false, steht: true, y: ort.y }); K.auf = null; welt.staub(w.x, w.y);
+  yield* mache(w, "jubeln", 1.6); K.fertig = true;
 }

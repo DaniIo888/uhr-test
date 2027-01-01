@@ -15,7 +15,7 @@ const SZENEN = {
   wemmbu: { leute: ["Wemmbu"], wirt: true, mit: true, spiele: standhaft(wemmbu) },
   egg: { leute: ["eggchan"], spiele: standhaft(egg) },
   parrot: { leute: ["ParrotX2", "TheobaldTheBird"], spiele: standhaft(parrot) },
-  null: { leute: ["SpokeIsHere", "____Z____", ""], mit: true, spiele: function* (...alle){ yield* (yield* hole(import("/armee.js"))).soldaten(...alle); } }
+  null: { leute: ["SpokeIsHere", "____Z____", ""], mit: true, spiele: function* (S, ...alle){ if (S.wirt) S.wirt.vorhaben = () => mache(S.wirt, "umsehen", 1); yield* (yield* hole(import("/armee.js"))).soldaten(S, ...alle); } }
 };
 
 // w: der Skin der Seite, wenn einer da ist. art: diese Szene, sonst eine zufällige

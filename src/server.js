@@ -9,6 +9,7 @@ import { nutzerSeite, keineSeite } from "./nutzer-seite.js";
 import { fuelle } from "./html.js";
 import { Fehler } from "./fehler.js";
 import { ADMIN } from "./admin.js";
+import * as zweifaktor from "./zweifaktor.js";
 
 const SITZUNG_TAGE = 30;
 const COOKIE = "__Host-sitzung";
@@ -150,6 +151,10 @@ const API = {
     if (!(await env.BREMSE_LOGIN.limit({ key: mail })).success) throw new Fehler(429, "Zu viele Versuche. Warte bitte eine Minute.");
     const konto = await env.DB.prepare("SELECT * FROM konten WHERE email = ?").bind(mail).first();
     if (!konto || !(await passt(konto, key))) throw new Fehler(401, "E-Mail oder Passwort stimmt nicht.");
+    if (konto.name === DANILO && await zweifaktor.istAktiv(env, konto)){
+      if (!d.code) return json({ codeFehlt: true });        // noch nicht angemeldet, die Seite fragt jetzt nach dem Code
+      await zweifaktor.pruefeAnmeldung(env, konto, d.code);
+    }
     return json({ name: konto.name }, 200, await anmelden(env, konto.id));
   },
   async "POST logout"(env, request){
@@ -217,6 +222,14 @@ const API = {
   }
 };
 
+// Den zweiten Faktor einrichten. Das geht als Einziges auf der Admin-Seite auch ohne ihn
+const FAKTOR = {
+  "GET 2fa": async (env, konto) => json(await zweifaktor.zustand(env, konto)),
+  "POST 2fa/start": async (env, konto) => json(await zweifaktor.beginne(env, konto)),
+  "POST 2fa/confirm": async (env, konto, d) => json(await zweifaktor.bestaetige(env, konto, d.code), 200, await anmelden(env, konto.id)),
+  "POST 2fa/remove": async (env, konto, d) => json(await zweifaktor.entferne(env, konto, d.code))
+};
+
 // ---------- Modelle ----------
 async function modell(env, id){
   const m = /^[0-9a-f]{32}$/.test(id) && await env.DB.prepare("SELECT daten FROM modelle WHERE id = ?").bind(id).first();
@@ -247,8 +260,13 @@ async function api(request, env, ctx, url){
   // Nur die eigene Seite darf etwas ändern (Schutz vor fremden Webseiten)
   if (methode !== "GET" && request.headers.get("origin") !== url.origin) throw new Fehler(403, "Nicht erlaubt.");
   if (weg.startsWith("admin/")){
-    const konto = await admin(env, request), tun = ADMIN[methode + " " + weg.slice(6)];
+    const konto = await admin(env, request), was = methode + " " + weg.slice(6), tun = ADMIN[was];
+    if (FAKTOR[was]){
+      if (methode !== "GET") await bremse(env.BREMSE_KONTO, request, "2fa");
+      return FAKTOR[was](env, konto, methode === "GET" ? {} : await koerper(request));
+    }
     if (!tun) throw new Fehler(404, "Gibt es nicht.");
+    if (!(await zweifaktor.istAktiv(env, konto))) throw new Fehler(403, "Richte zuerst den zweiten Faktor ein. Lade dafür die Seite neu.");
     return json(await tun(env, methode === "GET" ? {} : await koerper(request), konto, modelle => vergiss(request, modelle)));
   }
   const fertig = API[methode + " " + weg];

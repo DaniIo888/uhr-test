@@ -9,8 +9,10 @@ new ResizeObserver(() => welt.aendere({})).observe(document.querySelector(".hoeh
 let neu = false;
 // Von der Startseite kommt /account#name=…, bei reservierten Namen zusätzlich mit &code=…
 const geheim = new URLSearchParams(location.hash.slice(1));
+function codeFeld(an){ $("codeFeld").hidden = $("code").disabled = !an; $("code").value = ""; }
 function modus(istNeu){
   neu = istNeu;
+  codeFeld(false);
   $("zugangTitel").textContent = $("zugangLos").textContent = neu ? "Konto erstellen" : "Anmelden";
   $("zuNeu").setAttribute("aria-pressed", neu); $("zuAnmelden").setAttribute("aria-pressed", !neu);
   $("namensFeld").hidden = $("passwortHinweis").hidden = !neu; $("neuName").required = neu; $("neuName").disabled = !neu;
@@ -26,7 +28,13 @@ if (geheim.has("name")){ modus(true); $("neuName").value = geheim.get("name") ??
 $("neuName").oninput();
 beimSenden("zugangForm", "zugangMeldung", async () => {
   const email = $("email").value, daten = { email, schluessel: await schluessel(email, $("passwort").value) };
-  await api(neu ? "register" : "login", "POST", neu ? { ...daten, name: $("neuName").value, code: geheim.get("code") ?? undefined } : daten);
+  const code = $("code").value;
+  if (code) daten.code = code;
+  const { codeFehlt } = await api(neu ? "register" : "login", "POST", neu ? { ...daten, name: $("neuName").value, code: geheim.get("code") ?? undefined } : daten);
+  if (codeFehlt){
+    codeFeld(true); setTimeout(() => $("code").focus());
+    return "Gib jetzt noch den Code aus deiner App ein.";
+  }
   $("passwort").value = "";
   history.replaceState(null, "", location.pathname);      // sonst steht hier nach dem Abmelden wieder „Konto erstellen“
   location.reload();

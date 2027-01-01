@@ -26,6 +26,35 @@
     <h1>Admin</h1>
     <p id="laden" role="status">Lädt …</p>
   </div>
+  <section class="hoehle schmal" id="einrichten" hidden>
+    <h2>Zweiter Faktor</h2>
+    <div class="tafel">
+      <div id="schrittStart">
+        <p>Die Admin-Seite braucht ab jetzt zusätzlich einen Code aus deinem Handy. Das Passwort allein reicht dann nicht mehr.</p>
+        <p>Du brauchst dafür eine Authenticator-App, zum Beispiel Google Authenticator, Microsoft Authenticator oder Aegis.</p>
+        <button id="faktorStart" class="taste gold" type="button" data-icon="admin">Jetzt einrichten</button>
+        <p id="startMeldung" class="antwort" role="status"></p>
+      </div>
+      <form id="schrittCode" autocomplete="off" hidden>
+        <p>Scanne das Bild mit der App. Gib danach den Code ein, den sie anzeigt.</p>
+        <canvas id="qr" role="img" aria-label="QR-Code für die Authenticator-App"></canvas>
+        <details><summary>Scannen geht nicht?</summary><p>Tipp in der App diesen Schlüssel ein (zeitbasiert): <code id="geheimnis"></code></p></details>
+        <label>Code aus der App <input id="neuerCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
+        <button class="taste gold">Bestätigen</button>
+        <p id="codeMeldung" class="antwort" role="status"></p>
+      </form>
+      <div id="schrittFertig" hidden>
+        <h3 id="fertigTitel" tabindex="-1">Fertig. Speichere jetzt deine Notfallcodes</h3>
+        <p>Ist dein Handy weg, kommst du nur mit einem davon noch hinein. Jeder geht einmal. Du siehst sie nur jetzt.</p>
+        <ul id="notfallcodes"></ul>
+        <div class="tasten">
+          <button id="kopieren" class="taste" type="button">Kopieren</button>
+          <button id="gespeichert" class="taste gold" type="button">Ich habe sie gespeichert</button>
+        </div>
+        <p id="kopierMeldung" class="antwort" role="status"></p>
+      </div>
+    </div>
+  </section>
   <section class="hoehle" id="uebersicht" hidden>
     <h2>Übersicht</h2>
     <dl id="zahlen"></dl>
@@ -48,6 +77,21 @@
       <p id="protokollLeer">Hier steht bald, was du auf dieser Seite gemacht hast.</p>
       <ol id="protokoll"></ol>
       <button id="protokollMehr" class="taste" type="button" hidden>Mehr anzeigen</button>
+    </div>
+  </section>
+  <section class="hoehle" id="faktorHoehle" hidden>
+    <h2>Zweiter Faktor</h2>
+    <div class="tafel">
+      <p>Ist an. Du hast noch <b id="codesUebrig"></b>.</p>
+      <details>
+        <summary>Neues Handy oder neue Notfallcodes</summary>
+        <form id="faktorWeg" autocomplete="off">
+          <label>Code aus der App oder ein Notfallcode <input id="alterCode" inputmode="numeric" autocomplete="one-time-code" maxlength="24" required>
+            <small>Danach richtest du den zweiten Faktor gleich neu ein. Bis dahin ist die Admin-Seite gesperrt.</small></label>
+          <button class="taste rot">Neu einrichten</button>
+          <p id="wegMeldung" class="antwort" role="status"></p>
+        </form>
+      </details>
     </div>
   </section>
 </main>

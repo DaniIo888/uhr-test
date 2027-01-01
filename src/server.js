@@ -8,7 +8,7 @@ import { kontoSeite } from "./konto-seite.js";
 import { nutzerSeite, keineSeite } from "./nutzer-seite.js";
 import { fuelle } from "./html.js";
 import { Fehler } from "./fehler.js";
-import { ADMIN } from "./admin.js";
+import { ADMIN, MIT_PASSWORT } from "./admin.js";
 
 const SITZUNG_TAGE = 30;
 const COOKIE = "__Host-sitzung";
@@ -219,7 +219,12 @@ async function api(request, env, ctx, url){
   if (weg.startsWith("admin/")){
     const konto = await admin(env, request), tun = ADMIN[methode + " " + weg.slice(6)];
     if (!tun) throw new Fehler(404, "Gibt es nicht.");
-    return json(await tun(env, methode === "GET" ? {} : await koerper(request), konto, modelle => vergiss(request, modelle)));
+    const d = methode === "GET" ? {} : await koerper(request);
+    if (MIT_PASSWORT.has(weg.slice(6))){                // eine gestohlene Sitzung allein reicht dafür nicht
+      await bremse(env.BREMSE_KONTO, request, "login");
+      if (!(await passt(konto, schluessel(d.schluessel)))) throw new Fehler(403, "Das Passwort stimmt nicht.");
+    }
+    return json(await tun(env, d, konto, modelle => vergiss(request, modelle)));
   }
   const fertig = API[methode + " " + weg];
   if (fertig) return fertig(env, request);
@@ -282,15 +287,33 @@ async function seite(request, env, url){
   }
 }
 
+// Was unter /api/ kommt, sind nur Daten und Bilder, nie eine Seite. Die Seiten selbst bekommen ihre Regeln aus public/_headers
+const SCHUTZ = { "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+  "x-frame-options": "DENY", "referrer-policy": "no-referrer", "strict-transport-security": "max-age=31536000" };
+function geschuetzt(antwort){
+  const neu = new Response(antwort.body, antwort);        // Antworten aus dem Zwischenspeicher lassen sich sonst nicht ändern
+  for (const [name, wert] of Object.entries(SCHUTZ)) neu.headers.set(name, wert);
+  return neu;
+}
+async function apiAntwort(request, env, ctx, url){
+  try { return await api(request, env, ctx, url); }
+  catch (e){
+    if (e instanceof Fehler) return json({ fehler: e.message }, e.status);
+    console.error(e);
+    return json({ fehler: "Da ist etwas schiefgelaufen. Versuch es später noch einmal." }, 500);
+  }
+}
+// Kam der Besucher ohne Verschlüsselung? cf-ray gibt es nur bei Cloudflare, auf dem eigenen Rechner bleibt es zum Testen bei http.
+// Die Startseite läuft nicht über diesen Server, für sie muss in Cloudflare „Always Use HTTPS“ an sein
+const offen = (request, url) => url.protocol === "http:" && request.headers.has("cf-ray");
+
 export default {
   async fetch(request, env, ctx){
     const url = new URL(request.url);
-    if (!url.pathname.startsWith("/api/")) return seite(request, env, url);
-    try { return await api(request, env, ctx, url); }
-    catch (e){
-      if (e instanceof Fehler) return json({ fehler: e.message }, e.status);
-      console.error(e);
-      return json({ fehler: "Da ist etwas schiefgelaufen. Versuch es später noch einmal." }, 500);
+    if (offen(request, url)){
+      url.protocol = "https:";
+      return Response.redirect(url.href, 308);
     }
+    return url.pathname.startsWith("/api/") ? geschuetzt(await apiAntwort(request, env, ctx, url)) : seite(request, env, url);
   }
 };

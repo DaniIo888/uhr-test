@@ -3,6 +3,7 @@ import { icon } from "/icons.js";
 import { holeSpieler, ladeBild } from "/figur.js";
 import { zeigeModelle } from "/modelle.js";
 import { baueBlockwelt, bau, sobaldNah } from "/blockwelt.js";
+import { schluessel } from "/zugang.js";
 
 const $ = id => document.getElementById(id);
 const hoehlen = [...document.querySelectorAll(".hoehle")];
@@ -17,8 +18,28 @@ async function api(weg, daten){
   } catch { throw new Error("Keine Verbindung zum Server."); }
   const antwort = await a.json().catch(() => ({}));
   if (a.status === 404) throw new Error("Du bist nicht mehr angemeldet. Melde dich unter „Deine Seite“ wieder an.");
-  if (!a.ok) throw new Error(antwort.fehler || "Da ist etwas schiefgelaufen.");
+  if (!a.ok) throw Object.assign(new Error(antwort.fehler || "Da ist etwas schiefgelaufen."), { status: a.status });
   return antwort;
+}
+// E-Mails ansehen und Konten löschen geht nur mit Passwort. Danach merkt sich dieser Tab den Schlüssel 5 Minuten
+let ich = "", gemerkt = null, vergissUhr;
+const vergiss = () => { clearTimeout(vergissUhr); gemerkt = null; };
+function fragePasswort(){
+  const d = $("passwortFrage"), feld = $("adminPasswort");
+  feld.value = ""; $("adminName").value = ich; d.returnValue = ""; d.showModal();
+  return new Promise((gut, schlecht) => d.addEventListener("close", () => {
+    const wort = feld.value; feld.value = "";
+    if (d.returnValue === "ok") gut(wort); else schlecht(new Error("Abgebrochen."));
+  }, { once: true }));
+}
+$("passwortAbbrechen").onclick = () => $("passwortFrage").close("");
+async function mitPasswort(weg, daten){
+  const key = gemerkt ?? await schluessel(ich, await fragePasswort());
+  try {
+    const antwort = await api(weg, { ...daten, schluessel: key });
+    if (!gemerkt){ gemerkt = key; vergissUhr = setTimeout(vergiss, 3e5); }
+    return antwort;
+  } catch (e){ if (e.status === 403) vergiss(); throw e; }
 }
 function melde(e, text, gut){ e.textContent = text; e.className = "antwort " + (gut ? "gut" : "schlecht"); }
 const tag = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium" }), zeit = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" });
@@ -32,7 +53,7 @@ function knopf(bild, text, tun, klasse = ""){
 
 // ---------- Übersicht ----------
 async function uebersicht(){
-  const z = await api("overview");
+  const z = await api("overview"); ich = z.ich;
   $("zahlen").replaceChildren(...[["Konten", z.konten], ["Neu heute", z.heute], ["Neu in 7 Tagen", z.woche], ["3D-Modelle", z.modelle], ["Speicher der Modelle", groesse(z.bytes)]]
     .map(([was, wert]) => bau("div", "", bau("dt", "", was), bau("dd", "", String(wert)))));
 }
@@ -76,7 +97,7 @@ function zeile(k){
     b.disabled = false; if (b.isConnected && document.activeElement === document.body) b.focus({ preventScroll: true });
   };
   const mail = bau("p", "mail"), zeigen = knopf("auge", "Anzeigen", b => mach(b, async () => {
-    const { email } = await api("email", { name: k.name }), zu = knopf("verstecken", "Verstecken", () => { versteckt(); zeigen.focus(); });
+    const { email } = await mitPasswort("email", { name: k.name }), zu = knopf("verstecken", "Verstecken", () => { versteckt(); zeigen.focus(); });
     mail.replaceChildren("E-Mail: " + email, zu); zu.focus();
     frisch();
   }));
@@ -121,7 +142,7 @@ function zeile(k){
       })));
       const eingabe = Object.assign(bau("input"), { autocomplete: "off", autocapitalize: "none", spellcheck: false, maxLength: 20 });
       const loeschen = knopf("weg", "Konto endgültig löschen", b => mach(b, async () => {
-        await api("delete", { name: k.name, bestaetigung: eingabe.value });
+        await mitPasswort("delete", { name: k.name, bestaetigung: eingabe.value });
         modelle?.weg(); karte.remove(); melde($("kontenMeldung"), `Das Konto ${k.name} ist gelöscht.`, true); geladen--; frisch();
       }), "rot");
       (eingabe.oninput = () => { loeschen.disabled = eingabe.value !== k.name; })();

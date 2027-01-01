@@ -8,6 +8,7 @@ const EIN = 17.35, PI = Math.PI;                       // so viele Einheiten der
 const klemme = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), weich = (a, b, x) => { const t = klemme((x - a) / (b - a)); return t * t * (3 - 2 * t); }, misch = (a, b, t) => a.map((q, i) => q + (b[i] - q) * t);
 export const DREHUNG = .6, TIEFE = -1.5;               // so weit ist der Stuhl zur Seite gedreht, und so weit steht er hinten
 const KNIE = 1.2, HOCH = 6 + 6 * Math.cos(KNIE);       // so weit biegt er im Sitzen die Knie, so hoch ist dann die Hüfte
+const LEHNE = [7.6, 14, 4.2];                          // da liegen die Hände auf den Armlehnen, vom Stuhl aus
 
 export const echt = q => 255 * (Math.min(255, q) / 255) ** (1 / 2.2);      // netzAus() macht Farben dunkler, das hier hebt es auf
 
@@ -88,10 +89,10 @@ export function leseplatz(werkzeug){
           for (const [name, seite, vor, hebt] of [["beinL", 1, b.vL, b.fL], ["beinR", -1, b.vR, b.fR]]){ const a = Math.acos(klemme((HOCH + b.auf) / 6 - Math.cos(vor))) + hebt; p[name] = misch([-a, 0, seite * .11, a - vor], [-1.72, 0, -seite * .4, 1.42], klemme(b.ueber * seite)); }
           return;
         }
-        const a = KNIE * s, beuge = Math.sin(s * PI), huefte = 6 + 6 * Math.cos(a), v = davor(s), stuetzt = weich(.3, .6, s) * weich(1, .85, s);
+        const a = KNIE * s, beuge = Math.sin(s * PI), huefte = 6 + 6 * Math.cos(a), v = davor(s), stuetzt = weich(.3, .6, s);
         p.beinL = [-a, 0, .05 + .06 * s, a + .03]; p.beinR = [-a, 0, -.05 - .06 * s, a + .03]; p.sitz = [HOCH * s];
         p.rumpf = [.5 * beuge - .06 * s, 0, 0]; p.kopf = [-.2 * beuge, 0, 0];
-        for (const [name, seite] of [["armL", 1], ["armR", -1]]) p[name] = misch([.02, 0, seite * .06, .2], greife([seite * 7.4, 14.2 - huefte, 1.5 - v], seite), stuetzt);
+        for (const [name, seite] of [["armL", 1], ["armR", -1]]) p[name] = misch([.02, 0, seite * .06, .2], greife([seite * LEHNE[0], LEHNE[1] - huefte, LEHNE[2] - v], seite), stuetzt);
       }
     },
     zeige(w){
@@ -183,7 +184,7 @@ const ausBuch = (b, [x, y, z]) => { const cq = Math.cos(b.bq), sq = Math.sin(b.b
 const imRumpf = ({ rx, ry, rz }, [x, y, z]) => { const Y = y * Math.cos(rx) + z * Math.sin(rx), Z = z * Math.cos(rx) - y * Math.sin(rx), X = x * Math.cos(ry) - Z * Math.sin(ry); return [X * Math.cos(rz) + Y * Math.sin(rz), Y * Math.cos(rz) - X * Math.sin(rz), x * Math.sin(ry) + Z * Math.cos(ry)]; };
 // Wo Hand i ist (0 links, 1 rechts): auf der Lehne, am Buch, an einem Blatt oder ganz woanders
 function handOrt(L, i){
-  const { jetzt: b, buch, zu } = L, { p, w, los } = L.frei[i], da = (q, lang) => [...imRumpf(b, ausBuch(buch, q)), lang]; let ort = [i ? -7.4 : 7.4, 14.2 - HOCH, 1.5, 5];
+  const { jetzt: b, buch, zu } = L, { p, w, los } = L.frei[i], da = (q, lang) => [...imRumpf(b, ausBuch(buch, q)), lang]; let ort = [LEHNE[0] * (i ? -1 : 1), LEHNE[1] - HOCH, LEHNE[2], 5];
   if (L.halt[i]) ort = misch(ort, da(i ? rand(-1, 0, b.gR) : rand(1, zu, b.gL * (1 - zu) - 5 * zu, 8.5 - 3 * zu), 5), L.halt[i]);
   if (L.am[i]) ort = misch(ort, da(ecke(L.k ?? L.n - !i, L.k === null ? 1 - i : L.u, L.griff, L.feder), 6.1), L.am[i]);
   if (w) ort = misch(ort, p, w);
@@ -251,8 +252,8 @@ function* lese(w, L, takt){
   L.halt[1] = 1; yield* verlauf(.65, u => { L.da = Math.max(.01, u); L.frei[1].w = 1 - u; L.halt[0] = weich(.35, 1, u); });
   yield* verlauf(.2, () => {}); klang("buch-auf", .6); yield* verlauf(.85, u => { L.zu = 1 - u; });
   for (let eben = true; L.rest > 0;){
-    const was = Math.random(), zurueck = L.n > BLAETTER - 2 || !eben && was > .91 && L.n > 1, zwei = !eben && was < .09 && L.n < BLAETTER - 3;
-    yield* liesSeiten(L, takt * zahl(.8, 1.2) - 1.6, zurueck ? 0 : 1); if (L.rest <= 0) break;
+    const was = Math.random(), zurueck = L.n > BLAETTER - 2 || !eben && was > .88 && L.n > 1, zwei = !eben && was < .12 && L.n < BLAETTER - 3;
+    yield* liesSeiten(L, takt * zahl(.8, 1.2) - 1.9, zurueck ? 0 : 1); if (L.rest <= 0) break;
     yield* blaettere(L, zurueck ? -1 : 1, zwei ? .8 : 1, klang); eben = zurueck || zwei;
     if (zwei){ yield* verlauf(zahl(.1, .45), () => {}); yield* blaettere(L, 1, .75, klang); }
     if (zurueck){ yield* liesSeiten(L, Math.min(takt * .4, zahl(2, 4.5)), 1); if (L.rest <= 0) break; yield* blaettere(L, 1, .9, klang); }      // sucht noch einmal etwas auf der Seite davor
@@ -280,7 +281,7 @@ function* liesSeiten(L, dauer, hand){
 function* blaettere(L, vor, tempo, klang){
   const i = vor > 0 ? 1 : 0, war = L.am[i], dauer = zahl(.95, 1.3) * tempo, los = zahl(.56, .64); L.hin = i; let laut = false;
   if (war < 1) yield* verlauf(.32 * (1 - war) + .01, u => { L.am[i] = war + (1 - war) * u; });
-  L.k = vor > 0 ? L.n : L.n - 1;
+  L.k = vor > 0 ? L.n : L.n - 1; L.u = vor > 0 ? 0 : 1;
   yield* verlauf(dauer, u => {
     L.u = vor > 0 ? u : 1 - u; L.dreh = vor * Math.sin(PI * klemme(u / .85)) ** 2;
     if (!laut && u > .1){ laut = true; klang("seite", zahl(.45, .7), zahl(.86, 1.16)); }
